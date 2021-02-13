@@ -42,7 +42,6 @@ class MS4525DO : public AirspeedSensor
         ~MS4525DO();
     
     // public functions
-        bool  begin( gpio_num_t sda, gpio_num_t sck, char slave_adr = I2C_ADDRESS_MS4525DO );
         bool  doOffset( bool force=false );
         float readPascal( float minimum, bool &ok );
         bool  offsetPlausible( uint16_t offset );
@@ -50,13 +49,11 @@ class MS4525DO : public AirspeedSensor
         void  setBus( I2C_t *theBus ) {  bus = theBus; };
 
     private:
-        void  initialize(void);
         int   measure(void);            // returns status of measurement
         float getPSI(void);             // returns the PSI of last measurement
         float getTemperature(void);     // returns temperature of last measurement
         float getAirSpeed(void);        // calculates and returns the airspeed
         char  fetch_pressure(uint16_t &P_dat, uint16_t &T_dat);
-
 
         I2C_t *bus;
         char        address;

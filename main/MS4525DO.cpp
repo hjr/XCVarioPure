@@ -16,32 +16,10 @@ MS4525DO::MS4525DO()
 	bus = 0;
 }
 
-bool MS4525DO::begin(gpio_num_t sda, gpio_num_t scl, char slave_adr) {
-	address = slave_adr;
-	return true;
-}
-
-
 MS4525DO::~MS4525DO()
 {
 
 }
-
-/* public functions
-        void initialize(void);
-        int measure(void);              // returns status of measurement
-        float getPSI(void);             // returns the PSI of last measurement
-        float getTemperature(void);     // returns temperature of last measurement
-        float getAirSpeed(void);        // calculates and returns the airspeed
-        int calibrate(void);            // attempts to calibrate and returns a status code
- */
-
-void MS4525DO::initialize()
-{
-	// i2c writes to set up addresses, etc.
-
-}
-
 // combine measure and collect into one function that returns the status code only, and holds the results in variables
 // other subroutines for returning clean values should be get functions
 
