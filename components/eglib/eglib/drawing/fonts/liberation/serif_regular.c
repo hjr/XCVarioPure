@@ -2557,7 +2557,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_7px_Lat
   },
 };
 
-struct font_t font_Liberation_SerifRegular_7px = {
+const struct font_t font_Liberation_SerifRegular_7px = {
   .pixel_size = 7,
   .ascent = 7,
   .descent = -2,
@@ -5125,7 +5125,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_8px_Lat
   },
 };
 
-struct font_t font_Liberation_SerifRegular_8px = {
+const struct font_t font_Liberation_SerifRegular_8px = {
   .pixel_size = 8,
   .ascent = 8,
   .descent = -2,
@@ -7693,7 +7693,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_9px_Lat
   },
 };
 
-struct font_t font_Liberation_SerifRegular_9px = {
+const struct font_t font_Liberation_SerifRegular_9px = {
   .pixel_size = 9,
   .ascent = 9,
   .descent = -2,
@@ -10261,7 +10261,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_10px_La
   },
 };
 
-struct font_t font_Liberation_SerifRegular_10px = {
+const struct font_t font_Liberation_SerifRegular_10px = {
   .pixel_size = 10,
   .ascent = 9,
   .descent = -3,
@@ -12829,7 +12829,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_11px_La
   },
 };
 
-struct font_t font_Liberation_SerifRegular_11px = {
+const struct font_t font_Liberation_SerifRegular_11px = {
   .pixel_size = 11,
   .ascent = 10,
   .descent = -3,
@@ -15397,7 +15397,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_12px_La
   },
 };
 
-struct font_t font_Liberation_SerifRegular_12px = {
+const struct font_t font_Liberation_SerifRegular_12px = {
   .pixel_size = 12,
   .ascent = 11,
   .descent = -3,
@@ -17965,7 +17965,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_13px_La
   },
 };
 
-struct font_t font_Liberation_SerifRegular_13px = {
+const struct font_t font_Liberation_SerifRegular_13px = {
   .pixel_size = 13,
   .ascent = 12,
   .descent = -3,
@@ -20533,7 +20533,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_14px_La
   },
 };
 
-struct font_t font_Liberation_SerifRegular_14px = {
+const struct font_t font_Liberation_SerifRegular_14px = {
   .pixel_size = 14,
   .ascent = 13,
   .descent = -4,
@@ -23101,7 +23101,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_15px_La
   },
 };
 
-struct font_t font_Liberation_SerifRegular_15px = {
+const struct font_t font_Liberation_SerifRegular_15px = {
   .pixel_size = 15,
   .ascent = 14,
   .descent = -4,
@@ -25669,7 +25669,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_16px_La
   },
 };
 
-struct font_t font_Liberation_SerifRegular_16px = {
+const struct font_t font_Liberation_SerifRegular_16px = {
   .pixel_size = 16,
   .ascent = 15,
   .descent = -4,
@@ -28237,7 +28237,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_18px_La
   },
 };
 
-struct font_t font_Liberation_SerifRegular_18px = {
+const struct font_t font_Liberation_SerifRegular_18px = {
   .pixel_size = 18,
   .ascent = 17,
   .descent = -4,
@@ -30805,7 +30805,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_20px_La
   },
 };
 
-struct font_t font_Liberation_SerifRegular_20px = {
+const struct font_t font_Liberation_SerifRegular_20px = {
   .pixel_size = 20,
   .ascent = 18,
   .descent = -5,
@@ -33373,7 +33373,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_22px_La
   },
 };
 
-struct font_t font_Liberation_SerifRegular_22px = {
+const struct font_t font_Liberation_SerifRegular_22px = {
   .pixel_size = 22,
   .ascent = 20,
   .descent = -5,
@@ -35941,7 +35941,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_24px_La
   },
 };
 
-struct font_t font_Liberation_SerifRegular_24px = {
+const struct font_t font_Liberation_SerifRegular_24px = {
   .pixel_size = 24,
   .ascent = 22,
   .descent = -6,
@@ -38509,7 +38509,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_26px_La
   },
 };
 
-struct font_t font_Liberation_SerifRegular_26px = {
+const struct font_t font_Liberation_SerifRegular_26px = {
   .pixel_size = 26,
   .ascent = 24,
   .descent = -6,
@@ -41077,7 +41077,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_28px_La
   },
 };
 
-struct font_t font_Liberation_SerifRegular_28px = {
+const struct font_t font_Liberation_SerifRegular_28px = {
   .pixel_size = 28,
   .ascent = 25,
   .descent = -7,
@@ -43645,7 +43645,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_32px_La
   },
 };
 
-struct font_t font_Liberation_SerifRegular_32px = {
+const struct font_t font_Liberation_SerifRegular_32px = {
   .pixel_size = 32,
   .ascent = 29,
   .descent = -7,
@@ -46213,7 +46213,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_36px_La
   },
 };
 
-struct font_t font_Liberation_SerifRegular_36px = {
+const struct font_t font_Liberation_SerifRegular_36px = {
   .pixel_size = 36,
   .ascent = 33,
   .descent = -8,
@@ -48781,7 +48781,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_40px_La
   },
 };
 
-struct font_t font_Liberation_SerifRegular_40px = {
+const struct font_t font_Liberation_SerifRegular_40px = {
   .pixel_size = 40,
   .ascent = 36,
   .descent = -9,
@@ -51349,7 +51349,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_44px_La
   },
 };
 
-struct font_t font_Liberation_SerifRegular_44px = {
+const struct font_t font_Liberation_SerifRegular_44px = {
   .pixel_size = 44,
   .ascent = 40,
   .descent = -10,
@@ -53917,7 +53917,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_48px_La
   },
 };
 
-struct font_t font_Liberation_SerifRegular_48px = {
+const struct font_t font_Liberation_SerifRegular_48px = {
   .pixel_size = 48,
   .ascent = 43,
   .descent = -11,
@@ -56485,7 +56485,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_54px_La
   },
 };
 
-struct font_t font_Liberation_SerifRegular_54px = {
+const struct font_t font_Liberation_SerifRegular_54px = {
   .pixel_size = 54,
   .ascent = 49,
   .descent = -12,
@@ -59053,7 +59053,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_60px_La
   },
 };
 
-struct font_t font_Liberation_SerifRegular_60px = {
+const struct font_t font_Liberation_SerifRegular_60px = {
   .pixel_size = 60,
   .ascent = 54,
   .descent = -13,
@@ -61621,7 +61621,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_66px_La
   },
 };
 
-struct font_t font_Liberation_SerifRegular_66px = {
+const struct font_t font_Liberation_SerifRegular_66px = {
   .pixel_size = 66,
   .ascent = 59,
   .descent = -15,
@@ -64189,7 +64189,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_72px_La
   },
 };
 
-struct font_t font_Liberation_SerifRegular_72px = {
+const struct font_t font_Liberation_SerifRegular_72px = {
   .pixel_size = 72,
   .ascent = 65,
   .descent = -16,
@@ -66757,7 +66757,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_80px_La
   },
 };
 
-struct font_t font_Liberation_SerifRegular_80px = {
+const struct font_t font_Liberation_SerifRegular_80px = {
   .pixel_size = 80,
   .ascent = 72,
   .descent = -18,
@@ -69325,7 +69325,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_83px_La
   },
 };
 
-struct font_t font_Liberation_SerifRegular_83px = {
+const struct font_t font_Liberation_SerifRegular_83px = {
   .pixel_size = 83,
   .ascent = 74,
   .descent = -18,
@@ -71893,7 +71893,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_88px_La
   },
 };
 
-struct font_t font_Liberation_SerifRegular_88px = {
+const struct font_t font_Liberation_SerifRegular_88px = {
   .pixel_size = 88,
   .ascent = 79,
   .descent = -20,
@@ -74461,7 +74461,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SerifRegular_96px_La
   },
 };
 
-struct font_t font_Liberation_SerifRegular_96px = {
+const struct font_t font_Liberation_SerifRegular_96px = {
   .pixel_size = 96,
   .ascent = 86,
   .descent = -21,

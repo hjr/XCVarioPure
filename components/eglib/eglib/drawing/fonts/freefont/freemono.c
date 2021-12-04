@@ -1,6 +1,6 @@
 #include <eglib/drawing.h>
 
-const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_7px_BasicLatin = {
+ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_7px_BasicLatin = {
   .charcode_start = 32,
   .charcode_end = 126,
   .glyphs = (const struct glyph_t *[]){
@@ -2948,7 +2948,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_7px_Superscri
   },
 };
 
-struct font_t font_FreeFont_FreeMono_7px = {
+const struct font_t font_FreeFont_FreeMono_7px = {
   .pixel_size = 7,
   .ascent = 6,
   .descent = -2,
@@ -5907,7 +5907,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_8px_Superscri
   },
 };
 
-struct font_t font_FreeFont_FreeMono_8px = {
+const struct font_t font_FreeFont_FreeMono_8px = {
   .pixel_size = 8,
   .ascent = 7,
   .descent = -2,
@@ -8866,7 +8866,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_9px_Superscri
   },
 };
 
-struct font_t font_FreeFont_FreeMono_9px = {
+const struct font_t font_FreeFont_FreeMono_9px = {
   .pixel_size = 9,
   .ascent = 8,
   .descent = -2,
@@ -11825,7 +11825,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_10px_Superscr
   },
 };
 
-struct font_t font_FreeFont_FreeMono_10px = {
+const struct font_t font_FreeFont_FreeMono_10px = {
   .pixel_size = 10,
   .ascent = 8,
   .descent = -2,
@@ -14784,7 +14784,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_11px_Superscr
   },
 };
 
-struct font_t font_FreeFont_FreeMono_11px = {
+const struct font_t font_FreeFont_FreeMono_11px = {
   .pixel_size = 11,
   .ascent = 9,
   .descent = -3,
@@ -17743,7 +17743,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_12px_Superscr
   },
 };
 
-struct font_t font_FreeFont_FreeMono_12px = {
+const struct font_t font_FreeFont_FreeMono_12px = {
   .pixel_size = 12,
   .ascent = 10,
   .descent = -3,
@@ -20702,7 +20702,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_13px_Superscr
   },
 };
 
-struct font_t font_FreeFont_FreeMono_13px = {
+const struct font_t font_FreeFont_FreeMono_13px = {
   .pixel_size = 13,
   .ascent = 11,
   .descent = -3,
@@ -23661,7 +23661,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_14px_Superscr
   },
 };
 
-struct font_t font_FreeFont_FreeMono_14px = {
+const struct font_t font_FreeFont_FreeMono_14px = {
   .pixel_size = 14,
   .ascent = 12,
   .descent = -3,
@@ -26620,7 +26620,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_15px_Superscr
   },
 };
 
-struct font_t font_FreeFont_FreeMono_15px = {
+const struct font_t font_FreeFont_FreeMono_15px = {
   .pixel_size = 15,
   .ascent = 12,
   .descent = -3,
@@ -29579,7 +29579,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_16px_Superscr
   },
 };
 
-struct font_t font_FreeFont_FreeMono_16px = {
+const struct font_t font_FreeFont_FreeMono_16px = {
   .pixel_size = 16,
   .ascent = 13,
   .descent = -4,
@@ -32538,7 +32538,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_18px_Superscr
   },
 };
 
-struct font_t font_FreeFont_FreeMono_18px = {
+const struct font_t font_FreeFont_FreeMono_18px = {
   .pixel_size = 18,
   .ascent = 15,
   .descent = -4,
@@ -35497,7 +35497,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_20px_Superscr
   },
 };
 
-struct font_t font_FreeFont_FreeMono_20px = {
+const struct font_t font_FreeFont_FreeMono_20px = {
   .pixel_size = 20,
   .ascent = 16,
   .descent = -4,
@@ -38456,7 +38456,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_22px_Superscr
   },
 };
 
-struct font_t font_FreeFont_FreeMono_22px = {
+const struct font_t font_FreeFont_FreeMono_22px = {
   .pixel_size = 22,
   .ascent = 18,
   .descent = -5,
@@ -41415,7 +41415,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_24px_Superscr
   },
 };
 
-struct font_t font_FreeFont_FreeMono_24px = {
+const struct font_t font_FreeFont_FreeMono_24px = {
   .pixel_size = 24,
   .ascent = 20,
   .descent = -5,
@@ -44374,7 +44374,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_26px_Superscr
   },
 };
 
-struct font_t font_FreeFont_FreeMono_26px = {
+const struct font_t font_FreeFont_FreeMono_26px = {
   .pixel_size = 26,
   .ascent = 21,
   .descent = -6,
@@ -47333,7 +47333,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_28px_Superscr
   },
 };
 
-struct font_t font_FreeFont_FreeMono_28px = {
+const struct font_t font_FreeFont_FreeMono_28px = {
   .pixel_size = 28,
   .ascent = 23,
   .descent = -6,
@@ -50292,7 +50292,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_32px_Superscr
   },
 };
 
-struct font_t font_FreeFont_FreeMono_32px = {
+const struct font_t font_FreeFont_FreeMono_32px = {
   .pixel_size = 32,
   .ascent = 26,
   .descent = -7,
@@ -53251,7 +53251,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_36px_Superscr
   },
 };
 
-struct font_t font_FreeFont_FreeMono_36px = {
+const struct font_t font_FreeFont_FreeMono_36px = {
   .pixel_size = 36,
   .ascent = 29,
   .descent = -8,
@@ -56210,7 +56210,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_40px_Superscr
   },
 };
 
-struct font_t font_FreeFont_FreeMono_40px = {
+const struct font_t font_FreeFont_FreeMono_40px = {
   .pixel_size = 40,
   .ascent = 32,
   .descent = -8,
@@ -59169,7 +59169,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_44px_Superscr
   },
 };
 
-struct font_t font_FreeFont_FreeMono_44px = {
+const struct font_t font_FreeFont_FreeMono_44px = {
   .pixel_size = 44,
   .ascent = 36,
   .descent = -9,
@@ -62128,7 +62128,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_48px_Superscr
   },
 };
 
-struct font_t font_FreeFont_FreeMono_48px = {
+const struct font_t font_FreeFont_FreeMono_48px = {
   .pixel_size = 48,
   .ascent = 39,
   .descent = -10,
@@ -65087,7 +65087,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_54px_Superscr
   },
 };
 
-struct font_t font_FreeFont_FreeMono_54px = {
+const struct font_t font_FreeFont_FreeMono_54px = {
   .pixel_size = 54,
   .ascent = 44,
   .descent = -11,
@@ -68046,7 +68046,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_60px_Superscr
   },
 };
 
-struct font_t font_FreeFont_FreeMono_60px = {
+const struct font_t font_FreeFont_FreeMono_60px = {
   .pixel_size = 60,
   .ascent = 48,
   .descent = -12,
@@ -71005,7 +71005,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_66px_Superscr
   },
 };
 
-struct font_t font_FreeFont_FreeMono_66px = {
+const struct font_t font_FreeFont_FreeMono_66px = {
   .pixel_size = 66,
   .ascent = 53,
   .descent = -14,
@@ -73964,7 +73964,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_72px_Superscr
   },
 };
 
-struct font_t font_FreeFont_FreeMono_72px = {
+const struct font_t font_FreeFont_FreeMono_72px = {
   .pixel_size = 72,
   .ascent = 58,
   .descent = -15,
@@ -76923,7 +76923,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_80px_Superscr
   },
 };
 
-struct font_t font_FreeFont_FreeMono_80px = {
+const struct font_t font_FreeFont_FreeMono_80px = {
   .pixel_size = 80,
   .ascent = 64,
   .descent = -16,
@@ -79882,7 +79882,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_83px_Superscr
   },
 };
 
-struct font_t font_FreeFont_FreeMono_83px = {
+const struct font_t font_FreeFont_FreeMono_83px = {
   .pixel_size = 83,
   .ascent = 67,
   .descent = -17,
@@ -82841,7 +82841,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_88px_Superscr
   },
 };
 
-struct font_t font_FreeFont_FreeMono_88px = {
+const struct font_t font_FreeFont_FreeMono_88px = {
   .pixel_size = 88,
   .ascent = 71,
   .descent = -18,
@@ -85800,7 +85800,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_96px_Superscr
   },
 };
 
-struct font_t font_FreeFont_FreeMono_96px = {
+const struct font_t font_FreeFont_FreeMono_96px = {
   .pixel_size = 96,
   .ascent = 77,
   .descent = -20,

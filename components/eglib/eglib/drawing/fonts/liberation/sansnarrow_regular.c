@@ -2557,7 +2557,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_7p
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_7px = {
+const struct font_t font_Liberation_SansNarrowRegular_7px = {
   .pixel_size = 7,
   .ascent = 6,
   .descent = -2,
@@ -5125,7 +5125,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_8p
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_8px = {
+const struct font_t font_Liberation_SansNarrowRegular_8px = {
   .pixel_size = 8,
   .ascent = 6,
   .descent = -2,
@@ -7693,7 +7693,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_9p
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_9px = {
+const struct font_t font_Liberation_SansNarrowRegular_9px = {
   .pixel_size = 9,
   .ascent = 7,
   .descent = -2,
@@ -10261,7 +10261,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_10
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_10px = {
+const struct font_t font_Liberation_SansNarrowRegular_10px = {
   .pixel_size = 10,
   .ascent = 8,
   .descent = -3,
@@ -12829,7 +12829,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_11
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_11px = {
+const struct font_t font_Liberation_SansNarrowRegular_11px = {
   .pixel_size = 11,
   .ascent = 9,
   .descent = -3,
@@ -15397,7 +15397,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_12
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_12px = {
+const struct font_t font_Liberation_SansNarrowRegular_12px = {
   .pixel_size = 12,
   .ascent = 9,
   .descent = -3,
@@ -17965,7 +17965,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_13
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_13px = {
+const struct font_t font_Liberation_SansNarrowRegular_13px = {
   .pixel_size = 13,
   .ascent = 10,
   .descent = -3,
@@ -20533,7 +20533,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_14
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_14px = {
+const struct font_t font_Liberation_SansNarrowRegular_14px = {
   .pixel_size = 14,
   .ascent = 11,
   .descent = -3,
@@ -23101,7 +23101,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_15
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_15px = {
+const struct font_t font_Liberation_SansNarrowRegular_15px = {
   .pixel_size = 15,
   .ascent = 11,
   .descent = -4,
@@ -25669,7 +25669,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_16
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_16px = {
+const struct font_t font_Liberation_SansNarrowRegular_16px = {
   .pixel_size = 16,
   .ascent = 12,
   .descent = -4,
@@ -28237,7 +28237,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_18
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_18px = {
+const struct font_t font_Liberation_SansNarrowRegular_18px = {
   .pixel_size = 18,
   .ascent = 14,
   .descent = -4,
@@ -30805,7 +30805,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_20
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_20px = {
+const struct font_t font_Liberation_SansNarrowRegular_20px = {
   .pixel_size = 20,
   .ascent = 15,
   .descent = -5,
@@ -33373,7 +33373,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_22
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_22px = {
+const struct font_t font_Liberation_SansNarrowRegular_22px = {
   .pixel_size = 22,
   .ascent = 17,
   .descent = -5,
@@ -35941,7 +35941,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_24
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_24px = {
+const struct font_t font_Liberation_SansNarrowRegular_24px = {
   .pixel_size = 24,
   .ascent = 18,
   .descent = -6,
@@ -38509,7 +38509,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_26
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_26px = {
+const struct font_t font_Liberation_SansNarrowRegular_26px = {
   .pixel_size = 26,
   .ascent = 19,
   .descent = -6,
@@ -41077,7 +41077,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_28
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_28px = {
+const struct font_t font_Liberation_SansNarrowRegular_28px = {
   .pixel_size = 28,
   .ascent = 21,
   .descent = -6,
@@ -43645,7 +43645,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_32
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_32px = {
+const struct font_t font_Liberation_SansNarrowRegular_32px = {
   .pixel_size = 32,
   .ascent = 24,
   .descent = -7,
@@ -46213,7 +46213,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_36
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_36px = {
+const struct font_t font_Liberation_SansNarrowRegular_36px = {
   .pixel_size = 36,
   .ascent = 27,
   .descent = -8,
@@ -48781,7 +48781,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_40
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_40px = {
+const struct font_t font_Liberation_SansNarrowRegular_40px = {
   .pixel_size = 40,
   .ascent = 30,
   .descent = -9,
@@ -51349,7 +51349,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_44
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_44px = {
+const struct font_t font_Liberation_SansNarrowRegular_44px = {
   .pixel_size = 44,
   .ascent = 33,
   .descent = -10,
@@ -53917,7 +53917,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_48
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_48px = {
+const struct font_t font_Liberation_SansNarrowRegular_48px = {
   .pixel_size = 48,
   .ascent = 35,
   .descent = -11,
@@ -56485,7 +56485,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_54
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_54px = {
+const struct font_t font_Liberation_SansNarrowRegular_54px = {
   .pixel_size = 54,
   .ascent = 40,
   .descent = -12,
@@ -59053,7 +59053,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_60
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_60px = {
+const struct font_t font_Liberation_SansNarrowRegular_60px = {
   .pixel_size = 60,
   .ascent = 44,
   .descent = -13,
@@ -61621,7 +61621,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_66
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_66px = {
+const struct font_t font_Liberation_SansNarrowRegular_66px = {
   .pixel_size = 66,
   .ascent = 49,
   .descent = -14,
@@ -64189,7 +64189,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_72
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_72px = {
+const struct font_t font_Liberation_SansNarrowRegular_72px = {
   .pixel_size = 72,
   .ascent = 53,
   .descent = -16,
@@ -66757,7 +66757,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_80
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_80px = {
+const struct font_t font_Liberation_SansNarrowRegular_80px = {
   .pixel_size = 80,
   .ascent = 59,
   .descent = -17,
@@ -69325,7 +69325,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_83
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_83px = {
+const struct font_t font_Liberation_SansNarrowRegular_83px = {
   .pixel_size = 83,
   .ascent = 61,
   .descent = -18,
@@ -71893,7 +71893,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_88
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_88px = {
+const struct font_t font_Liberation_SansNarrowRegular_88px = {
   .pixel_size = 88,
   .ascent = 65,
   .descent = -19,
@@ -74461,7 +74461,7 @@ const struct glyph_unicode_block_t unicode_block_Liberation_SansNarrowRegular_96
   },
 };
 
-struct font_t font_Liberation_SansNarrowRegular_96px = {
+const struct font_t font_Liberation_SansNarrowRegular_96px = {
   .pixel_size = 96,
   .ascent = 70,
   .descent = -21,

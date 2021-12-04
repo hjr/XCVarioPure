@@ -2948,7 +2948,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_7px_Super
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_7px = {
+const struct font_t font_FreeFont_FreeMonoBold_7px = {
   .pixel_size = 7,
   .ascent = 6,
   .descent = -2,
@@ -5907,7 +5907,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_8px_Super
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_8px = {
+const struct font_t font_FreeFont_FreeMonoBold_8px = {
   .pixel_size = 8,
   .ascent = 7,
   .descent = -2,
@@ -8866,7 +8866,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_9px_Super
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_9px = {
+const struct font_t font_FreeFont_FreeMonoBold_9px = {
   .pixel_size = 9,
   .ascent = 8,
   .descent = -2,
@@ -11825,7 +11825,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_10px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_10px = {
+const struct font_t font_FreeFont_FreeMonoBold_10px = {
   .pixel_size = 10,
   .ascent = 8,
   .descent = -2,
@@ -14784,7 +14784,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_11px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_11px = {
+const struct font_t font_FreeFont_FreeMonoBold_11px = {
   .pixel_size = 11,
   .ascent = 9,
   .descent = -3,
@@ -17743,7 +17743,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_12px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_12px = {
+const struct font_t font_FreeFont_FreeMonoBold_12px = {
   .pixel_size = 12,
   .ascent = 10,
   .descent = -3,
@@ -20702,7 +20702,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_13px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_13px = {
+const struct font_t font_FreeFont_FreeMonoBold_13px = {
   .pixel_size = 13,
   .ascent = 11,
   .descent = -3,
@@ -23661,7 +23661,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_14px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_14px = {
+const struct font_t font_FreeFont_FreeMonoBold_14px = {
   .pixel_size = 14,
   .ascent = 12,
   .descent = -3,
@@ -26620,15 +26620,16 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_15px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_15px = {
+const struct font_t font_FreeFont_FreeMonoBold_15px = {
   .pixel_size = 15,
   .ascent = 12,
   .descent = -3,
   .line_space = 15,
   .unicode_blocks = (const struct glyph_unicode_block_t *[FONT_MAX_UNICODE_BLOCKS]){
     &unicode_block_FreeFont_FreeMonoBold_15px_BasicLatin,
+	&unicode_block_FreeFont_FreeMonoBold_15px_Latin1Supplement
   },
-  .unicode_blocks_count = 1,
+  .unicode_blocks_count = 2,
 };
 
 const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_16px_BasicLatin = {
@@ -29579,7 +29580,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_16px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_16px = {
+const struct font_t font_FreeFont_FreeMonoBold_16px = {
   .pixel_size = 16,
   .ascent = 13,
   .descent = -4,
@@ -32538,7 +32539,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_18px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_18px = {
+const struct font_t font_FreeFont_FreeMonoBold_18px = {
   .pixel_size = 18,
   .ascent = 15,
   .descent = -4,
@@ -35497,7 +35498,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_20px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_20px = {
+const struct font_t font_FreeFont_FreeMonoBold_20px = {
   .pixel_size = 20,
   .ascent = 16,
   .descent = -4,
@@ -38456,7 +38457,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_22px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_22px = {
+const struct font_t font_FreeFont_FreeMonoBold_22px = {
   .pixel_size = 22,
   .ascent = 18,
   .descent = -5,
@@ -41415,7 +41416,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_24px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_24px = {
+const struct font_t font_FreeFont_FreeMonoBold_24px = {
   .pixel_size = 24,
   .ascent = 20,
   .descent = -5,
@@ -44374,7 +44375,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_26px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_26px = {
+const struct font_t font_FreeFont_FreeMonoBold_26px = {
   .pixel_size = 26,
   .ascent = 21,
   .descent = -6,
@@ -47333,7 +47334,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_28px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_28px = {
+const struct font_t font_FreeFont_FreeMonoBold_28px = {
   .pixel_size = 28,
   .ascent = 23,
   .descent = -6,
@@ -50292,7 +50293,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_32px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_32px = {
+const struct font_t font_FreeFont_FreeMonoBold_32px = {
   .pixel_size = 32,
   .ascent = 26,
   .descent = -7,
@@ -53251,7 +53252,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_36px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_36px = {
+const struct font_t font_FreeFont_FreeMonoBold_36px = {
   .pixel_size = 36,
   .ascent = 29,
   .descent = -8,
@@ -56210,7 +56211,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_40px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_40px = {
+const struct font_t font_FreeFont_FreeMonoBold_40px = {
   .pixel_size = 40,
   .ascent = 32,
   .descent = -8,
@@ -59169,7 +59170,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_44px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_44px = {
+const struct font_t font_FreeFont_FreeMonoBold_44px = {
   .pixel_size = 44,
   .ascent = 36,
   .descent = -9,
@@ -62128,7 +62129,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_48px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_48px = {
+const struct font_t font_FreeFont_FreeMonoBold_48px = {
   .pixel_size = 48,
   .ascent = 39,
   .descent = -10,
@@ -65087,7 +65088,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_54px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_54px = {
+const struct font_t font_FreeFont_FreeMonoBold_54px = {
   .pixel_size = 54,
   .ascent = 44,
   .descent = -11,
@@ -68046,7 +68047,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_60px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_60px = {
+const struct font_t font_FreeFont_FreeMonoBold_60px = {
   .pixel_size = 60,
   .ascent = 48,
   .descent = -12,
@@ -71005,7 +71006,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_66px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_66px = {
+const struct font_t font_FreeFont_FreeMonoBold_66px = {
   .pixel_size = 66,
   .ascent = 53,
   .descent = -14,
@@ -73964,7 +73965,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_72px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_72px = {
+const struct font_t font_FreeFont_FreeMonoBold_72px = {
   .pixel_size = 72,
   .ascent = 58,
   .descent = -15,
@@ -76923,7 +76924,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_80px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_80px = {
+const struct font_t font_FreeFont_FreeMonoBold_80px = {
   .pixel_size = 80,
   .ascent = 64,
   .descent = -16,
@@ -79882,7 +79883,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_83px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_83px = {
+const struct font_t font_FreeFont_FreeMonoBold_83px = {
   .pixel_size = 83,
   .ascent = 67,
   .descent = -17,
@@ -82841,7 +82842,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_88px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_88px = {
+const struct font_t font_FreeFont_FreeMonoBold_88px = {
   .pixel_size = 88,
   .ascent = 71,
   .descent = -18,
@@ -85800,7 +85801,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_96px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeMonoBold_96px = {
+const struct font_t font_FreeFont_FreeMonoBold_96px = {
   .pixel_size = 96,
   .ascent = 77,
   .descent = -20,

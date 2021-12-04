@@ -2948,7 +2948,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_7px_Su
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_7px = {
+const struct font_t font_FreeFont_FreeMonoOblique_7px = {
   .pixel_size = 7,
   .ascent = 6,
   .descent = -2,
@@ -5907,7 +5907,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_8px_Su
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_8px = {
+const struct font_t font_FreeFont_FreeMonoOblique_8px = {
   .pixel_size = 8,
   .ascent = 7,
   .descent = -2,
@@ -8866,7 +8866,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_9px_Su
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_9px = {
+const struct font_t font_FreeFont_FreeMonoOblique_9px = {
   .pixel_size = 9,
   .ascent = 8,
   .descent = -2,
@@ -11825,7 +11825,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_10px_S
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_10px = {
+const struct font_t font_FreeFont_FreeMonoOblique_10px = {
   .pixel_size = 10,
   .ascent = 8,
   .descent = -2,
@@ -14784,7 +14784,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_11px_S
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_11px = {
+const struct font_t font_FreeFont_FreeMonoOblique_11px = {
   .pixel_size = 11,
   .ascent = 9,
   .descent = -3,
@@ -17743,7 +17743,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_12px_S
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_12px = {
+const struct font_t font_FreeFont_FreeMonoOblique_12px = {
   .pixel_size = 12,
   .ascent = 10,
   .descent = -3,
@@ -20702,7 +20702,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_13px_S
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_13px = {
+const struct font_t font_FreeFont_FreeMonoOblique_13px = {
   .pixel_size = 13,
   .ascent = 11,
   .descent = -3,
@@ -23661,7 +23661,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_14px_S
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_14px = {
+const struct font_t font_FreeFont_FreeMonoOblique_14px = {
   .pixel_size = 14,
   .ascent = 12,
   .descent = -3,
@@ -26620,7 +26620,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_15px_S
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_15px = {
+const struct font_t font_FreeFont_FreeMonoOblique_15px = {
   .pixel_size = 15,
   .ascent = 12,
   .descent = -3,
@@ -29579,7 +29579,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_16px_S
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_16px = {
+const struct font_t font_FreeFont_FreeMonoOblique_16px = {
   .pixel_size = 16,
   .ascent = 13,
   .descent = -4,
@@ -32538,7 +32538,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_18px_S
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_18px = {
+const struct font_t font_FreeFont_FreeMonoOblique_18px = {
   .pixel_size = 18,
   .ascent = 15,
   .descent = -4,
@@ -35497,7 +35497,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_20px_S
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_20px = {
+const struct font_t font_FreeFont_FreeMonoOblique_20px = {
   .pixel_size = 20,
   .ascent = 16,
   .descent = -4,
@@ -38456,7 +38456,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_22px_S
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_22px = {
+const struct font_t font_FreeFont_FreeMonoOblique_22px = {
   .pixel_size = 22,
   .ascent = 18,
   .descent = -5,
@@ -41415,7 +41415,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_24px_S
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_24px = {
+const struct font_t font_FreeFont_FreeMonoOblique_24px = {
   .pixel_size = 24,
   .ascent = 20,
   .descent = -5,
@@ -44374,7 +44374,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_26px_S
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_26px = {
+const struct font_t font_FreeFont_FreeMonoOblique_26px = {
   .pixel_size = 26,
   .ascent = 21,
   .descent = -6,
@@ -47333,7 +47333,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_28px_S
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_28px = {
+const struct font_t font_FreeFont_FreeMonoOblique_28px = {
   .pixel_size = 28,
   .ascent = 23,
   .descent = -6,
@@ -50292,7 +50292,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_32px_S
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_32px = {
+const struct font_t font_FreeFont_FreeMonoOblique_32px = {
   .pixel_size = 32,
   .ascent = 26,
   .descent = -7,
@@ -53251,7 +53251,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_36px_S
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_36px = {
+const struct font_t font_FreeFont_FreeMonoOblique_36px = {
   .pixel_size = 36,
   .ascent = 29,
   .descent = -8,
@@ -56210,7 +56210,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_40px_S
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_40px = {
+const struct font_t font_FreeFont_FreeMonoOblique_40px = {
   .pixel_size = 40,
   .ascent = 32,
   .descent = -8,
@@ -59169,7 +59169,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_44px_S
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_44px = {
+const struct font_t font_FreeFont_FreeMonoOblique_44px = {
   .pixel_size = 44,
   .ascent = 36,
   .descent = -9,
@@ -62128,7 +62128,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_48px_S
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_48px = {
+const struct font_t font_FreeFont_FreeMonoOblique_48px = {
   .pixel_size = 48,
   .ascent = 39,
   .descent = -10,
@@ -65087,7 +65087,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_54px_S
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_54px = {
+const struct font_t font_FreeFont_FreeMonoOblique_54px = {
   .pixel_size = 54,
   .ascent = 44,
   .descent = -11,
@@ -68046,7 +68046,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_60px_S
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_60px = {
+const struct font_t font_FreeFont_FreeMonoOblique_60px = {
   .pixel_size = 60,
   .ascent = 48,
   .descent = -12,
@@ -71005,7 +71005,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_66px_S
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_66px = {
+const struct font_t font_FreeFont_FreeMonoOblique_66px = {
   .pixel_size = 66,
   .ascent = 53,
   .descent = -14,
@@ -73964,7 +73964,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_72px_S
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_72px = {
+const struct font_t font_FreeFont_FreeMonoOblique_72px = {
   .pixel_size = 72,
   .ascent = 58,
   .descent = -15,
@@ -76923,7 +76923,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_80px_S
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_80px = {
+const struct font_t font_FreeFont_FreeMonoOblique_80px = {
   .pixel_size = 80,
   .ascent = 64,
   .descent = -16,
@@ -79882,7 +79882,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_83px_S
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_83px = {
+const struct font_t font_FreeFont_FreeMonoOblique_83px = {
   .pixel_size = 83,
   .ascent = 67,
   .descent = -17,
@@ -82841,7 +82841,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_88px_S
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_88px = {
+const struct font_t font_FreeFont_FreeMonoOblique_88px = {
   .pixel_size = 88,
   .ascent = 71,
   .descent = -18,
@@ -85800,7 +85800,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_96px_S
   },
 };
 
-struct font_t font_FreeFont_FreeMonoOblique_96px = {
+const struct font_t font_FreeFont_FreeMonoOblique_96px = {
   .pixel_size = 96,
   .ascent = 77,
   .descent = -20,

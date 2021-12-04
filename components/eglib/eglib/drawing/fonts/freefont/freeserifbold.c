@@ -2948,7 +2948,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_7px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_7px = {
+const struct font_t font_FreeFont_FreeSerifBold_7px = {
   .pixel_size = 7,
   .ascent = 7,
   .descent = -2,
@@ -5907,7 +5907,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_8px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_8px = {
+const struct font_t font_FreeFont_FreeSerifBold_8px = {
   .pixel_size = 8,
   .ascent = 8,
   .descent = -2,
@@ -8866,7 +8866,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_9px_Supe
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_9px = {
+const struct font_t font_FreeFont_FreeSerifBold_9px = {
   .pixel_size = 9,
   .ascent = 9,
   .descent = -2,
@@ -11825,7 +11825,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_10px_Sup
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_10px = {
+const struct font_t font_FreeFont_FreeSerifBold_10px = {
   .pixel_size = 10,
   .ascent = 9,
   .descent = -2,
@@ -14784,7 +14784,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_11px_Sup
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_11px = {
+const struct font_t font_FreeFont_FreeSerifBold_11px = {
   .pixel_size = 11,
   .ascent = 10,
   .descent = -3,
@@ -17743,7 +17743,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_12px_Sup
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_12px = {
+const struct font_t font_FreeFont_FreeSerifBold_12px = {
   .pixel_size = 12,
   .ascent = 11,
   .descent = -3,
@@ -20702,7 +20702,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_13px_Sup
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_13px = {
+const struct font_t font_FreeFont_FreeSerifBold_13px = {
   .pixel_size = 13,
   .ascent = 12,
   .descent = -3,
@@ -23661,7 +23661,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_14px_Sup
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_14px = {
+const struct font_t font_FreeFont_FreeSerifBold_14px = {
   .pixel_size = 14,
   .ascent = 13,
   .descent = -3,
@@ -26620,7 +26620,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_15px_Sup
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_15px = {
+const struct font_t font_FreeFont_FreeSerifBold_15px = {
   .pixel_size = 15,
   .ascent = 14,
   .descent = -3,
@@ -29579,7 +29579,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_16px_Sup
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_16px = {
+const struct font_t font_FreeFont_FreeSerifBold_16px = {
   .pixel_size = 16,
   .ascent = 15,
   .descent = -4,
@@ -32538,7 +32538,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_18px_Sup
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_18px = {
+const struct font_t font_FreeFont_FreeSerifBold_18px = {
   .pixel_size = 18,
   .ascent = 17,
   .descent = -4,
@@ -35497,7 +35497,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_20px_Sup
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_20px = {
+const struct font_t font_FreeFont_FreeSerifBold_20px = {
   .pixel_size = 20,
   .ascent = 18,
   .descent = -4,
@@ -38456,7 +38456,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_22px_Sup
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_22px = {
+const struct font_t font_FreeFont_FreeSerifBold_22px = {
   .pixel_size = 22,
   .ascent = 20,
   .descent = -5,
@@ -41415,7 +41415,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_24px_Sup
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_24px = {
+const struct font_t font_FreeFont_FreeSerifBold_24px = {
   .pixel_size = 24,
   .ascent = 22,
   .descent = -5,
@@ -44374,7 +44374,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_26px_Sup
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_26px = {
+const struct font_t font_FreeFont_FreeSerifBold_26px = {
   .pixel_size = 26,
   .ascent = 24,
   .descent = -6,
@@ -47333,7 +47333,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_28px_Sup
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_28px = {
+const struct font_t font_FreeFont_FreeSerifBold_28px = {
   .pixel_size = 28,
   .ascent = 26,
   .descent = -6,
@@ -50292,7 +50292,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_32px_Sup
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_32px = {
+const struct font_t font_FreeFont_FreeSerifBold_32px = {
   .pixel_size = 32,
   .ascent = 29,
   .descent = -7,
@@ -53251,7 +53251,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_36px_Sup
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_36px = {
+const struct font_t font_FreeFont_FreeSerifBold_36px = {
   .pixel_size = 36,
   .ascent = 33,
   .descent = -8,
@@ -56210,7 +56210,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_40px_Sup
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_40px = {
+const struct font_t font_FreeFont_FreeSerifBold_40px = {
   .pixel_size = 40,
   .ascent = 36,
   .descent = -8,
@@ -59169,7 +59169,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_44px_Sup
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_44px = {
+const struct font_t font_FreeFont_FreeSerifBold_44px = {
   .pixel_size = 44,
   .ascent = 40,
   .descent = -9,
@@ -62128,7 +62128,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_48px_Sup
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_48px = {
+const struct font_t font_FreeFont_FreeSerifBold_48px = {
   .pixel_size = 48,
   .ascent = 44,
   .descent = -10,
@@ -65087,7 +65087,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_54px_Sup
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_54px = {
+const struct font_t font_FreeFont_FreeSerifBold_54px = {
   .pixel_size = 54,
   .ascent = 49,
   .descent = -11,
@@ -68046,7 +68046,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_60px_Sup
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_60px = {
+const struct font_t font_FreeFont_FreeSerifBold_60px = {
   .pixel_size = 60,
   .ascent = 54,
   .descent = -12,
@@ -71005,7 +71005,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_66px_Sup
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_66px = {
+const struct font_t font_FreeFont_FreeSerifBold_66px = {
   .pixel_size = 66,
   .ascent = 60,
   .descent = -14,
@@ -73964,7 +73964,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_72px_Sup
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_72px = {
+const struct font_t font_FreeFont_FreeSerifBold_72px = {
   .pixel_size = 72,
   .ascent = 65,
   .descent = -15,
@@ -76923,7 +76923,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_80px_Sup
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_80px = {
+const struct font_t font_FreeFont_FreeSerifBold_80px = {
   .pixel_size = 80,
   .ascent = 72,
   .descent = -16,
@@ -79882,7 +79882,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_83px_Sup
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_83px = {
+const struct font_t font_FreeFont_FreeSerifBold_83px = {
   .pixel_size = 83,
   .ascent = 75,
   .descent = -17,
@@ -82841,7 +82841,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_88px_Sup
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_88px = {
+const struct font_t font_FreeFont_FreeSerifBold_88px = {
   .pixel_size = 88,
   .ascent = 80,
   .descent = -18,
@@ -85800,7 +85800,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSerifBold_96px_Sup
   },
 };
 
-struct font_t font_FreeFont_FreeSerifBold_96px = {
+const struct font_t font_FreeFont_FreeSerifBold_96px = {
   .pixel_size = 96,
   .ascent = 87,
   .descent = -20,
