@@ -50302,8 +50302,9 @@ const struct font_t font_FreeFont_FreeSansBold_32px = {
   .line_space = 38,
   .unicode_blocks = (const struct glyph_unicode_block_t *[FONT_MAX_UNICODE_BLOCKS]){
     &unicode_block_FreeFont_FreeSansBold_32px_BasicLatin,
+	&unicode_block_FreeFont_FreeSansBold_32px_Latin1Supplement
   },
-  .unicode_blocks_count = 1,
+  .unicode_blocks_count = 2,
 };
 
 const struct glyph_unicode_block_t unicode_block_FreeFont_FreeSansBold_36px_BasicLatin = {
