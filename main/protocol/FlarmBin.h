@@ -16,6 +16,7 @@ public:
     FlarmBinary(DeviceId did, int mp, ProtocolState &sm, DataLink &dl) : ProtocolItf(did, mp, sm, dl) {}
     virtual ~FlarmBinary() = default;
     ProtocolType getProtocolId() override { return FLARMBIN_P; }
+    bool isBinary() const override { return true; }
     datalink_action_t nextStreamChunk(const char *cptr, int count) override;
     void setPeer(ProtocolItf *p);
     
