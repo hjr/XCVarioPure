@@ -8,31 +8,21 @@
 
 #pragma once
 
-#include "ProtocolItf.h"
+#include "protocol/NMEA.h"
 
-#include <string>
-#include <vector>
-
-class FlarmGPS final : public ProtocolItf
+class FlarmMsg final : public NmeaPlugin
 {
 public:
-    FlarmGPS(int mp, ProtocolState &sm, DataLink &dl) : ProtocolItf(FLARM_DEV, mp, sm, dl) {}
-    virtual ~FlarmGPS() = default;
-    ProtocolType getProtocolId() override { return FLARM_P; }
-
-public:
-    datalink_action_t nextByte(const char c) override;
+    FlarmMsg(NmeaPrtcl &nr) : NmeaPlugin(nr) {};
+    virtual ~FlarmMsg() = default;
+    ParserMap* getPM() const { return &_pm; }
+    const char* getSenderId() const { return "PFL"; };
 
 private:
     // Received messages
-    void parseGPRMC();
-    void parseGPGGA();
-    void parsePGRMZ();
-    void parsePFLAA();
-    void parsePFLAE();
-    void parsePFLAU();
-    bool parsePFLAX();
-    // parse helpers
-    int _header_len;
-    std::vector<int> _word_start;
+    static datalink_action_t parsePFLAA(NmeaPrtcl *nmea);
+    static datalink_action_t parsePFLAE(NmeaPrtcl *nmea);
+    static datalink_action_t parsePFLAU(NmeaPrtcl *nmea);
+    static datalink_action_t parsePFLAX(NmeaPrtcl *nmea);
+    static ParserMap _pm;
 };
