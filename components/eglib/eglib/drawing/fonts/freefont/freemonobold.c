@@ -1,5 +1,6 @@
 #include <eglib/drawing.h>
 
+/*
 const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_7px_BasicLatin = {
   .charcode_start = 32,
   .charcode_end = 126,
@@ -23672,6 +23673,7 @@ const struct font_t font_FreeFont_FreeMonoBold_14px = {
   .unicode_blocks_count = 1,
 };
 
+*/
 const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_15px_BasicLatin = {
   .charcode_start = 32,
   .charcode_end = 126,
@@ -24439,6 +24441,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_15px_Basi
   },
 };
 
+
 const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_15px_Latin1Supplement = {
   .charcode_start = 161,
   .charcode_end = 255,
@@ -25205,6 +25208,8 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_15px_Lati
     },
   },
 };
+
+/*
 
 const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_15px_LatinExtendedA = {
   .charcode_start = 256,
@@ -26619,6 +26624,7 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_15px_Supe
     },
   },
 };
+*/
 
 const struct font_t font_FreeFont_FreeMonoBold_15px = {
   .pixel_size = 15,
@@ -26631,6 +26637,8 @@ const struct font_t font_FreeFont_FreeMonoBold_15px = {
   },
   .unicode_blocks_count = 2,
 };
+
+/*
 
 const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_16px_BasicLatin = {
   .charcode_start = 32,
@@ -32550,6 +32558,7 @@ const struct font_t font_FreeFont_FreeMonoBold_18px = {
   .unicode_blocks_count = 1,
 };
 
+*/
 const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_20px_BasicLatin = {
   .charcode_start = 32,
   .charcode_end = 126,
@@ -33316,6 +33325,8 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_20px_Basi
     },
   },
 };
+
+/*
 
 const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_20px_Latin1Supplement = {
   .charcode_start = 161,
@@ -35498,6 +35509,8 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_20px_Supe
   },
 };
 
+*/
+
 const struct font_t font_FreeFont_FreeMonoBold_20px = {
   .pixel_size = 20,
   .ascent = 16,
@@ -35508,6 +35521,7 @@ const struct font_t font_FreeFont_FreeMonoBold_20px = {
   },
   .unicode_blocks_count = 1,
 };
+/*
 
 const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoBold_22px_BasicLatin = {
   .charcode_start = 32,
@@ -85811,3 +85825,5 @@ const struct font_t font_FreeFont_FreeMonoBold_96px = {
   },
   .unicode_blocks_count = 1,
 };
+
+*/
