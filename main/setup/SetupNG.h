@@ -10,7 +10,7 @@
 #include "glider/Polars.h"
 #include "comm/Configuration.h"
 #include "Compass.h"
-#include "SetupCommon.h"
+#include "setup/SetupCommon.h"
 #include "ESP32NVS.h"
 #include "quaternion.h"
 // #include "logdef.h" // do not include this in a header file
