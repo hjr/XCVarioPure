@@ -13,7 +13,7 @@
 class BorgeltMsg final : public NmeaPlugin
 {
 public:
-    BorgeltMsg(NmeaPrtcl &nr, ProtocolType p) : NmeaPlugin(nr, p) {};
+    BorgeltMsg(NmeaPrtcl &nr, bool as) : NmeaPlugin(nr, BORGELT_P, as) {};
     virtual ~BorgeltMsg() = default;
     const ParserEntry* getPT() const override { return _pt; }
 

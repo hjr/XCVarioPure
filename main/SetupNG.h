@@ -8,25 +8,25 @@
 #pragma once
 
 #include "glider/Polars.h"
-#include "MPU.hpp"
-#include "comm/CanBus.h"
+#include "comm/Configuration.h"
 #include "Compass.h"
-#include "SetupCommon.h"
+#include "setup/SetupCommon.h"
 #include "ESP32NVS.h"
+#include "quaternion.h"
+// #include "logdef.h" // do not include this in a header file
+
+#include <MPU.hpp>
 
 
 #include <freertos/FreeRTOS.h>
-#include <freertos/queue.h>
-#include <esp_timer.h>
 #include <esp_system.h>
 
-#include <esp_partition.h>
 #include <esp_err.h>
 #include <nvs_flash.h>
 #include <nvs.h>
 #include <cstdio>
-#include <cstring>
 #include <string>
+#include <cstring>
 #include <iostream>
 #include <vector>
 
@@ -46,7 +46,7 @@ class Quaternion;
 
 typedef enum display_type { UNIVERSAL, RAYSTAR_RFJ240L_40P, ST7789_2INCH_12P, ILI9341_TFT_18P } xcv_display_t;
 typedef enum chopping_mode { NO_CHOP, VARIO_CHOP, S2F_CHOP, BOTH_CHOP } chopping_mode_t;
-typedef enum rs232linemode { RS232_NORMAL, RS232_INVERTED } rs232lm_t;
+typedef enum rs232linemode { RS232_NORMAL, RS232_TTL } rs232lm_t;
 typedef enum nmea_protocol  { OPENVARIO, BORGELT, CAMBRIDGE, XCVARIO, NMEA_OFF } nmea_proto_t;
 typedef enum ext_device_protocol  { DEV_DISABLE, DEV_FLARM, DEV_KRT2_RADIO, DEV_BECKER_RADIO, DEV_GNSS_UBX, DEV_ANEMOI } ext_device_proto_t;
 typedef enum airspeed_mode  { MODE_IAS, MODE_TAS, MODE_CAS, MODE_SLIP } airspeed_mode_t;
@@ -55,6 +55,7 @@ typedef enum e_display_style  { DISPLAY_AIRLINER, DISPLAY_RETRO, DISPLAY_UL } di
 typedef enum e_display_variant { DISPLAY_WHITE_ON_BLACK, DISPLAY_BLACK_ON_WHITE } display_variant_t;
 typedef enum e_s2f_type  { S2F_HW_SWITCH, S2F_HW_PUSH_BUTTON, S2F_HW_SWITCH_INVERTED, S2F_SWITCH_DISABLE } e_s2f_type;
 typedef enum e_wireless_type { WL_DISABLE, WL_BLUETOOTH, WL_WLAN_MASTER, WL_WLAN_CLIENT, WL_WLAN_STANDALONE, WL_BLUETOOTH_LE } e_wireless_t;
+typedef enum { NO_ROLE, MASTER_ROLE, SECOND_ROLE } e_xcvrole_t;
 typedef enum e_audiomode_type { AM_VARIO, AM_S2F, AM_SWITCH, AM_AUTOSPEED, AM_EXTERNAL, AM_FLAP, AM_AHRS } e_audiomode_t;
 typedef enum e_audio_tone_mode { ATM_SINGLE_TONE, ATM_DUAL_TONE } e_audio_tone_mode_t;
 typedef enum e_audio_chopping_style { AUDIO_CHOP_SOFT, AUDIO_CHOP_HARD } e_audio_chopping_style_t;
@@ -104,165 +105,141 @@ typedef enum e_hardware_rev {
 } e_hardware_rev_t;        // XCVario-Num = hardware revision + 18
 typedef enum e_drawing_prio { DP_NEEDLE, DP_BACKGROUND } e_drawing_prio_t;
 typedef enum e_equalizer_type {  AUDIO_EQ_DISABLE, AUDIO_EQ_LS4, AUDIO_EQ_LS8, AUDIO_EQ_LSEXT } e_equalizer_type_t;
-typedef enum e_logging { LOG_DISABLE, LOG_SENSOR_RAW } e_logging_t;
 typedef enum e_tek_compensation { TE_TEK_PROBE, TE_TEK_EPOT, TE_TEK_PRESSURE } e_tek_compensation_t;
+enum alive_state_t { ALIVE_NONE, ALIVE_TIMEOUT, ALIVE_OK }; // for the alive state of the device or data stream
 
-typedef struct str_tenchar_id {
+constexpr int NOTSET_ELEVATION = -30;
+
+struct t_tenchar_id {
 	char id[10];
-	str_tenchar_id() {};
-	str_tenchar_id( const char *val ) { strcpy( id, val ); };
-	str_tenchar_id(  const str_tenchar_id &val ) { strcpy( id, val.id ); };
-	bool operator == ( const struct str_tenchar_id &other ) const {
+	t_tenchar_id() {}
+	t_tenchar_id( const char *val ) { strncpy( id, val, 10 ); }
+	t_tenchar_id( const t_tenchar_id &val ) { strncpy( id, val.id, 10 ); }
+	bool operator == ( const t_tenchar_id &other ) const {
 		return( strcmp( id, other.id ) == 0 );
-	};
-	struct str_tenchar_id operator = ( const struct str_tenchar_id &other ) {
-		strcpy( id, other.id );
+	}
+	t_tenchar_id operator = ( const t_tenchar_id &other ) {
+		strncpy( id, other.id, 10 );
 		return *this;
-	};
-	struct str_tenchar_id operator = ( const char * other ) {
-		strcpy( id, other );
+	}
+	t_tenchar_id operator = ( const char *other ) {
+		strncpy( id, other, 10 );
+		id[9] = '\0';
 		return *this;
-	};
-}t_tenchar_id;
-
-typedef struct setup_flags{
-	bool _reset    :1;
-	bool _volatile :1;
-	uint8_t _sync  :2;
-	uint8_t _unit  :3;
-	bool _dirty    :1;
-} t_setup_flags;
+	}
+};
 
 template<typename T>
 class SetupNG: public SetupCommon
 {
 public:
-	char typeName(void){
-		if( typeid( T ) == typeid( float ) )
-			return 'F';
-		else if( typeid( T ) == typeid( int ) )
-			return 'I';
-		else if( typeid( T ) == typeid( t_bitfield_compass ) )
-			return 'B';
-		else if( typeid( T ) == typeid( mpud::raw_axes_t ) )
-			return 'A';
-		return 'U';
-	}
-	SetupNG( const char * akey,          // unique identification TAG
-			T adefault,
-			bool reset=true,             // reset data on factory reset
-			e_sync_t sync=SYNC_NONE,
-			e_volatility vol=PERSISTENT, // sync with client device is applicable
-			void (* action)()=0,
-			e_unit_type_t unit = UNIT_NONE
-	)
+	SetupNG( const char *akey, T adefault, bool reset=true, e_sync_t sync=SYNC_NONE, e_volatility vol=PERSISTENT,
+			void (* action)()=0, e_unit_type_t unit = UNIT_NONE) :
+		SetupCommon(akey),
+		_default(adefault)
 	{
 		// ESP_LOGI(FNAME,"SetupNG(%s)", akey );
 		// if( strlen( akey ) > 15 ) {
 		// 	ESP_LOGE(FNAME,"SetupNG(%s) key > 15 char !", akey );
 		// }
-		instances->push_back( this );  // add into vector
-		_key = akey;
-		_default = adefault;
 		flags._reset = reset;
 		flags._sync = sync;
 		flags._volatile = vol;
 		flags._unit = unit;
-		flags._dirty = false;
 		_action = action;
 	}
+	virtual ~SetupNG() = default;
 
-	virtual bool dirty() {
-		return flags._dirty;
+	char typeName(void) const override {
+		if constexpr (std::is_same_v<T, float>)
+			return 'F';
+		else if constexpr (std::is_same_v<T, int>)
+			return 'I';
+		else if constexpr (std::is_same_v<T, Quaternion>)
+			return 'Q';
+		else if constexpr (std::is_same_v<T, bitfield_compass>)
+			return 'B';
+		else if constexpr (std::is_same_v<T, mpud::raw_axes_t>)
+			return 'A';
+		else if constexpr (std::is_same_v<T, DeviceNVS>)
+			return 'D';
+		else
+			return 'U';
 	}
 
-	virtual void setDefault(){
-			set( _default );
-	}
-
-	virtual void setValueStr( const char * val ){
+	std::string getValueAsStr() const override {
+		std::string str;
 		if( flags._volatile != VOLATILE ){
-			if( typeid( T ) == typeid( float ) ){
-				float t;
-				sscanf( val,"%f", &t );
-				memcpy((char *)&_value, &t, sizeof(t) );
+			if constexpr (std::is_same_v<T, float>) {
+				str = std::to_string(_value);
 			}
-			else if( typeid( T ) == typeid( int ) ){
-				int t;
-				sscanf( val,"%d", &t );
-				memcpy((char *)&_value, &t, sizeof(t) );
+			else if constexpr (std::is_same_v<T, int>) {
+				str = std::to_string(_value);
 			}
-			else if( typeid( T ) == typeid( t_bitfield_compass ) ){
-				int temp;
-				t_bitfield_compass t;
-				if (sscanf(val ,"%u", &temp) == 1 && temp < 256) {
-					unsigned char c=temp;
-					memcpy((char *)&_value, &c, sizeof(t) );
+			else if constexpr (std::is_same_v<T, Quaternion>) {
+				str = std::to_string(_value.a) + '/' + std::to_string(_value.b) + '/' + std::to_string(_value.c) + '/' + std::to_string(_value.d);
+			}
+			else if constexpr (std::is_same_v<T, bitfield_compass>) {
+				uint8_t as_byte = *reinterpret_cast<const uint8_t*>(&_value);
+				str = std::to_string(as_byte);
+			}
+			else if constexpr (std::is_same_v<T, mpud::raw_axes_t>) {
+				str = std::to_string(_value.x) + '/' +std::to_string(_value.y) + '/' +std::to_string(_value.z);
+			}
+			else if constexpr (std::is_same_v<T, DeviceNVS>) {
+				str = std::to_string(_value.target.raw) + '/' +std::to_string(_value.setup.data) + 
+					'/' +std::to_string(_value.bin_sp) + '/' +std::to_string(_value.nmea_sp);
+			}
+		}
+		return str;
+	}
+
+	void setValueFromStr( const char * str ) override {
+		if( flags._volatile != VOLATILE ){
+			if constexpr (std::is_same_v<T, float>) {
+				sscanf(str, "%f", &_value);
+			}
+			else if constexpr (std::is_same_v<T, int>) {
+				sscanf(str, "%d", &_value);
+			}
+			else if constexpr (std::is_same_v<T, Quaternion>) {
+				sscanf( str,"%f/%f/%f/%f", &_value.a, &_value.b, &_value.c, &_value.d );
+			}
+			else if constexpr (std::is_same_v<T, bitfield_compass>) {
+				unsigned temp;
+				if (sscanf(str ,"%u", &temp) == 1 && temp < 256) {
+					_value = bitfield_compass(temp);
 				}
 			}
-			else if( typeid( T ) == typeid( mpud::raw_axes_t ) ){
-				mpud::raw_axes_t t;
-				int x,y,z;
-				sscanf( val,"%d/%d/%d", &x, &y, &z );
-				t.x = x;
-				t.y = y;
-				t.z = z;
-				memcpy((char *)&_value, &t, sizeof(t) );
+			else if constexpr (std::is_same_v<T, mpud::raw_axes_t>) {
+				sscanf( str,"%hd/%hd/%hd", &_value.x, &_value.y, &_value.z );
 			}
-			flags._dirty = true;
+			else if constexpr (std::is_same_v<T, DeviceNVS>) {
+				uint32_t t, s;
+				int16_t bp, np;
+				if (sscanf(str ,"%d/%d/%hd/%hd", (unsigned*)&t, (unsigned*)&s, &bp, &np) == 4) {
+					_value = DeviceNVS(t, s, bp, np);
+				}
+			}
+			setDirty();
 		}
 
 	}
 
-	T* getPtr() {
-		return &_value;
-	}
-	T& getRef() {
-		return _value;
-	}
-	T get() const {
-		return _value;
-	}
-	const char * key() {
-		return _key;
-	}
+	void* getPtr() override { return &_value; }
+	int getSize() override { return sizeof(_value); }
+	bool isDefault() override { return _default == _value; }
+	void setDefault() override { set( _default ); }
+	bool isValid() const override; // check on nan for <float>
 
-	virtual T getGui() const { return get(); } // tb. overloaded for blackboard
-	virtual const char* unit() const { return ""; } // tb. overloaded for blackboard
+	// virtual T getGui() const { return get(); } // tb. overloaded for blackboard fixme
+	// virtual const char* unit() const { return ""; } // tb. overloaded for blackboard
 
-	virtual bool value_str(char *str){
-		if( flags._volatile != VOLATILE ){
-			if( typeid( T ) == typeid( float ) ){
-				float t;
-				memcpy(&t, &_value, sizeof(t) );
-				sprintf( str,"%f", t );
-				return true;
-			}
-			else if( typeid( T ) == typeid( int ) ){
-				int t;
-				memcpy(&t, &_value, sizeof(t) );
-				sprintf( str,"%d", t );
-				return true;
-			}
-			else if( typeid( T ) == typeid( t_bitfield_compass ) ){
-				t_bitfield_compass t;
-				memcpy((char*)&t, &_value, sizeof(t) );
-				sprintf( str,"%u", *(char*)&t );
-				return true;
-			}
-			else if( typeid( T ) == typeid( mpud::raw_axes_t ) ){
-				mpud::raw_axes_t t;
-				memcpy((char*)&t, &_value, sizeof(t) );
-				sprintf( str, "%d/%d/%d", t.x, t.y, t.z );
-				return true;
-			}
-		}
-		return false;
-	}
+	T get() const { return _value; }
 
 	bool set( T aval, bool dosync=true, bool doAct=true ) {
 		if( _value == aval ){
-			// ESP_LOGI(FNAME,"Value already in config: %s", _key );
+			// ESP_LOGI(FNAME,"Value already in config: %s(%s)", _key.data(), getValueAsStr().c_str() );
 			return( true );
 		}
 		_value = aval;
@@ -277,8 +254,8 @@ public:
 		if( flags._volatile == VOLATILE ){
 			return true;
 		}
-		flags._dirty = true;
-		// ESP_LOGI(FNAME,"set() %s", _key );
+		setDirty();
+		// ESP_LOGI(FNAME,"set_%s(%s)", _key.data(), getValueAsStr().c_str() );
 		return true;
 	}
 
@@ -286,132 +263,11 @@ public:
 		return (e_unit_type_t)flags._unit;
 	}
 
-	bool sync(){
-		if( syncProto &&
-			( (!syncProto->isMaster() && flags._sync == SYNC_FROM_CLIENT) 
-				|| (syncProto->isMaster() && flags._sync == SYNC_FROM_MASTER) 
-				|| flags._sync == SYNC_BIDIR ) ) {
-			// ESP_LOGI( FNAME,"Now sync %s", _key );
-			syncProto->sendItem(_key, typeName(), (void *)(&_value), sizeof( _value ) );
-			return true;
-		
-		}
-		return false;
-	}
-
-	bool commit() {
-		// ESP_LOGI(FNAME,"NVS commit(): %s ", _key );
-		if( flags._volatile != PERSISTENT ){
-				return true;
-		}
-		write();
-		bool ret = NVS.commit();
-		if( !ret )
-			return false;
-		flags._dirty = false;
-		return true;
-	}
-
-	bool write() { // do the set blob that actually seems to write to the flash either
-		// ESP_LOGI(FNAME,"NVS write(): ");
-		char val[30];
-		value_str(val);
-		// ESP_LOGI(FNAME,"NVS set blob(key:%s, val: %s, len:%d )", _key, val, sizeof( _value ) );
-		portDISABLE_INTERRUPTS();
-		bool ret = NVS.setBlob( _key, (void *)(&_value), sizeof( _value ) );
-		portENABLE_INTERRUPTS();
-		if( !ret )
-			return false;
-		return true;
-	}
-
-	bool exists() {
-		if( flags._volatile != PERSISTENT ) {
-			return true;
-		}
-		size_t size;
-		bool ret = NVS.getBlob(_key, NULL, &size);
-		return ret;
-	}
-
-	virtual bool isValid() const;
-
-	virtual bool init() {
-		if( flags._volatile != PERSISTENT ){
-			// ESP_LOGI(FNAME,"NVS volatile set default");
-			set( _default );
-			return true;
-		}
-		size_t required_size;
-		bool ret = NVS.getBlob(_key, NULL, &required_size);
-		if ( !ret ){
-			// ESP_LOGE(FNAME, "%s: NVS nvs_get_blob error", _key );
-			set( _default );  // try to init
-			commit();
-		}
-		else {
-			// ESP_LOGI(FNAME,"NVS %s size: %d", _key, required_size );
-			if( required_size > sizeof( T ) ) {
-				// ESP_LOGE(FNAME,"NVS error: size too big: %d > %d", required_size , sizeof( T ) );
-				erase();
-				set( _default );  // try to init
-				return false;
-			}
-			else {
-				// ESP_LOGI(FNAME,"NVS size okay");
-				ret = NVS.getBlob(_key, &_value, &required_size);
-
-				if ( !ret || !isValid() ){
-					//ESP_LOGE(FNAME, "NVS nvs_get_blob error");
-					erase();
-					set( _default );  // try to init
-					commit();
-				}
-				// else {
-					// char val[30];
-					// value_str(val);
-					// ESP_LOGI(FNAME,"NVS key %s exists len: %d, value: %s", _key, required_size, val );
-				// }
-			}
-		}
-		return true;
-	}
-
-
-	virtual bool erase() {
-		if( flags._volatile != PERSISTENT ){
-			return true;
-		}
-		bool ret = NVS.erase(_key);
-		if( !ret ){
-			return false;
-		}
-		else {
-			// ESP_LOGI(FNAME,"NVS erased key  %s", _key );
-			return set( _default );
-		}
-	}
-
-	virtual bool mustReset() {
-		return flags._reset;
-	}
-
-	virtual bool isDefault() {
-		if( _default == _value )
-			return true;
-		else
-			return false;
-	}
-
-	inline T getDefault() const { return _default; }
-	inline uint8_t getSync() { return flags._sync; }
+	T getDefault() const { return _default; }
 
 private:
-	T _value;
-	T _default;
-	const char * _key;
-	t_setup_flags flags;
-	void (* _action)();
+	T       _value;   // the value
+	const T _default; // value applied with a factory reset
 };
 
 extern SetupNG<float> 		QNH;
@@ -451,7 +307,6 @@ extern SetupNG<int>  		chopping_style;
 extern SetupNG<int>  		amplifier_shutdown;
 extern SetupNG<int>         audio_equalizer;
 
-extern SetupNG<int>  		wireless_type;
 extern SetupNG<float>  		wifi_max_power;
 extern SetupNG<int>  		factory_reset;
 extern SetupNG<int>  		audio_range;
@@ -498,6 +353,9 @@ extern SetupNG<float>  		altitude;
 extern SetupNG<float>  		ias;
 extern SetupNG<float>  		te_vario;
 
+extern SetupNG<int>  		xcv_alive;
+extern SetupNG<int>  		mags_alive;
+extern SetupNG<int>  		flarm_alive;
 
 extern SetupNG<int>  		display_type;
 extern SetupNG<int>  		display_test;
@@ -518,14 +376,13 @@ extern SetupNG<int>  		temperature_unit;
 extern SetupNG<int>  		qnh_unit;
 extern SetupNG<int>  		rot_default;
 extern SetupNG<int>  		serial1_speed;
-extern SetupNG<int>  		serial1_rxloop;
-extern SetupNG<int>  		serial1_pins_twisted;
-extern SetupNG<int>  		serial1_tx_inverted;
-extern SetupNG<int>  		serial1_rx_inverted;
+extern SetupNG<int>  		serial1_pin_swap;
+extern SetupNG<int>  		serial1_ttl_signals;
+extern SetupNG<int>  		serial1_rx_ttl;
 extern SetupNG<int>  		serial1_tx_enable;
 extern SetupNG<int>  		serial2_speed;
-extern SetupNG<int>  		serial2_pins_twisted;
-extern SetupNG<int>  		serial2_tx_inverted;
+extern SetupNG<int>  		serial2_pin_swap;
+extern SetupNG<int>  		serial2_ttl_signals;
 extern SetupNG<int>  		serial2_rx_inverted;
 extern SetupNG<int>  		serial2_tx_enable;
 extern SetupNG<int>  		software_update;
@@ -657,7 +514,7 @@ extern SetupNG<int> 		master_xcvario_lock;
 extern SetupNG<int> 		menu_long_press;
 extern SetupNG<int> 		menu_screens;
 extern SetupNG<int> 		screen_centeraid;
-extern SetupNG<t_bitfield_compass> 	calibration_bits;
+extern SetupNG<bitfield_compass> 	calibration_bits;
 extern SetupNG<int> 		gear_warning;
 extern SetupNG<t_tenchar_id>  custom_wireless_id;
 extern SetupNG<int> 		drawing_prio;
@@ -665,7 +522,19 @@ extern uint8_t g_col_background;
 extern uint8_t g_col_highlight;
 extern SetupNG<int> 		logging;
 extern SetupNG<float>      	display_clock_adj;
-
+extern SetupNG<int> 		xcv_role;
+extern SetupNG<DeviceNVS>	anemoi_devsetup;
+extern SetupNG<DeviceNVS>	auto_connect;
+extern SetupNG<DeviceNVS>	flarm_devsetup;
+extern SetupNG<DeviceNVS>	master_devsetup;
+extern SetupNG<DeviceNVS>	second_devsetup;
+extern SetupNG<DeviceNVS>	magleg_devsetup;
+extern SetupNG<DeviceNVS>	magsens_devsetup;
+extern SetupNG<DeviceNVS>	navi_devsetup;
+extern SetupNG<DeviceNVS>	flarm_host_setup;
+extern SetupNG<DeviceNVS>	radio_host_setup;
+extern SetupNG<DeviceNVS>	krt_devsetup;
+extern SetupNG<DeviceNVS>	atr_devsetup;
 
 extern float last_volume;   // is this used?
 
