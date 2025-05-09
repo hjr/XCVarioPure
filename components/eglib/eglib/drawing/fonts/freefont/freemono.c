@@ -1,5 +1,5 @@
 #include <eglib/drawing.h>
-
+/*
  const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_7px_BasicLatin = {
   .charcode_start = 32,
   .charcode_end = 126,
@@ -71005,16 +71005,16 @@ const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_66px_Superscr
   },
 };
 
-const struct font_t font_FreeFont_FreeMono_66px = {
-  .pixel_size = 66,
-  .ascent = 53,
-  .descent = -14,
-  .line_space = 66,
-  .unicode_blocks = (const struct glyph_unicode_block_t *[FONT_MAX_UNICODE_BLOCKS]){
-    &unicode_block_FreeFont_FreeMono_66px_BasicLatin,
-  },
-  .unicode_blocks_count = 1,
-};
+// const struct font_t font_FreeFont_FreeMono_66px = {
+//   .pixel_size = 66,
+//   .ascent = 53,
+//   .descent = -14,
+//   .line_space = 66,
+//   .unicode_blocks = (const struct glyph_unicode_block_t *[FONT_MAX_UNICODE_BLOCKS]){
+//     &unicode_block_FreeFont_FreeMono_66px_BasicLatin,
+//   },
+//   .unicode_blocks_count = 1,
+// };
 
 const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMono_72px_BasicLatin = {
   .charcode_start = 32,
@@ -85810,3 +85810,4 @@ const struct font_t font_FreeFont_FreeMono_96px = {
   },
   .unicode_blocks_count = 1,
 };
+*/

@@ -1,5 +1,5 @@
 #include <eglib/drawing.h>
-
+/*
 const struct glyph_unicode_block_t unicode_block_FreeFont_FreeMonoOblique_7px_BasicLatin = {
   .charcode_start = 32,
   .charcode_end = 126,
@@ -85810,3 +85810,4 @@ const struct font_t font_FreeFont_FreeMonoOblique_96px = {
   },
   .unicode_blocks_count = 1,
 };
+*/
