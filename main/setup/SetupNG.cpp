@@ -487,7 +487,7 @@ SetupNG<float>		    audio_factor( "AUDIO_FACTOR", 1, USER_RST, SYNC_NONE, PERSIS
 SetupNG<float>  		deadband( "DEADBAND", 0.3, USER_RST, SYNC_BIDIR, PERSISTENT, change_audio, quantity_t::QUANT_VSPEED, LIMITS(.0, 5.0, 0.1));
 SetupNG<float>  		deadband_neg("DEADBAND_NEG" , -0.3, USER_RST, SYNC_BIDIR, PERSISTENT, change_audio, quantity_t::QUANT_VSPEED, LIMITS(-5.0, .0, 0.1));
 
-SetupNG<float>  		wifi_max_power( "WIFI_MP" , 50, USER_RST, SYNC_NONE, PERSISTENT, nullptr, quantity_t::QUANT_NONE, LIMITS(10.0, 100.0, 5.0));
+SetupNG<float>  		wifi_max_power( "WIFI_MP" , 20, USER_RST, SYNC_NONE, PERSISTENT, nullptr, quantity_t::QUANT_NONE, LIMITS(10.0, 100.0, 5.0));
 SetupNG<int>  			normal_setup( "FACTMENU" , 0, FACTORY_RST, SYNC_NONE, PERSISTENT, nullptr, quantity_t::QUANT_NONE, nullptr, true ); // 0: factory factory menu 1: normal setup menu
 SetupNG<int>  			alt_select( "ALT_SELECT" , ALT_BARO_SENSOR, USER_RST );
 SetupNG<int>  			fl_auto_transition( "FL_AUTO" , 0, USER_RST );
