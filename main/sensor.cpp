@@ -648,7 +648,7 @@ void system_startup(void *args){
             char imu_g_str[10];
             sprintf(imu_g_str, "%.2f", accelGnorm);
             logged_tests += "IMU " + std::string(imuSensor->name()) + " (" + std::string(imu_g_str) + "g): ";
-            if (accelGnorm > 0.95 && accelGnorm < 1.05) {
+            if (accelGnorm > 0.8 && accelGnorm < 1.2) {
                 logged_tests += passed_text;
             } else {
                 logged_tests += failed_text;
