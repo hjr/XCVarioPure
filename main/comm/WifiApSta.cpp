@@ -16,6 +16,7 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 #include <freertos/queue.h>
+#include <freertos/event_groups.h>
 
 #include <lwip/sockets.h>
 #include <esp_system.h>
@@ -234,9 +235,12 @@ public:
                     sock_ctrl_t* xcvcl = wifi->_socks[4];
                     ESP_LOGI(FNAME, "STA started hndl %d ap%d", xcvcl ? xcvcl->sock_hndl : -2, xcvcl ? xcvcl->is_ap : -2);
                     if (xcvcl && xcvcl->sock_hndl < 0 && !xcvcl->is_ap && ota_ap.get().id[0] != '\0' && xcvcl->sta_is_ok) {
-                        wifi_config_sta(ota_ap.get().id, ota_pwd.get().id);
+                        wifi_config_sta(ota_ap.get().id, ota_wifi_password(ota_pwd.get().id));
                         ESP_LOGI(FNAME, "STA connect to %s", ota_ap.get().id);
-                        ESP_ERROR_CHECK(esp_wifi_connect());
+                        esp_err_t err = esp_wifi_connect();
+                        if (err != ESP_OK) {
+                            ESP_LOGW(FNAME, "STA connect: %s", esp_err_to_name(err));
+                        }
                     }
                     break;
                 }
@@ -277,7 +281,11 @@ public:
                         }
                         vTaskDelay(pdMS_TO_TICKS(1000));
                         if (!xcvcl->is_ap) {
-                            ESP_ERROR_CHECK(esp_wifi_connect());
+                            // not fatal, e.g. while a scan or a login test is running
+                            esp_err_t err = esp_wifi_connect();
+                            if (err != ESP_OK) {
+                                ESP_LOGW(FNAME, "STA reconnect: %s", esp_err_to_name(err));
+                            }
                         }
                     }
                     break;
@@ -639,6 +647,91 @@ bool  WifiApSta::isAlive(){
 // 	return found;
 // }
 
+// Credential test of an internet access point, independent of the master XCVario link
+static EventGroupHandle_t s_login_evt = nullptr;
+static volatile int s_login_reason = 0;
+static int s_login_retries = 0;
+constexpr EventBits_t LOGIN_OK = BIT0;
+constexpr EventBits_t LOGIN_FAILED = BIT1;
+constexpr int LOGIN_MAX_RETRIES = 2;
+
+static void login_event_handler(void*, esp_event_base_t base, int32_t id, void* data)
+{
+    if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
+        s_login_reason = ((wifi_event_sta_disconnected_t*)data)->reason;
+        if (s_login_retries++ < LOGIN_MAX_RETRIES) {
+            esp_wifi_connect();
+        } else {
+            xEventGroupSetBits(s_login_evt, LOGIN_FAILED);
+        }
+    } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
+        xEventGroupSetBits(s_login_evt, LOGIN_OK);
+    }
+}
+
+bool WifiApSta::testStaLogin(const char* ssid, const char* pwd, int timeout_ms, int& reason)
+{
+    reason = 0;
+    if (!_sta_netif || !ssid || ssid[0] == '\0') {
+        return false;
+    }
+    // drop a running connection attempt with the stored credentials first
+    esp_wifi_disconnect();
+    vTaskDelay(pdMS_TO_TICKS(300));
+
+    s_login_evt = xEventGroupCreate();
+    s_login_reason = 0;
+    s_login_retries = 0;
+    esp_event_handler_instance_t wifi_h = nullptr, ip_h = nullptr;
+    esp_event_handler_instance_register(WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED, login_event_handler, nullptr, &wifi_h);
+    esp_event_handler_instance_register(IP_EVENT, IP_EVENT_STA_GOT_IP, login_event_handler, nullptr, &ip_h);
+
+    wifi_config_t wc = {};
+    strlcpy((char*)wc.sta.ssid, ssid, sizeof(wc.sta.ssid));
+    strlcpy((char*)wc.sta.password, pwd ? pwd : "", sizeof(wc.sta.password));
+    wc.sta.scan_method = WIFI_ALL_CHANNEL_SCAN;
+    wc.sta.threshold.authmode = (pwd && pwd[0]) ? WIFI_AUTH_WPA_PSK : WIFI_AUTH_OPEN;
+    wc.sta.pmf_cfg.capable = true;
+    wc.sta.pmf_cfg.required = false;
+    esp_wifi_set_config(WIFI_IF_STA, &wc);
+    esp_wifi_connect();
+
+    EventBits_t bits = xEventGroupWaitBits(s_login_evt, LOGIN_OK | LOGIN_FAILED, pdFALSE, pdFALSE, pdMS_TO_TICKS(timeout_ms));
+
+    esp_event_handler_instance_unregister(WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED, wifi_h);
+    esp_event_handler_instance_unregister(IP_EVENT, IP_EVENT_STA_GOT_IP, ip_h);
+    esp_wifi_disconnect(); // it was only a test
+    vEventGroupDelete(s_login_evt);
+    s_login_evt = nullptr;
+
+    if (bits & LOGIN_OK) {
+        return true;
+    }
+    reason = (bits & LOGIN_FAILED) ? s_login_reason : 0;
+    return false;
+}
+
+bool WifiApSta::isWrongPassword(int reason)
+{
+    return reason == WIFI_REASON_AUTH_FAIL || reason == WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT
+        || reason == WIFI_REASON_HANDSHAKE_TIMEOUT || reason == WIFI_REASON_MIC_FAILURE;
+}
+
+const char* WifiApSta::reasonText(int reason)
+{
+    if ( isWrongPassword(reason) ) {
+        return "Wrong password";
+    }
+    switch (reason) {
+    case 0:
+        return "Timeout, no answer";
+    case WIFI_REASON_NO_AP_FOUND:
+        return "Access point not found";
+    default:
+        return "Login failed";
+    }
+}
+
 bool WifiApSta::scanAPs(wifi_ap_record_t *ap_info, uint16_t &ap_count, uint16_t max_ap)
 {
     ESP_ERROR_CHECK(esp_wifi_scan_start(NULL, true));
@@ -757,7 +850,7 @@ static void wifi_config_sta(const char* staid, const char* appass) {
         memset(&wifi_sta_config, 0, sizeof(wifi_sta_config));
         wifi_sta_config.sta.scan_method = WIFI_FAST_SCAN;  // stops scan after finding the SSID
         wifi_sta_config.sta.channel = 6;                   // a hint
-        wifi_sta_config.sta.threshold.authmode = WIFI_AUTH_WPA_WPA2_PSK;
+        wifi_sta_config.sta.threshold.authmode = appass[0] ? WIFI_AUTH_WPA_WPA2_PSK : WIFI_AUTH_OPEN;
         wifi_sta_config.sta.bssid_set = false; // do not set bssid
         wifi_sta_config.sta.pmf_cfg = {
             .capable  = true,   // PMF supported, we will use it if the AP also supports it

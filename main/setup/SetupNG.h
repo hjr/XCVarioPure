@@ -314,7 +314,10 @@ extern SetupNG<int>  		serial2_tx_enable;
 extern SetupNG<int>  		serial2_baud_mode;
 extern SetupNG<int>  		software_update;
 extern SetupNG<t_tenchar_id> ota_ap;
-extern SetupNG<t_tenchar_id> ota_pwd;
+extern SetupNG<t_tenchar_id> ota_pwd; // empty: no tested access, a single space: open network
+// The WiFi password for a stored ota_pwd
+inline const char *ota_wifi_password(const char *stored) { return (stored[0] == ' ' && stored[1] == '\0') ? "" : stored; }
+extern SetupNG<int> magsens_release;
 extern SetupNG<int>  		battery_display;
 extern SetupNG<float>		te_comp_adjust;
 extern SetupNG<int>		    te_comp_enable;

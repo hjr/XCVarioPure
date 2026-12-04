@@ -89,6 +89,11 @@ public:
 	// bool isConnected(int p) const;
 	// bool scanMaster(int master_xcv_num);
 	bool scanAPs(wifi_ap_record_t *ap_info, uint16_t &ap_count, uint16_t max_ap);
+	// Log in to an internet access point and drop the connection again. Needs STA mode.
+	// Returns true when an IP address was assigned, else reason is the last disconnect reason (0: timeout).
+	bool testStaLogin(const char *ssid, const char *pwd, int timeout_ms, int &reason);
+	static const char *reasonText(int reason);
+	static bool isWrongPassword(int reason);
 
 private:
     NetState state = {};
