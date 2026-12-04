@@ -255,6 +255,10 @@ void MenuEntry::focusPosLn(const char *str, int16_t pos, bool mode) const
     } else {
         MYUCG->setColor(COLOR_YELLOW);
     }
+    int16_t len = strlen(str);
+    if ( pos > len ) {
+        pos = len;
+    }
     int16_t w = 0;
     if ( pos > 0) {
         char pbuf[100];
@@ -262,7 +266,8 @@ void MenuEntry::focusPosLn(const char *str, int16_t pos, bool mode) const
         pbuf[pos] = '\0';
         w = MYUCG->getStrWidth(pbuf);
     }
-    menuPrintChar(str[pos], cur_row, cur_indent+7 + w);
+    // behind the end, e.g. of an empty value, there is no character to highlight: show a cursor mark
+    menuPrintChar(pos < len ? str[pos] : '_', cur_row, cur_indent+7 + w);
 }
 
 // simple heuristic based on "n" sized chars,
