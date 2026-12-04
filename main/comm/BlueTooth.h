@@ -15,6 +15,7 @@ public:
     static BlueTooth& instance();
     void acquire();
     void release();
+    bool isActive() const { return refCount > 0; } // the radio is in use, WiFi can't run at the same time
 
 private:
     BlueTooth() = default;
