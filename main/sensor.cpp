@@ -47,6 +47,7 @@
 // #include "math/Floats.h"
 // #include "wmm/geomag.h"
 #include "driver/web_ota/OTA.h"
+#include "driver/web_ota/OnlineUpdateScreen.h"
 #include "driver/gpio/S2fSwitch.h"
 
 #include "Flap.h"
@@ -70,6 +71,7 @@
 #include <esp_task.h>
 #include <soc/sens_reg.h> // needed for adc pin reset
 #include <esp_system.h>
+#include <esp_ota_ops.h>
 #include <esp_wifi.h>
 #include <esp_flash.h>
 #include <esp_chip_info.h>
@@ -502,7 +504,12 @@ void system_startup(void *args){
         delete boot_screen; // screen now belongs to OTA
         MBOX->resume();
         Rotary->begin(); // Start rotary to allow aborting by user input.
-        MenuRoot->begin(new OTA(choice==1));
+        if ( choice == SW_UPDATE_ONLINE ) {
+            MenuRoot->begin(new OnlineUpdateScreen());
+        }
+        else {
+            MenuRoot->begin(new OTA(false));
+        }
         return; // do not continue with normal boot, OTA menu will take over;
     }
 
@@ -890,6 +897,9 @@ void system_startup(void *args){
     } else {
         printf("\n*****  Selftest PASSED  ********\n\n");
     }
+
+    // Booted up far enough, confirm this firmware image (no-op w/o bootloader rollback support)
+    esp_ota_mark_app_valid_cancel_rollback();
 
     // present the boot logo vor a sec and go on
     vTaskDelay(pdMS_TO_TICKS(1000));

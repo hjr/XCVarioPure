@@ -37,6 +37,12 @@ message(STATUS "CMAKE_BUILD_TYPE = ${CMAKE_BUILD_TYPE}")
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 
+# The app descriptor version must match the version offered by the online update (esp_app_desc_t.version).
+# Without an explicit FW_VERSION, IDF uses git describe, same as main/CMakeLists.txt does for FW_VERSION.
+if(DEFINED FW_VERSION)
+    set(PROJECT_VER "${FW_VERSION}")
+endif()
+
 project(xcvario_pure)
 
 include (${project_dir}/html/CMakeLists.txt)

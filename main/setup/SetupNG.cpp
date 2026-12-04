@@ -541,6 +541,7 @@ SetupNG<int>  			serial2_baud_mode( "SER2_BAUDM", 0, FACTORY_RST );
 SetupNG<int>  			software_update( "SOFTWARE_UPDATE", 0, FACTORY_RST );
 SetupNG<t_tenchar_id>  	ota_ap( "OTA_AP",  t_tenchar_id(""), FACTORY_RST);
 SetupNG<t_tenchar_id>  	ota_pwd( "OTA_PWD",  t_tenchar_id(""), FACTORY_RST );
+SetupNG<int>  			magsens_release( "MAGS_REL", 0, RESET_NONE, SYNC_NONE, PERSISTENT, nullptr, quantity_t::QUANT_NONE, nullptr, true ); // last release reported by $PMSV
 SetupNG<int>  			battery_display( "BAT_DISPLAY", Battery::BAT_NONE, FACTORY_RST );
 SetupNG<float>		    te_comp_adjust ( "ECOMP_ADJ", 92.f, USER_RST, SYNC_NONE, PERSISTENT, nullptr, quantity_t::QUANT_NONE, LIMITS(80, 120, 0.1));
 SetupNG<int>		    te_comp_enable( "TECOMP_ENA", 0, USER_RST, SYNC_NONE, PERSISTENT );

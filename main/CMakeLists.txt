@@ -1,7 +1,7 @@
 idf_component_register(SRC_DIRS "."
                        INCLUDE_DIRS "."
-                       EMBED_TXTFILES ${project_dir}/server_certs/ca_cert.pem
-                       REQUIRES soc driver nvs_flash esp_adc esp_driver_dac esp_wifi wpa_supplicant esp_driver_i2c esp_system esp_http_server esp_https_ota bt MPUdriver ESP32-coredump eglib qrcodegen simplex glider onewire_bus util)
+                       EMBED_TXTFILES ${project_dir}/keys/update_key1.pub.pem
+                       REQUIRES soc driver nvs_flash esp_adc esp_driver_dac esp_wifi wpa_supplicant esp_driver_i2c esp_system esp_http_server esp_https_ota esp_http_client esp_netif app_update mbedtls json bt MPUdriver ESP32-coredump eglib qrcodegen simplex glider onewire_bus util)
 
 
 # global compiler settings

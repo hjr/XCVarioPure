@@ -8,6 +8,7 @@
 #include "protocol/MagSensBin.h"
 #include "sensor/mag/MagVSensor.h"
 #include "sensor.h"
+#include "setup/SetupNG.h"
 #include "logdefnone.h"
 
 #include <string>
@@ -43,10 +44,15 @@ dl_action_t MagSensMsg::magsensVersion(NmeaPlugin *plg)
     ESP_LOGI(FNAME,"PMS version");
     ProtocolState *sm = plg->getNMEA().getSM();
 
-    int mag_release;
-    char mag_build[40];
-    sscanf(sm->_frame.c_str()+6, "%d, %s", &mag_release, mag_build);
-    ESP_LOGI(FNAME,"R: %d B: %s", mag_release, mag_build);
+    int mag_release = 0;
+    char mag_build[40] = "";
+    if ( sscanf(sm->_frame.c_str()+6, "%d, %39s", &mag_release, mag_build) >= 1 ) {
+        ESP_LOGI(FNAME,"R: %d B: %s", mag_release, mag_build);
+        // Remember it for the online update check, it runs without the CAN bus. Committed lazily.
+        if ( mag_release > 0 && magsens_release.get() != mag_release ) {
+            magsens_release.set(mag_release, false, false);
+        }
+    }
 
     return NOACTION;
 }

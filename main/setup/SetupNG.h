@@ -84,6 +84,8 @@ typedef enum e_hardware_rev {
     XCVARIO_25 = 7   // 2 x RS232, AHRS ICM-20602, CAN Bus, AHRS temperature control
 } e_hardware_rev_t;  // XCVario-Num = hardware revision + 18
 enum e_battery_type { BATTERY_CANCEL, BATTERY_LEADACID, BATTERY_LIFEPO4 };
+// software_update: reboot into one of the update modes (one shot)
+enum e_software_update { SW_UPDATE_NONE = 0, SW_UPDATE_WEBSERVER = 1, SW_UPDATE_ONLINE = 2 };
 
 constexpr int NO_ELEVATION = -1;
 
