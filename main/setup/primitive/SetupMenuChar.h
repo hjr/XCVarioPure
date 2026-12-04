@@ -43,6 +43,11 @@ public:
 
     int valSize() { return _value.size(); };
     void reset();
+    // Replace the value. A placeholder (e.g. "****") is shown, but editing starts with an empty value.
+    void setValue(const char *v, bool placeholder = false);
+    bool isPlaceholder() const { return _placeholder; }
+    bool isDirty() const { return _dirty; }     // a character was actually altered
+    bool wasBlank() const { return _blank; }    // the edited value consisted of white space only (trimmed to empty)
 
 private:
     void trim();
@@ -53,4 +58,6 @@ private:
     std::string _value; // current value as string
     int (*_exit_action)(SetupMenuChar *p);
     bool _dirty = false;
+    bool _placeholder = false;
+    bool _blank = false;
 };

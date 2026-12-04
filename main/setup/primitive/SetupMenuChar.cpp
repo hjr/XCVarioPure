@@ -85,6 +85,12 @@ SetupMenuChar::SetupMenuChar( const char* title, const char *chset, int mlen, e_
 void SetupMenuChar::enter()
 {
     if (isLocked()) { return; }
+    if (_placeholder) {
+        // never edit the placeholder, start with an empty value
+        _value.clear();
+        _char_index = 0;
+        _placeholder = false;
+    }
     MenuEntry::enter();
     if ( bits._is_inline && _parent->freeBottomLines() >= 2) {
         clearHelpLines(_parent->firstHelpLine());
@@ -125,6 +131,9 @@ void SetupMenuChar::rot(int count)
     }
     else {
         // editing char at _char_index
+        if ( _char_index >= (int)_value.size() ) {
+            _value.resize(_char_index + 1, ' ');
+        }
         char co = _value[_char_index];
         char cn;
         if( count > 0 ) {
@@ -134,6 +143,7 @@ void SetupMenuChar::rot(int count)
         }
         ESP_LOGI(FNAME, "rot() change char from %c to %c at index %d", co, cn, _char_index);
         _value[_char_index] = cn;
+        _dirty = true;
         focusPosLn(_value.c_str(), _char_index, true);
     }
 }
@@ -145,10 +155,12 @@ void SetupMenuChar::press()
         _mode = false;
         indentPrintLn(_value.c_str());
         ESP_LOGI(FNAME,"press() leave edit mode at index %d", _char_index );
-        _dirty = true;
     }
     else {
-        // enter edit mode
+        // enter edit mode, the position must hold a character
+        if ( _char_index >= (int)_value.size() ) {
+            _value.resize(_char_index + 1, ' ');
+        }
         _mode = true;
         ESP_LOGI(FNAME,"press() enter edit mode at index %d", _char_index );
     }
@@ -199,10 +211,22 @@ void SetupMenuChar::reset()
     _mode = false;
 }
 
+void SetupMenuChar::setValue(const char *v, bool placeholder)
+{
+    reset();
+    if (v) {
+        _value.assign(v);
+    }
+    _placeholder = placeholder;
+    _dirty = false;
+    _blank = false;
+}
+
 void SetupMenuChar::trim()
 {
     // left trim
     size_t first = _value.find_first_not_of(" \t\n\r");
+    _blank = !_value.empty() && first == std::string::npos;
     if (first == std::string::npos) {
         _value.clear();       // string is all whitespace
         return;
