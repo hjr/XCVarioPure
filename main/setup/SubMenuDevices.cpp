@@ -14,6 +14,7 @@
 #include "primitive/SetupMenuChar.h"
 #include "primitive/SetupMenuValFloat.h"
 #include "primitive/SetupAction.h"
+#include "primitive/SetupMenuDisplay.h"
 #include "specific/DataMonitor.h"
 #include "SubMenuCompassWind.h"
 #include "SubMenuFlap.h"
@@ -508,10 +509,8 @@ static void connected_devices_menu_add_device(SetupMenu *top) // dynamic!
         // flavor
         flavor = new SetupMenuSelect("Flavor", RST_NONE, select_flavor_action);
         top->addEntry(flavor);
-        // text
-        SetupMenuSelect *text = new SetupMenuSelect("connected to", RST_NONE);
-        text->lock();
-        top->addEntry(text);
+        // section header
+        top->addEntry(new SetupMenuHeader("connected to"));
     }
     else {
         ndev->delAllEntries();
