@@ -58,6 +58,7 @@ public:
 	virtual void display( int mode=0 ) = 0;
 	virtual void refresh() {} // reread temp values coping with side efects on refreshing the display
 	virtual constexpr bool isLeaf() const { return true; }
+	virtual bool isHeader() const { return false; } // section header line, not selectable
 	virtual const char* value() const = 0; // content as string
     virtual int16_t firstHelpLine() const { return maxLines() / 2; };
 
