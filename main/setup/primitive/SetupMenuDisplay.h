@@ -45,3 +45,16 @@ private:
     int (*_action)(SetupMenuDisplay *p, int mode);
     int _user_attr = 0;
 };
+
+// Section header line in a menu: shown in the header color, skipped by the rotary.
+class SetupMenuHeader final : public MenuEntry
+{
+public:
+    explicit SetupMenuHeader(const char *title) : MenuEntry(title) {}
+    bool isHeader() const override { return true; }
+    void display(int mode = 0) override {}
+    const char *value() const override { return nullptr; }
+    void rot(int count) override {}
+    void press() override {}
+    void longPress() override {}
+};

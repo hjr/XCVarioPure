@@ -89,6 +89,13 @@ void SetupMenu::display(int mode)
 		// cope with potential external change to the e.g. nvs representation of values
 		if ( dirty ) { child->refresh(); }
 		
+		// Section header
+		if ( child->isHeader() ) {
+			MYUCG->setColor(COLOR_HEADER_LIGHT);
+			menuPrintLn(child->getTitle(), i+1);
+			continue;
+		}
+
 		// Menu entry
 		MYUCG->setColor(COLOR_WHITE);
         const char *cv = child->value();
@@ -222,6 +229,11 @@ void SetupMenu::rot(int count)
     // ESP_LOGI(FNAME,"select %d: %d/%d", count, highlight, _childs.size() );
     unHighlight(highlight);
     highlight = modulo(highlight + 1 + count, _childs.size() + 1) - 1;
+    // skip section headers in the turning direction
+    const int dir = (count < 0) ? -1 : 1;
+    for (int n = 0; highlight >= 0 && _childs[highlight]->isHeader() && n <= (int)_childs.size(); n++) {
+        highlight = modulo(highlight + 1 + dir, _childs.size() + 1) - 1;
+    }
     doHighlight(highlight);
 
     // show help like a mouse over when menu get highlighted
