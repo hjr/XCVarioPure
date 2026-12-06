@@ -201,8 +201,7 @@ int select_battery_type(SetupMenuSelect *p) {
 
 const std::array<std::string_view, 2> alti_mode = {"QNH", "QFE"};
 static int update_alti_buzz(SetupMenuSelect *p) {
-	SetupMenu *alti = static_cast<SetupMenu*>(p->getParent()->getParent()->getEntry(4));
-	alti->setBuzzword(alti_mode[alt_display_mode.get()].data());
+	p->getParent()->setBuzzword(alti_mode[alt_display_mode.get()].data());
 	return 0;
 }
 
@@ -551,9 +550,31 @@ static void options_menu_create_altimeter(SetupMenu *top) {
 	top->addEntry(alq);
 }
 
-static void options_menu_create_flarm(SetupMenu* top) {
+static void options_menu_create_alarms(SetupMenu* top) {
     if (top->getNrChilds() == 0) {
         top->setDynContent();
+
+        SetupMenuValFloat *flarmv = new SetupMenuValFloat("Alarm Vol. Raise", "%", nullptr, &alarm_volraise);
+        flarmv->setHelp("Audio volume raise for alarms and warnings (min. up to 60%)");
+        top->addEntry(flarmv);
+
+        SetupMenuSelect* stawaen = new SetupMenuSelect("Stall Warning", RST_NONE, nullptr, &stall_warning);
+        stawaen->setHelp("Alarm sound when speed goes below configured stall speed");
+        stawaen->mkEnable();
+        top->addEntry(stawaen);
+    }
+
+    // traffic alarm: only with a FLARM attached
+    constexpr int NR_BASE = 2; // entries above the traffic section
+    const bool flarm = DEVMAN->getDevice(FLARM_DEV) != nullptr;
+    if ( !flarm ) {
+        while ( top->getNrChilds() > NR_BASE ) {
+            top->delEntry(top->getEntry(top->getNrChilds() - 1));
+        }
+        return;
+    }
+    if ( top->getNrChilds() == NR_BASE ) {
+        top->addEntry(new SetupMenuHeader("Traffic"));
 
         SetupMenuSelect* flarml = new SetupMenuSelect("Level Thresh.", RST_NONE, set_parent_dirty, &flarm_warning);
         flarml->setHelp("Level of FLARM alarm to enable: 1 is lowest (13-18 sec), 2 medium (9-12 sec), 3 highest (0-8 sec) until impact");
@@ -578,13 +599,10 @@ static void options_menu_create_flarm(SetupMenu* top) {
         flarms->addEntry("Circling Left");
         top->addEntry(flarms);
     }
-    SetupMenuSelect *tmp_menu = static_cast<SetupMenuSelect*>(top->getEntry(2)); // alarm check
-	if ( flarm_warning.get() != 4 ) {
-		tmp_menu->unlock();
-	}
-	else {
-		tmp_menu->lock();
-	}
+    // the check only with the alarm enabled
+    MenuEntry *check = top->getEntry(NR_BASE + 3);
+    if ( flarm_warning.get() != 4 ) { check->unlock(); }
+    else { check->lock(); }
 }
 
 static void screens_menu_create_vario(SetupMenu *top) {
@@ -690,57 +708,39 @@ static void options_menu_create_screens(SetupMenu *top) { // dynamic!
 	tmp_menu->setBuzzword(ENABLE_MODE[screen_gmeter.get()].data());
 }
 
-static void options_menu_create(SetupMenu *opt) { // dynamic!
-	if ( opt->getNrChilds() == 0 ) {
-		opt->setDynContent();
-		SetupMenuSelect *stumo = new SetupMenuSelect("Student Mode", RST_NONE, student_mode_action, &student_mode);
-		opt->addEntry(stumo);
-		stumo->setHelp(
-				"Student mode, disables all sophisticated setup to just basic pre-flight related items like MC, ballast or bugs");
-		stumo->mkEnable();
-		
-		// Vario
-		SetupMenu *va = new SetupMenu("Variometer", vario_menu_create);
-		opt->addEntry(va);
-        va->setHelp("Vario scale range, mode, damping"); 
+static void options_menu_create(SetupMenu* opt) {
+    // Vario
+    SetupMenu* va = new SetupMenu("Variometer", vario_menu_create);
+    opt->addEntry(va);
+    va->setHelp("Vario scale range, mode, damping");
 
-        // S2F
-        SetupMenu *s2f = new SetupMenu("Speed to Fly", vario_menu_create_s2f);
-        opt->addEntry(s2f);
-        s2f->setHelp("S2F switch options");
+    // S2F
+    SetupMenu* s2f = new SetupMenu("Speed to Fly", vario_menu_create_s2f);
+    opt->addEntry(s2f);
+    s2f->setHelp("S2F switch options");
 
-		// Vario Sound
-		SetupMenu *ad = new SetupMenu("Vario Sound", audio_menu_create);
-		opt->addEntry(ad);
-        ad->setHelp("Vario tone, deadband");
+    // Vario Sound
+    SetupMenu* ad = new SetupMenu("Vario Sound", audio_menu_create);
+    opt->addEntry(ad);
+    ad->setHelp("Vario tone, deadband");
 
-		// Altimeter
-		SetupMenu *alti = new SetupMenu("Altimeter", options_menu_create_altimeter);
-		alti->setBuzzword(alti_mode[alt_display_mode.get()].data());
-		opt->addEntry(alti);
-        alti->setHelp("Altitude reference, display modes"); 
+    SetupMenu* alarms = new SetupMenu("Alarms", options_menu_create_alarms);
+    opt->addEntry(alarms);
+    alarms->setHelp("Alarm volume, stall warning, FLARM traffic alarm");
 
-		SetupMenu *flarm = new SetupMenu("Traffic Alarm", options_menu_create_flarm);
-		opt->addEntry(flarm);
-		flarm->setHelp("FLARM alarm level, timeout");
+    // Altimeter
+    SetupMenu* alti = new SetupMenu("Altimeter", options_menu_create_altimeter);
+    alti->setBuzzword(alti_mode[alt_display_mode.get()].data());
+    opt->addEntry(alti);
+    alti->setHelp("Altitude reference, display modes");
 
-		SetupMenu *compassWindMenu = new SetupMenu("Wind", options_menu_create_wind);
-		opt->addEntry(compassWindMenu);
-        compassWindMenu->setHelp("Wind source");
+    SetupMenu* compassWindMenu = new SetupMenu("Wind", options_menu_create_wind);
+    opt->addEntry(compassWindMenu);
+    compassWindMenu->setHelp("Wind source");
 
-		SetupMenu *screens = new SetupMenu("Screens & Gauges", options_menu_create_screens);
-		opt->addEntry(screens);
-        screens->setHelp("Screen layout and contents");
-	}
-	SetupMenu *flarm = static_cast<SetupMenu*>(opt->getEntry(5));
-	if ( DEVMAN->getDevice(FLARM_DEV) != nullptr ) {
-		flarm->unlock();
-		flarm->setBuzzword();
-	}
-	else {
-		flarm->lock();
-		flarm->setBuzzword("n/a");
-	}
+    SetupMenu* screens = new SetupMenu("Screens & Gauges", options_menu_create_screens);
+    opt->addEntry(screens);
+    screens->setHelp("Screen layout and contents");
 }
 
 static void system_menu_create_software(SetupMenu *top) {
@@ -993,8 +993,7 @@ void setup_create_root(SetupMenu *top) {
 	if (student_mode.get()) {
 		SetupMenuValFloat *passw = new SetupMenuValFloat("Setup Password", "", nullptr, &password);
 		passw->setPrecision(0);
-		passw->setHelp(
-				"To exit from student mode enter setup password");
+		passw->setHelp("To exit from student mode enter setup password");
 		passw->setTerminateMenu();
 		top->addEntry(passw);
 	} else {
@@ -1005,6 +1004,12 @@ void setup_create_root(SetupMenu *top) {
 		// System Setup
 		SetupMenu *sy = new SetupMenu("System", system_menu_create);
 		top->addEntry(sy);
+
+		SetupMenuSelect *stumo = new SetupMenuSelect("Student Mode", RST_NONE, student_mode_action, &student_mode);
+		stumo->setHelp(
+				"Student mode, disables all sophisticated setup to just basic pre-flight related items like MC, ballast or bugs");
+		stumo->mkEnable();
+		top->addEntry(stumo);
 	}
 }
 

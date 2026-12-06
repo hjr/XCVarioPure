@@ -223,15 +223,6 @@ void audio_menu_create(SetupMenu *audio) {
         dv->setHelp("Default volume for Audio when device is switched on");
         audio->addEntry(dv);
 
-        SetupMenuValFloat *flarmv = new SetupMenuValFloat("Alarm Vol. Raise", "%", nullptr, &alarm_volraise);
-        flarmv->setHelp("Audio volume raise for alarms and warnings (min. up to 60%)");
-        audio->addEntry(flarmv);
-
-        SetupMenuSelect* stawaen = new SetupMenuSelect("Stall Warning", RST_NONE, nullptr, &stall_warning);
-        stawaen->setHelp("Alarm sound when speed goes below configured stall speed");
-        stawaen->mkEnable();
-        audio->addEntry(stawaen);
-
         SetupMenuSelect *amspvol = new SetupMenuSelect("Split Volume", RST_NONE, nullptr, &audio_split_vol);
         amspvol->setHelp("Independent audio volumes for Cruise and Vario mode");
         amspvol->mkEnable();
