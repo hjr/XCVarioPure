@@ -574,7 +574,7 @@ static void options_menu_create_alarms(SetupMenu* top) {
         return;
     }
     if ( top->getNrChilds() == NR_BASE ) {
-        top->addEntry(new SetupMenuHeader("Traffic"));
+        top->addEntry(new SetupMenuHeader("Traffic:"));
 
         SetupMenuSelect* flarml = new SetupMenuSelect("Level Thresh.", RST_NONE, set_parent_dirty, &flarm_warning);
         flarml->setHelp("Level of FLARM alarm to enable: 1 is lowest (13-18 sec), 2 medium (9-12 sec), 3 highest (0-8 sec) until impact");

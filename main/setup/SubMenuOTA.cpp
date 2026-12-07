@@ -13,6 +13,7 @@
 #include "primitive/SetupMenu.h"
 #include "primitive/SetupMenuSelect.h"
 #include "primitive/SetupMenuChar.h"
+#include "primitive/SetupMenuDisplay.h"
 #include "SetupNG.h"
 #include "Colors.h"
 #include "AdaptUGC.h"
@@ -35,7 +36,7 @@ static const char PW_PLACEHOLDER[] = "****";
 // The menu entries keep only a pointer to their label, so the AP name needs its own storage
 static char s_ap_label[33];
 static SetupMenu *s_ota_menu = nullptr; // lives as long as the setup menu tree. Be aware that this pointer survives the free of the menu tree
-enum { ENTRY_AP, ENTRY_PW, ENTRY_UPDATE, ENTRY_BT_WARNING };
+enum { ENTRY_UPDATE, ENTRY_NET, ENTRY_AP, ENTRY_PW, NR_ENTRIES };
 static void update_ota_menu(SetupMenu *top);
 constexpr int LOGIN_TEST_TIMEOUT_MS = 20000;
 
@@ -175,7 +176,7 @@ static int action_check_updates(SetupMenuSelect* p) {
 // Adapt the menu to the current state: Bluetooth in use, internet access tested
 static void update_ota_menu(SetupMenu *top)
 {
-    if ( !top || top->getNrChilds() <= ENTRY_UPDATE ) {
+    if ( !top || top->getNrChilds() < NR_ENTRIES ) {
         return;
     }
     // WiFi and Bluetooth can't run at the same time, no AP scan or login test while BT is in use
@@ -190,14 +191,7 @@ static void update_ota_menu(SetupMenu *top)
         ap->unlock();
         pw->unlock();
     }
-    if ( bt && top->getNrChilds() == ENTRY_BT_WARNING ) {
-        SetupMenuSelect *warn = new SetupMenuSelect("BT in use, no WiFi", RST_NONE);
-        warn->lock();
-        top->addEntry(warn);
-    }
-    else if ( !bt && top->getNrChilds() > ENTRY_BT_WARNING ) {
-        top->delEntry(top->getEntry(ENTRY_BT_WARNING));
-    }
+    static_cast<SetupMenuHeader*>(top->getEntry(ENTRY_NET))->setLiteral(bt ? "BT in use, no WiFi" : "Internet Access:");
 
     show_password_placeholder(static_cast<SetupMenuChar*>(pw));
 
@@ -218,6 +212,12 @@ void software_menu_create_OTA(SetupMenu *top) { // dynamic
         top->setDynContent();
         s_ota_menu = top;
 
+        SetupMenuSelect* upd = new SetupMenuSelect("Update", RST_NONE, action_check_updates, &software_update);
+        upd->setHelp("Check xcvario.com through the tested access point, or upload a binary using the embedded webserver.");
+        top->addEntry(upd); // ENTRY_UPDATE
+
+        top->addEntry(new SetupMenuHeader("Internet Access:")); // ENTRY_NET
+
         SetupMenuSelect *ap_list = new SetupMenuSelect("WiFi", RST_NONE, action_select_ap, nullptr);
         ap_list->setHelp("Select WiFi network to connect to");
         strlcpy(s_ap_label, ota_ap.get().id, sizeof(s_ap_label));
@@ -233,10 +233,6 @@ void software_menu_create_OTA(SetupMenu *top) { // dynamic
         SetupMenuChar *ap_pw = new SetupMenuChar("PW", "Aa0+# ", 32, RST_NONE, set_password);
         ap_pw->setHelp(PW_HELP);
         top->addEntry(ap_pw); // ENTRY_PW
-
-        SetupMenuSelect* upd = new SetupMenuSelect("Update", RST_NONE, action_check_updates, &software_update);
-        upd->setHelp("Check xcvario.com through the tested access point, or upload a binary using the embedded webserver.");
-        top->addEntry(upd); // ENTRY_UPDATE
     }
     update_ota_menu(top);
 }

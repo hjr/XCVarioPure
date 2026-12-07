@@ -52,6 +52,8 @@ class SetupMenuHeader final : public MenuEntry
 public:
     explicit SetupMenuHeader(const char *title) : MenuEntry(title) {}
     bool isHeader() const override { return true; }
+    // switch to another string literal (not copied, must live forever)
+    void setLiteral(const char *literal) { if ( !bits._own_title ) { _title = literal; } }
     void display(int mode = 0) override {}
     const char *value() const override { return nullptr; }
     void rot(int count) override {}
