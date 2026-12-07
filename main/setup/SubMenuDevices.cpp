@@ -508,7 +508,7 @@ static void connected_devices_menu_add_device(SetupMenu *top) // dynamic!
         flavor = new SetupMenuSelect("Flavor", RST_NONE, select_flavor_action);
         top->addEntry(flavor);
         // section header
-        top->addEntry(new SetupMenuHeader("connected to"));
+        top->addEntry(new SetupMenuHeader("connected to:"));
     }
     else {
         ndev->delAllEntries();
