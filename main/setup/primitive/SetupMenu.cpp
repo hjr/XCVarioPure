@@ -83,61 +83,141 @@ void SetupMenu::display(int mode)
 	MYUCG->setFont(ucg_font_fub14_hr, true);
 	MYUCG->setFontPosBottom();
 	printTitle();
-	doHighlight(highlight);
-	for (int i = 0; i < _childs.size(); i++) {
-		MenuEntry *child = _childs[i];
+	if ( dirty ) {
 		// cope with potential external change to the e.g. nvs representation of values
-		if ( dirty ) { child->refresh(); }
-		
-		// Section header
-		if ( child->isHeader() ) {
-			MYUCG->setColor(COLOR_HEADER_LIGHT);
-			menuPrintLn(child->getTitle(), i+1);
-			continue;
-		}
-
-		// Menu entry
-		MYUCG->setColor(COLOR_WHITE);
-        const char *cv = child->value();
-		if ( ! child->isLeaf()  || cv ) {
-			MYUCG->setColor(COLOR_LBBLUE);
-		}
-		menuPrintLn(child->getTitle(), i+1);
-
-		// Optional value or detail
-		// ESP_LOGI(FNAME,"Child Title: %s - %p", child->getTitle(), child->value() );
-		if (cv && *cv != '\0')
-		{
-			// Detail seperator
-			const char *sep = "> ";
-			int entry_len = MYUCG->getStrWidth(child->getTitle());
-			if ( child->isLeaf() ) {
-				sep = ": ";
-			}
-			menuPrintLn(sep, i+1, 1+entry_len);
-
-			if (child->isLeaf() ) {
-				MYUCG->setColor(COLOR_WHITE);
-			} else {
-				MYUCG->setColor(COLOR_HEADER_LIGHT);
-			}
-			menuPrintLn(cv, i+1, 1 + entry_len + MYUCG->getStrWidth(sep));
-			ESP_LOGI(FNAME,"Child V: %s", cv );
-		}
-		// ESP_LOGI(FNAME,"Child: %s y=%d",child->getTitle() ,y );
+		for (auto *child : _childs) { child->refresh(); }
 	}
+	adjustWindow();
+	drawEntries();
+	doHighlight(getHighlightRow());
 	showHelp(true);
 	dirty = false;
 }
 
+// Draw child i on its row within the scroll window
+void SetupMenu::drawEntry(int i) const
+{
+	const MenuEntry *child = _childs[i];
+	const int ln = i - _top + 1;
+
+	// Section header
+	if ( child->isHeader() ) {
+		MYUCG->setColor(COLOR_HEADER_LIGHT);
+		menuPrintLn(child->getTitle(), ln);
+		return;
+	}
+
+	// Menu entry
+	MYUCG->setColor(COLOR_WHITE);
+	const char *cv = child->value();
+	if ( ! child->isLeaf()  || cv ) {
+		MYUCG->setColor(COLOR_LBBLUE);
+	}
+	menuPrintLn(child->getTitle(), ln);
+
+	// Optional value or detail
+	if (cv && *cv != '\0')
+	{
+		// Detail seperator
+		const char *sep = "> ";
+		int entry_len = MYUCG->getStrWidth(child->getTitle());
+		if ( child->isLeaf() ) {
+			sep = ": ";
+		}
+		menuPrintLn(sep, ln, 1+entry_len);
+
+		if (child->isLeaf() ) {
+			MYUCG->setColor(COLOR_WHITE);
+		} else {
+			MYUCG->setColor(COLOR_HEADER_LIGHT);
+		}
+		menuPrintLn(cv, ln, 1 + entry_len + MYUCG->getStrWidth(sep));
+		ESP_LOGI(FNAME,"Child V: %s", cv );
+	}
+}
+
+// (Re-)draw all entry rows of the scroll window, the title row and help area stay untouched
+void SetupMenu::drawEntries()
+{
+	const int rows = visibleRows();
+	MYUCG->setColor(COLOR_BLACK);
+	MYUCG->drawBox(0, LINE_HEIGHT + 1, dwidth, rows * LINE_HEIGHT);
+	MYUCG->setFont(ucg_font_fub14_hr, true);
+	MYUCG->setFontPosBottom();
+	for (int i = _top; i < _top + rows; i++) {
+		drawEntry(i);
+	}
+	drawScrollMarks();
+	MYUCG->setColor(COLOR_WHITE);
+}
+
+// Little up/down arrows at the right end of the title row, when entries are hidden
+void SetupMenu::drawScrollMarks() const
+{
+	if ( (int)_childs.size() <= menuRows() ) {
+		return;
+	}
+	const int16_t x = dwidth - 10; // arrow center
+	MYUCG->setColor(COLOR_BLACK);
+	MYUCG->drawBox(x - 6, 4, 13, LINE_HEIGHT - 5);
+	MYUCG->setColor(COLOR_HEADER_LIGHT);
+	if ( _top > 0 ) {
+		MYUCG->drawTriangle(x, 5, x - 5, 11, x + 5, 11);
+	}
+	if ( _top + menuRows() < (int)_childs.size() ) {
+		MYUCG->drawTriangle(x - 5, 15, x + 5, 15, x, 21);
+	}
+	MYUCG->setColor(COLOR_WHITE);
+}
+
+// Move the scroll window so the highlighted entry is visible,
+// returns true when the window moved
+bool SetupMenu::adjustWindow()
+{
+	const int n = _childs.size();
+	const int rows = menuRows();
+	const int old_top = _top;
+	if ( n <= rows || highlight < 0 ) {
+		_top = 0;
+	}
+	else {
+		if ( highlight < _top ) {
+			_top = highlight;
+			// keep the section header of the entry in view
+			if ( _top > 0 && rows > 1 && _childs[_top-1]->isHeader() ) {
+				_top--;
+			}
+		}
+		else if ( highlight >= _top + rows ) {
+			_top = highlight - rows + 1;
+		}
+		_top = std::clamp(_top, 0, n - rows);
+	}
+	return _top != old_top;
+}
+
+// Landscape: limit the menu to the upper half and keep the lower half for help text
+int16_t SetupMenu::menuRows()
+{
+	if ( dwidth > dheight ) {
+		return 4;
+	}
+	return maxLines() - 1; // all lines but the title
+}
+
+int16_t SetupMenu::visibleRows() const
+{
+	return std::min<int16_t>(_childs.size(), menuRows());
+}
+
 int16_t SetupMenu::freeBottomLines() const
 {
-    return maxLines() - getNrChilds() - 1;
+    return maxLines() - visibleRows() - 1;
 }
 
 int16_t SetupMenu::firstHelpLine() const
 {
-    return getNrChilds() + 1;
+    return visibleRows() + 1;
 }
 
 // void SetupMenu::setHighlight(MenuEntry *value)
@@ -227,14 +307,17 @@ static int modulo(int a, int b) {
 void SetupMenu::rot(int count)
 {
     // ESP_LOGI(FNAME,"select %d: %d/%d", count, highlight, _childs.size() );
-    unHighlight(highlight);
+    unHighlight(getHighlightRow());
     highlight = modulo(highlight + 1 + count, _childs.size() + 1) - 1;
     // skip section headers in the turning direction
     const int dir = (count < 0) ? -1 : 1;
     for (int n = 0; highlight >= 0 && _childs[highlight]->isHeader() && n <= (int)_childs.size(); n++) {
         highlight = modulo(highlight + 1 + dir, _childs.size() + 1) - 1;
     }
-    doHighlight(highlight);
+    if ( adjustWindow() ) {
+        drawEntries(); // scroll
+    }
+    doHighlight(getHighlightRow());
 
     // show help like a mouse over when menu get highlighted
     MenuEntry* child = (highlight >= 0) ? _childs[highlight] : nullptr;
