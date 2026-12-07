@@ -378,9 +378,9 @@ void DataLink::updateRoutes(DeviceId did)
     xSemaphoreGive(_route_mutex);
 }
 
-EnumList DataLink::getAllSendPorts() const
+PortList DataLink::getAllSendPorts() const
 {
-    EnumList pl;
+    PortList pl;
     for (ProtocolItf* it : std::array<ProtocolItf*, 2>{_nmea, _binary}) {
         if ( it ) {
             pl.insert(it->getSendPort());

@@ -18,6 +18,7 @@
 #include <set>
 
 using EnumList = std::set<uint8_t>;
+using PortList = std::set<int>; // ports exceed 8 bit (e.g. 8880)
 class NmeaPrtcl;
 class NmeaPlugin;
 
@@ -43,7 +44,7 @@ public:
     InterfaceId getItfId() const { return _itf_id.iid; }
     ItfTarget getTarget() const { return _itf_id; }
     RoutingTarget getRoutingTarget() const { return RoutingTarget(_did, _itf_id); }
-    EnumList getAllSendPorts() const;
+    PortList getAllSendPorts() const;
     DeviceId getDeviceId() const { return _did; } // routing purpouses
     void setDeviceId(DeviceId did) { _did = did; }
     // house keeping
