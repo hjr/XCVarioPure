@@ -64,6 +64,13 @@ public:
 
 	static int switch_alt_source(SetupMenuSelect* p);
 
+#ifdef DEBUG_AND_TEST
+	// heap statistics of one setup session
+	static void heapStatStart();
+	static void heapStatSample();
+	static void heapStatReport();
+#endif
+
 	static SetupMenu* createTopSetup();
 	static SetupMenu* createFactorySetup();
 	static SetupMenuValFloat *createQNHMenu(bool inln = false);
@@ -80,6 +87,8 @@ protected:
 	int content_id; // for dynamic content creation, eg device id for device menu
 	const char *buzzword = nullptr;
 private:
+    void freeChilds();
+    void freeSiblings();
     bool adjustWindow();
     void drawEntry(int i) const;
     void drawEntries();

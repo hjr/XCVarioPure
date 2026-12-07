@@ -86,6 +86,11 @@ void ScreenRoot::begin(MenuEntry *setup)
     ESP_LOGI(FNAME,"SetupMenu %s", _title.c_str());
     // root will always own only one child
     bool start_setup =  _childs.empty();
+#ifdef DEBUG_AND_TEST
+    if ( start_setup ) {
+        heapStatStart();
+    }
+#endif
 
     // Given setup might be for QNH, or voltage adjustment
     if ( setup ) {
@@ -140,6 +145,9 @@ void ScreenRoot::exit(int levels)
     }
     SetupCommon::commitDirty(); // commit all dirty setup items
 
+#ifdef DEBUG_AND_TEST
+    heapStatReport();
+#endif
     if ( !_childs.empty() ) {
         delete _childs.front(); // the exited setup tree
         _childs.erase(_childs.begin());
