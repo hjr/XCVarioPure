@@ -702,11 +702,13 @@ bool DeviceManager::isAvail(InterfaceId iid) const
     if ( iid == CAN_BUS && hardwareRevision.get() < XCVARIO_22 ) {
         return false;
     }
-    // BT and WIFI are mutually exclusive
-    else if ( (iid == BT_SPP || iid == BT_LE) && isIntf(WIFI_APSTA) ) {
+    // BT and WIFI are mutually exclusive (no SW coexistence configured).
+    // Check the running radios, not only the interface map: WiFi is not deleted
+    // with its last device, it keeps running until the restart.
+    else if ( (iid == BT_SPP || iid == BT_LE) && (isIntf(WIFI_APSTA) || WIFI) ) {
         return false;
     }
-    else if ( iid == WIFI_APSTA && (isIntf(BT_SPP) || isIntf(BT_LE)) ) {
+    else if ( iid == WIFI_APSTA && (isIntf(BT_SPP) || isIntf(BT_LE) || BLUEspp || BLUEnus) ) {
         return false;
     }
     // S2 pin 6 serves one device only (flap sensor or gear warning)
