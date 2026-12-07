@@ -740,7 +740,7 @@ RoutingList DeviceManager::getRouting(RoutingTarget source)
                 ESP_LOGD(FNAME, "Found dev %d on itf: %d", devit->first, dev->_itf->getId());
                 if ( dev->_itf->getId() == entry->getItfId() ) {
                     ESP_LOGD(FNAME, "Itfmatch: %d==%d", dev->_itf->getId(), dev->_itf->getId());
-                    EnumList pl = dev->getSendPortList();
+                    PortList pl = dev->getSendPortList();
                     if ( entry->getPort()==0 && pl.size()==1) {
                         // Take this joker port one
                         RoutingTarget merget = *entry;
@@ -1042,15 +1042,9 @@ DataLink *Device::getDLforProtocol(ProtocolType p) const
     return nullptr;
 }
 
-EnumList Device::getSendPortList() const
+PortList Device::getSendPortList() const
 {
-    EnumList pl;
-    if ( _link ) {
-        for ( int p : _link->getAllSendPorts()) {
-            pl.insert(p);
-        }
-    }
-    return pl;
+    return _link ? _link->getAllSendPorts() : PortList{};
 }
 
 int Device::getListenPort() const
