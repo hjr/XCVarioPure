@@ -101,7 +101,7 @@ void SetupMenuChar::enter()
 
 void SetupMenuChar::display(int mode)
 {
-    ESP_LOGI(FNAME,"display title:%s action: %x", _title.c_str(), (int)(_exit_action));
+    ESP_LOGI(FNAME,"display title:%s action: %x", _title, (int)(_exit_action));
     // inline only !!
     indentHighlight(_parent->getHighlightRow());
     focusPosLn(_value.c_str(), _char_index, _mode);

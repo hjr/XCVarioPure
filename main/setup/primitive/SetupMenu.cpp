@@ -53,7 +53,7 @@ SetupMenu::SetupMenu(const char *title, SetupMenuCreator_t menu_create, int cont
 }
 
 SetupMenu::~SetupMenu() {
-	ESP_LOGI(FNAME,"del SetupMenu( %s ) ", _title.c_str() );
+	ESP_LOGI(FNAME,"del SetupMenu( %s ) ", _title );
 	for (auto *c : _childs) {
 		delete c;
 	}
@@ -148,13 +148,13 @@ void SetupMenu::display(int mode)
 		(populateMenu)(this);
 		ESP_LOGI(FNAME,"create_childs %d", _childs.size());
 	}
-	ESP_LOGI(FNAME,"SetupMenu display(%s-%d)", _title.c_str(), highlight );
+	ESP_LOGI(FNAME,"SetupMenu display(%s-%d)", _title, highlight );
 	if ( highlight >= (int)(_childs.size()) ) {
 		highlight = _childs.size()-1;
 	}
 	ESP_LOGI(FNAME,"SetupMenu display %d", highlight );
 	clear();
-	ESP_LOGI(FNAME,"Title: %s child size:%d", _title.c_str(), _childs.size());
+	ESP_LOGI(FNAME,"Title: %s child size:%d", _title, _childs.size());
 	MYUCG->setFont(ucg_font_fub14_hr, true);
 	MYUCG->setFontPosBottom();
 	printTitle();

@@ -45,7 +45,7 @@ void SetupMenuSelect::enter()
 
 void SetupMenuSelect::display(int mode)
 {
-    ESP_LOGI(FNAME,"display title:%s action: %p", _title.c_str(), _exit_action);
+    ESP_LOGI(FNAME,"display title:%s action: %p", _title, _exit_action);
 	indentHighlight(_parent->getHighlightRow());
 }
 

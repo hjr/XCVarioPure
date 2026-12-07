@@ -22,6 +22,7 @@ struct bitfield {
     bool _never_inline        :1; // never inline menu
     bool _live_update         :1; // update value on rotation
     uint8_t _precision        :4;
+    bool _own_title           :1; // title is a heap copy, not a literal in flash
 };
 
 // restart bit field
@@ -44,7 +45,9 @@ class MenuEntry : public RotaryReceiver
 
 public:
 	MenuEntry(const char *t);
-	virtual ~MenuEntry() = default;
+	virtual ~MenuEntry();
+	MenuEntry(const MenuEntry&) = delete;
+	MenuEntry& operator=(const MenuEntry&) = delete;
 
 	static void grabDisplaySize();
 
@@ -70,7 +73,7 @@ public:
 	void setTerminateSetup() { bits._end_setup = true; }
 
 	// helper
-	const char* getTitle() const { return _title.c_str(); }
+	const char* getTitle() const { return _title; }
 	SetupMenu* getParent() const { return _parent; }
 	void regParent(SetupMenu* p);
 	bool isFirstLevel() const;
@@ -109,14 +112,14 @@ public:
 
 protected:
 	SetupMenu  *_parent = nullptr; // nullptr for first level menu
-	std::string _title;
+	const char *_title; // points into flash for literals, else to an own heap copy
 	bitfield bits = {};
 	static int16_t cur_indent;
 	static int16_t cur_row;
 
   private:
     const char* helptext = nullptr;
-    uint8_t _help_line_start[MAX_HELP_LINES];
+    static int wrapHelp(const char *txt); // line breaks into a shared buffer, returns nr of lines
     
   protected:
     static MenuEntry* current; // the currently selected menu entry, may be a menu or a leaf

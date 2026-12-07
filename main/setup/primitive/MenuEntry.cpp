@@ -13,7 +13,15 @@
 #include "AdaptUGC.h"
 #include "logdefnone.h"
 
+#include <esp_memory_utils.h>
+
 #include <cstdint>
+#include <algorithm>
+#include <cstdlib>
+#include <cstring>
+#ifdef DEBUG_AND_TEST
+#include <cstdio>
+#endif
 
 extern AdaptUGC *MYUCG;
 extern MenuEntry *MenuRoot;
@@ -25,11 +33,25 @@ int16_t MenuEntry::cur_row;
 int16_t MenuEntry::dwidth;
 int16_t MenuEntry::dheight;
 
+// help line break offsets of the help text on display, shared by all entries
+static uint8_t s_help_brk[MAX_HELP_LINES];
+
 MenuEntry::MenuEntry(const char *t) :
     RotaryReceiver(),
-    _title(t)
+    _title(t ? t : "")
 {
-    _help_line_start[0] = 0;
+    if ( t && !esp_ptr_in_drom(t) ) {
+        // e.g. built at runtime in a buffer, keep an own copy
+        _title = strdup(t);
+        bits._own_title = true;
+    }
+}
+
+MenuEntry::~MenuEntry()
+{
+    if ( bits._own_title ) {
+        free(const_cast<char*>(_title));
+    }
 }
 
 void MenuEntry::grabDisplaySize()
@@ -76,9 +98,9 @@ void MenuEntry::menuPrintChar(char chr, int ln, int x) const {
 
 void MenuEntry::printTitle() const {
     MYUCG->setFont(ucg_font_fub14_hr, true);
-    if ( ! _title.empty() ) {
+    if ( _title[0] != '\0' ) {
         menuPrintLn("  <", 0);
-        menuPrintLn(_title.c_str(), 0, 30);
+        menuPrintLn(_title, 0, 30);
     }
 }
 
@@ -166,28 +188,35 @@ SetupMenu *MenuEntry::getCurrentMenu()
 
 void MenuEntry::setHelp( const char *txt )
 {
-    helptext = (char*)txt;
-    _help_line_start[0] = 0;
-
-    if (!helptext) {
-        return;
+    helptext = txt;
+#ifdef DEBUG_AND_TEST
+    if ( helptext && nrOfHelpLines() > maxLines() - SetupMenu::menuRows() - 1 ) {
+        std::printf("Help too long for '%s': %d lines\n", _title, nrOfHelpLines());
     }
+#endif
+}
+
+// Wrap the text to the display width, fills s_help_brk with the start offsets
+// of the 2nd, 3rd.. line (0 terminated), returns the number of lines.
+int MenuEntry::wrapHelp(const char *txt)
+{
+    s_help_brk[0] = 0;
     MYUCG->setFont(ucg_font_fub14_hr);
-    int16_t nlidx = MYUCG->IdxToTextWidth(helptext, dwidth);
+    int16_t nlidx = MYUCG->IdxToTextWidth(txt, dwidth);
     if (nlidx == 0) {
-        return; // fits in one line, no need to split
+        return 1; // fits in one line, no need to split
     }
-    const char *nlptr = reinterpret_cast<const char*>(std::memchr(helptext, '\n', nlidx));
+    const char *nlptr = reinterpret_cast<const char*>(std::memchr(txt, '\n', nlidx));
     if ( nlptr != nullptr ) {
-        nlidx = nlptr - helptext; // force split at first newline, ignore width
+        nlidx = nlptr - txt; // force split at first newline, ignore width
     }
 
-    const char* p = helptext + nlidx;
+    const char* p = txt + nlidx;
     int16_t nlidx_prev = 0;
     int lines = 0;
     while (lines < MAX_HELP_LINES) {
         // go backwards, find the last space before end_idx
-        while ( (p > helptext) ) {
+        while ( (p > txt) ) {
             if ( (*p == ' ') || (*p == '\n') ) {
                 p++;
                 nlidx++;
@@ -196,8 +225,8 @@ void MenuEntry::setHelp( const char *txt )
             p--;
             nlidx--;
         }
-        _help_line_start[lines] = nlidx_prev + nlidx;
-        nlidx_prev = _help_line_start[lines];
+        s_help_brk[lines] = nlidx_prev + nlidx;
+        nlidx_prev = s_help_brk[lines];
         lines++;
         // get the potential next line end
         nlidx = MYUCG->IdxToTextWidth(p, dwidth);
@@ -210,14 +239,12 @@ void MenuEntry::setHelp( const char *txt )
         }
         p += nlidx;
     }
-    
+
     if ( lines < MAX_HELP_LINES ) {
-        _help_line_start[lines] = 0; // mark end of help text
+        s_help_brk[lines] = 0; // mark end of help text
     }
-    if ( nrOfHelpLines() > maxLines() - SetupMenu::menuRows() - 1 ) {
-        ESP_LOGW(FNAME, "help too long for '%s': %d lines", _title.c_str(), nrOfHelpLines());
-    }
-    ESP_LOGI(FNAME,"MenuEntry setHelp() lines %d, %d,%d,%d", lines, _help_line_start[0], _help_line_start[1], _help_line_start[2] );
+    ESP_LOGI(FNAME,"wrapHelp() lines %d, %d,%d,%d", lines, s_help_brk[0], s_help_brk[1], s_help_brk[2] );
+    return lines + 1;
 }
 
 void MenuEntry::doHighlight(int sel) const
@@ -234,7 +261,7 @@ void MenuEntry::unHighlight(int sel) const
 
 void MenuEntry::indentHighlight(int sel)
 {
-	cur_indent = MYUCG->getStrWidth(_title.c_str()) + 4;
+	cur_indent = MYUCG->getStrWidth(_title) + 4;
 	cur_row = sel+1;
 	MYUCG->setColor(COLOR_BLACK);
 	MYUCG->drawFrame(1, cur_row*LINE_HEIGHT + 2, dwidth-2, LINE_HEIGHT-1);
@@ -282,11 +309,7 @@ bool MenuEntry::canInline() const
 
 int MenuEntry::nrOfHelpLines() const
 {
-    int lines = 1;
-    for (int i=0; i<MAX_HELP_LINES && _help_line_start[i] != 0; i++) {
-        lines++;
-    }
-    return lines;
+    return helptext ? wrapHelp(helptext) : 0;
 }
 
 // In case inline is requested: Try to squeeze the help under
@@ -294,11 +317,11 @@ int MenuEntry::nrOfHelpLines() const
 // returns true when help lines fit on the display
 bool MenuEntry::showHelp(bool inln)
 {
-    ESP_LOGI(FNAME, "MenuEntry showHelp() %s inline=%d", _title.c_str(), inln);
+    ESP_LOGI(FNAME, "MenuEntry showHelp() %s inline=%d", _title, inln);
     bool ret = true; // no help text fits always
     if (helptext) {
         // option to fit the help under the menu lines
-        int needed_ln = nrOfHelpLines();
+        int needed_ln = wrapHelp(helptext);
         int16_t first_hln = firstHelpLine();
         if (inln) {
             first_hln = MenuEntry::getCurrentMenu()->firstHelpLine();
@@ -312,8 +335,7 @@ bool MenuEntry::showHelp(bool inln)
         MYUCG->drawLine(30, first_hln * LINE_HEIGHT + 2, dwidth - 30, first_hln * LINE_HEIGHT + 2);  // separator
         MYUCG->setColor(COLOR_WHITE);
 
-        MYUCG->setFont(ucg_font_fub14_hr);
-        if ( _help_line_start[0] == 0 ) {
+        if ( s_help_brk[0] == 0 ) {
             // just one line
             menuPrintLn(helptext, first_hln);
             ESP_LOGI(FNAME,"MenuEntry showHelp() line 0: '%s'",  helptext );
@@ -322,11 +344,14 @@ bool MenuEntry::showHelp(bool inln)
             // multiple lines
             int16_t start = 0;
             int16_t i;
-            for (i=0; i < MAX_HELP_LINES && _help_line_start[i] != 0; i++) {
-                std::string lbuf(helptext + start, _help_line_start[i] - start);
-                ESP_LOGI(FNAME,"MenuEntry showHelp() line %d: '%s'", i, lbuf.data() );
-                menuPrintLn(lbuf.data(), first_hln + i);
-                start = _help_line_start[i];
+            char lbuf[100];
+            for (i=0; i < MAX_HELP_LINES && s_help_brk[i] != 0; i++) {
+                int16_t len = std::min<int16_t>(s_help_brk[i] - start, sizeof(lbuf) - 1);
+                std::memcpy(lbuf, helptext + start, len);
+                lbuf[len] = '\0';
+                ESP_LOGI(FNAME,"MenuEntry showHelp() line %d: '%s'", i, lbuf );
+                menuPrintLn(lbuf, first_hln + i);
+                start = s_help_brk[i];
             }
             menuPrintLn(helptext + start, first_hln + i);
         }
@@ -342,7 +367,7 @@ void MenuEntry::clear() {
 
 void MenuEntry::clearHelpLines(int16_t ln) const
 {
-	ESP_LOGI(FNAME,"clearHelpLines %s", _title.c_str());
+	ESP_LOGI(FNAME,"clearHelpLines %s", _title);
 	int16_t hy = ln * LINE_HEIGHT + 2;
 	MYUCG->setColor(COLOR_BLACK);
 	MYUCG->drawBox(0, hy, dwidth, dheight-hy-1);
