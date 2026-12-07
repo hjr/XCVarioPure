@@ -395,13 +395,21 @@ static int select_device_action(SetupMenuSelect *p)
     interface->addEntry("select one", NO_PHY);
     const PackedInt5Array &tmp = dattr.itfs;
     ESP_LOGI(FNAME,"List Itfs raw %x", (unsigned)tmp.data);
+    bool radio_pending = false; // the other radio is unused, but still running until the restart
     for (int i=0; i<tmp.maxSize; ++i) {
         InterfaceId iid = tmp.itf(i);
         ESP_LOGI(FNAME,"Itf id %d", iid);
         if ( iid != NO_PHY && DEVMAN->isAvail(iid) ) {
             interface->addEntry(DeviceManager::getItfName(iid).data(), iid);
         }
+        else if ( (iid == BT_SPP || iid == BT_LE) && !DEVMAN->isIntf(WIFI_APSTA) ) {
+            radio_pending = true;
+        }
+        else if ( iid == WIFI_APSTA && !DEVMAN->isIntf(BT_SPP) && !DEVMAN->isIntf(BT_LE) ) {
+            radio_pending = true;
+        }
     }
+    interface->setHelp(radio_pending ? "WiFi and BT exclude each other, restart to offer the other one" : nullptr);
     if ( interface->numEntries() == 1 ) {
         interface->delAllEntries();
         interface->addEntry("---", NO_PHY);
