@@ -15,6 +15,13 @@
 #include "SetupMenuValFloat.h"
 #include "logdefnone.h"
 
+#ifdef DEBUG_AND_TEST
+#include "screen/ScreenRoot.h"
+
+#include <esp_heap_caps.h>
+#include <cstdio>
+#endif
+
 #include <algorithm>
 #include <cstdint>
 
@@ -58,12 +65,80 @@ void SetupMenu::enter()
     if (isLocked()) { return; }
 
 	ESP_LOGI(FNAME,"enter inSet %d, mptr: %p", MenuRoot->inSetup(), populateMenu );
+	freeSiblings(); // keep only the active menu path populated
 	if ((_childs.empty() || dyn_content) && populateMenu) {
 		(populateMenu)(this); // callback needs to be designed for this !!!
 		ESP_LOGI(FNAME,"created childs %d", _childs.size());
 	}
+#ifdef DEBUG_AND_TEST
+	heapStatSample();
+#endif
 	MenuEntry::enter();
 }
+
+// Delete all entries, they get recreated by populateMenu on the next enter
+void SetupMenu::freeChilds()
+{
+	for (auto *c : _childs) {
+		delete c;
+	}
+	_childs.clear();
+	_childs.shrink_to_fit();
+}
+
+// Free the subtrees of the sibling menus, a menu is entered from its parent,
+// so none of them is active (on the call stack) at this point.
+void SetupMenu::freeSiblings()
+{
+	if ( !_parent || isFirstLevel() ) {
+		return; // root level holds the queued setups, not siblings
+	}
+	const auto &sib = _parent->_childs;
+	if ( std::find(sib.begin(), sib.end(), this) == sib.end() ) {
+		return; // pushed on top of a menu, not part of its child list
+	}
+	for (auto *c : sib) {
+		if ( c == this || c->isLeaf() ) {
+			continue;
+		}
+		SetupMenu *m = static_cast<SetupMenu*>(c);
+		if ( m->populateMenu && !m->_childs.empty() ) {
+			ESP_LOGI(FNAME,"free subtree %s", m->getTitle());
+			m->freeChilds();
+		}
+	}
+}
+
+#ifdef DEBUG_AND_TEST
+// Heap statistics: free heap at setup start, and its lowest value while the menus are built
+static size_t heap_start = 0;
+static size_t heap_low = 0;
+
+void SetupMenu::heapStatStart()
+{
+	heap_start = heap_caps_get_free_size(MALLOC_CAP_8BIT);
+	heap_low = heap_start;
+}
+
+void SetupMenu::heapStatSample()
+{
+	size_t f = heap_caps_get_free_size(MALLOC_CAP_8BIT);
+	if ( f < heap_low ) {
+		heap_low = f;
+	}
+}
+
+void SetupMenu::heapStatReport()
+{
+	if ( heap_start == 0 ) {
+		return;
+	}
+	heapStatSample();
+	std::printf("Setup heap: start %u, lowest %u, peak use %d bytes\n",
+		(unsigned)heap_start, (unsigned)heap_low, (int)(heap_start - heap_low));
+	heap_start = 0;
+}
+#endif
 
 void SetupMenu::display(int mode)
 {

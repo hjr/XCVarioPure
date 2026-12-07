@@ -34,7 +34,7 @@ static const char PW_HELP[] = "WiFi network password, stored after a successful 
 static const char PW_PLACEHOLDER[] = "****";
 // The menu entries keep only a pointer to their label, so the AP name needs its own storage
 static char s_ap_label[33];
-static SetupMenu *s_ota_menu = nullptr; // lives as long as the setup menu tree
+static SetupMenu *s_ota_menu = nullptr; // lives as long as the setup menu tree. Be aware that this pointer survives the free of the menu tree
 enum { ENTRY_AP, ENTRY_PW, ENTRY_UPDATE, ENTRY_BT_WARNING };
 static void update_ota_menu(SetupMenu *top);
 constexpr int LOGIN_TEST_TIMEOUT_MS = 20000;
