@@ -31,7 +31,6 @@ public:
 	void press() override;
 	void longPress() override;
 	const char *value() const override;
-    int16_t firstHelpLine() const override;
 
     void setNvsVar(SetupNG<int> *anvs) { _nvs = anvs; refresh(); }
 	bool existsEntry(const char* ent);
@@ -56,5 +55,4 @@ private:
 	std::vector<ITEM_t> _values;
 	int (*_exit_action)( SetupMenuSelect *p );
 	SetupNG<int> *_nvs;
-	bool _show_inline;
 };
