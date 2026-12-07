@@ -29,6 +29,10 @@
 #include "driver/time/WatchDog.h"
 #include "logdefnone.h"
 
+#include <esp_timer.h>
+
+#include <algorithm>
+
 
 // The context to serialize all display access.
 QueueHandle_t uiEventQueue = nullptr;
@@ -40,13 +44,22 @@ void UiEventLoop(void *arg)
     ESPRotary &knob = *static_cast<ESPRotary *>(arg);
 
     xQueueReset(uiEventQueue);
+#ifdef DEBUG_AND_TEST
+    int rot_calls = 0, rot_merged = 0;
+    int64_t rot_max_us = 0;
+#endif
 
     while (1)
     {
         // handle button events in this context
         ui_update_done = true; // accept an UI screen event again (flood protection)
         int eparam;
-        if (xQueueReceive(uiEventQueue, &eparam, pdMS_TO_TICKS(100)) == pdTRUE)
+        // wake up in time for a pending setup menu help
+        TickType_t wait = pdMS_TO_TICKS(100);
+        if ( SetupMenu::helpPending() ) {
+            wait = pdMS_TO_TICKS(130);
+        }
+        if (xQueueReceive(uiEventQueue, &eparam, wait) == pdTRUE)
         {
             UiEvent event(eparam);
             uint8_t detail = event.getUDetail();
@@ -72,7 +85,30 @@ void UiEventLoop(void *arg)
             }
             else if (event.isRotaryEvent()) {
                 // ESP_LOGI(FNAME, "Rotation step %d", event.getSDetail());
-                knob.sendRot(event.getSDetail(), event.isPressedRotary());
+                // merge the rotations already waiting, to draw only once
+                const bool pressed = event.isPressedRotary();
+                int steps = knob.rotStep(event.getSDetail());
+                int next;
+                while (xQueuePeek(uiEventQueue, &next, 0) == pdTRUE) {
+                    UiEvent nevt(next);
+                    if (!nevt.isRotaryEvent() || nevt.isPressedRotary() != pressed) {
+                        break;
+                    }
+                    xQueueReceive(uiEventQueue, &next, 0);
+                    steps += knob.rotStep(nevt.getSDetail());
+#ifdef DEBUG_AND_TEST
+                    rot_merged++;
+#endif
+                }
+#ifdef DEBUG_AND_TEST
+                int64_t t0 = esp_timer_get_time();
+#endif
+                knob.sendSteps(steps, pressed);
+#ifdef DEBUG_AND_TEST
+                int64_t dt = esp_timer_get_time() - t0;
+                rot_calls++;
+                rot_max_us = std::max(rot_max_us, dt);
+#endif
                 if (uiMonitor) {
                     uiMonitor->pet(); // knob ui interaction happened
                 }
@@ -96,6 +132,7 @@ void UiEventLoop(void *arg)
                         }
                     }
                 } else if (detail == ScreenEvent::MSG_BOX) {
+                    MenuEntry::helpScreenDirty(); // the box may cover the help area
                     if (MBOX->draw()) { // time triggered mbox update
                         // mbox finish, time to refresh the bottom line of the screen
                         Display->setBottomDirty();
@@ -141,6 +178,17 @@ void UiEventLoop(void *arg)
                 // ESP_LOGI(FNAME, "Unknown event %x", event);
             }
         }
+
+        // the rotary rests: draw the pending help of the setup menu
+#ifdef DEBUG_AND_TEST
+        int64_t th = esp_timer_get_time();
+        if ( SetupMenu::helpIdle() ) {
+            ESP_LOGI(FNAME, "UI: %d rot calls (+%d merged), rot max %d us, help %d us",
+                rot_calls, rot_merged, (int)rot_max_us, (int)(esp_timer_get_time() - th));
+            rot_calls = rot_merged = 0;
+            rot_max_us = 0;
+        }
+#endif
 
         if (uxTaskGetStackHighWaterMark(NULL) < 512) {
             ESP_LOGW(FNAME, "Warning UiEventLoop stack low: %d bytes", uxTaskGetStackHighWaterMark(NULL));
