@@ -83,7 +83,7 @@ void ScreenRoot::initScreens()
 
 void ScreenRoot::begin(MenuEntry *setup)
 {
-    ESP_LOGI(FNAME,"SetupMenu %s", _title.c_str());
+    ESP_LOGI(FNAME,"SetupMenu %s", _title);
     // root will always own only one child
     bool start_setup =  _childs.empty();
 #ifdef DEBUG_AND_TEST

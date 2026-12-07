@@ -119,7 +119,7 @@ void SetupMenuValFloat::setPrecision( int prec ){
 
 void SetupMenuValFloat::display(int mode)
 {
-	ESP_LOGI(FNAME,"display %s", _title.c_str());
+	ESP_LOGI(FNAME,"display %s", _title);
 	if ( bits._is_inline ) {
 		indentHighlight(_parent->getHighlightRow());
 	}
