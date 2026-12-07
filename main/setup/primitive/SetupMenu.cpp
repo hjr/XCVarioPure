@@ -202,7 +202,7 @@ int16_t SetupMenu::menuRows()
 	if ( dwidth > dheight ) {
 		return 4;
 	}
-	return maxLines() - 1; // all lines but the title
+	return 6; // portrait: leaves 5 lines for help
 }
 
 int16_t SetupMenu::visibleRows() const

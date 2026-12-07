@@ -39,46 +39,25 @@ void SetupMenuSelect::enter()
 
 	_select_save = _select;
 	_select = (_select > _values.size()-1) ? _values.size()-1 : _select;
-	_show_inline = _values.size() > 9 || canInline();
+	bits._never_inline = false; // selects always edit inline, there is no full screen view
 	MenuEntry::enter();
 }
 
 void SetupMenuSelect::display(int mode)
 {
     ESP_LOGI(FNAME,"display title:%s action: %p", _title.c_str(), _exit_action);
-	if ( _show_inline ) {
-		indentHighlight(_parent->getHighlightRow());
-	}
-	else {
-		ESP_LOGI(FNAME,"Title: %s ", _title.c_str() );
-		printTitle();
-		if( _select > _values.size() )
-			_select = _values.size()-1;
-		ESP_LOGI(FNAME,"select=%d size=%d val=%s", _select, _values.size(), _values[_select].first );
-		for( int i=0; i<_values.size() && i<+10; i++ )	{
-			menuPrintLn(_values[i].first, i+1);
-		}
-		doHighlight(_select);
-	}
+	indentHighlight(_parent->getHighlightRow());
 }
 
 void SetupMenuSelect::rot(int count)
 {
-	int prev_select = _select;
 	_select += count;
 	if ( _select < 0 ) { _select = 0; }
 	else if ( _select >= _values.size() ) { _select = _values.size()-1; }
 
-	if( _show_inline )
-	{
-		char buf[320];
-		sprintf(buf, FORMATSTRING_AND_SPACE, _values[_select].first);
-		indentPrintLn(buf);
-	}else {
-		unHighlight(prev_select);
-		ESP_LOGI(FNAME,"rot %d", _select );
-		doHighlight(_select);
-	}
+	char buf[320];
+	sprintf(buf, FORMATSTRING_AND_SPACE, _values[_select].first);
+	indentPrintLn(buf);
 }
 
 void SetupMenuSelect::press()
@@ -130,15 +109,6 @@ const char *SetupMenuSelect::value() const
 		return _values[_select].first;
 	}
 	return "";
-}
-
-int16_t SetupMenuSelect::firstHelpLine() const
-{
-    int16_t lns = _values.size() + 1;
-    if (lns > MenuEntry::firstHelpLine()) {
-        return lns;
-    }
-    return MenuEntry::firstHelpLine();
 }
 
 bool SetupMenuSelect::existsEntry(const char* ent){

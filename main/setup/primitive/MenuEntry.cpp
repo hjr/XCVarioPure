@@ -214,6 +214,9 @@ void MenuEntry::setHelp( const char *txt )
     if ( lines < MAX_HELP_LINES ) {
         _help_line_start[lines] = 0; // mark end of help text
     }
+    if ( nrOfHelpLines() > maxLines() - SetupMenu::menuRows() - 1 ) {
+        ESP_LOGW(FNAME, "help too long for '%s': %d lines", _title.c_str(), nrOfHelpLines());
+    }
     ESP_LOGI(FNAME,"MenuEntry setHelp() lines %d, %d,%d,%d", lines, _help_line_start[0], _help_line_start[1], _help_line_start[2] );
 }
 
@@ -270,14 +273,11 @@ void MenuEntry::focusPosLn(const char *str, int16_t pos, bool mode) const
     menuPrintChar(pos < len ? str[pos] : '_', cur_row, cur_indent+7 + w);
 }
 
-// simple heuristic based on "n" sized chars,
-// how many lines the help text will allocate
+// Leafs edit inline on their menu row, the help goes below the menu window.
+// Only entries with own full screen views are excluded.
 bool MenuEntry::canInline() const
 {
-    if ( isLeaf() ) {
-        return _parent->freeBottomLines() >= nrOfHelpLines() && !isFirstLevel() && !bits._never_inline;
-    }
-    return false;
+    return isLeaf() && !bits._never_inline;
 }
 
 int MenuEntry::nrOfHelpLines() const
