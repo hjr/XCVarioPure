@@ -808,24 +808,22 @@ static void system_menu_create_battery(SetupMenu *top) {
 
 
 static void system_menu_create_hardware_type(SetupMenu *top) {
-	// Display Orientation
-	SetupMenuSelect * diso = new SetupMenuSelect( "Orientation", RST_ON_EXIT, nullptr, &display_orientation );
-	top->addEntry( diso );
-	diso->setHelp( "NORMAL means Rotary on left (reboots). A change will reset the IMU reference.");
-	diso->addEntry( "NORMAL");
-	diso->addEntry( "TOPDOWN");
-    if ( gflags.expert ) {
-        diso->addEntry( "NINETY");
-    }
+    // Display Orientation
+    SetupMenuSelect* diso = new SetupMenuSelect("Orientation", RST_ON_EXIT, nullptr, &display_orientation);
+    top->addEntry(diso);
+    diso->setHelp("NORMAL means Rotary on left (reboots). A change will reset the IMU reference.");
+    diso->addEntry("NORMAL");
+    diso->addEntry("TOPDOWN");
+    diso->addEntry("NINETY");
 
-	SetupAction *dtest = new SetupAction("Pixel Test", do_display_test, 0);
-	dtest->setHelp("Start display test screens, press rotary to cancel");
-	top->addEntry(dtest);
+    SetupAction* dtest = new SetupAction("Pixel Test", do_display_test, 0);
+    dtest->setHelp("Start display test screens, press rotary to cancel");
+    top->addEntry(dtest);
 
 #ifdef DEBUG_AND_TEST
-	SetupMenuValFloat *dcadj = new SetupMenuValFloat("Bus Clk Adj", "%", nullptr, &display_clock_adj, RST_IMMEDIATE);
-	dcadj->setHelp("Modify display clock by given percentage (restarts on exit)");
-	top->addEntry(dcadj);
+    SetupMenuValFloat* dcadj = new SetupMenuValFloat("Bus Clk Adj", "%", nullptr, &display_clock_adj, RST_IMMEDIATE);
+    dcadj->setHelp("Modify display clock by given percentage (restarts on exit)");
+    top->addEntry(dcadj);
 #endif
 }
 

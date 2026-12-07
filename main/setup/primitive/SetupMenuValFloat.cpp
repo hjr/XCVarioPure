@@ -121,7 +121,7 @@ void SetupMenuValFloat::display(int mode)
 {
 	ESP_LOGI(FNAME,"display %s", _title.c_str());
 	if ( bits._is_inline ) {
-		indentHighlight(_parent->getHighlight());
+		indentHighlight(_parent->getHighlightRow());
 	}
 	else {
 		printTitle();

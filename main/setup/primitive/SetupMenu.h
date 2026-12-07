@@ -33,9 +33,12 @@ public:
 	const char *value() const override { return buzzword; };
 	int16_t freeBottomLines() const;
     int16_t firstHelpLine() const override;
+	static int16_t menuRows(); // max nr of entry lines shown at once (scroll window)
+	int16_t visibleRows() const;
 
 	// accessors
 	int getHighlight() const { return highlight; }
+	int getHighlightRow() const { return (highlight < 0) ? -1 : highlight - _top; } // display row of the highlight
 	int incHighlight() { return ++highlight; }
 	void highlightTop() { highlight = -1; }
 	void highlightFirst() { highlight = 0; }
@@ -77,6 +80,11 @@ protected:
 	int content_id; // for dynamic content creation, eg device id for device menu
 	const char *buzzword = nullptr;
 private:
+    bool adjustWindow();
+    void drawEntry(int i) const;
+    void drawEntries();
+    void drawScrollMarks() const;
+    int _top = 0; // first visible child in the scroll window
     bool _help_dirty = false;
 };
 
