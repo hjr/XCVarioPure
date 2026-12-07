@@ -55,6 +55,8 @@ public:
 
 	// observer feed
 	void sendRot(int diff, bool pressed = false) const;
+	int rotStep(int diff) const; // step for the active receiver, incl. its rotary dynamic
+	void sendSteps(int steps, bool pressed = false) const;
 	void sendPress() const;
 	void sendRelease() const;
 	void sendLongPress() const;

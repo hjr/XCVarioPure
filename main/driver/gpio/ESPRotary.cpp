@@ -248,16 +248,29 @@ void ESPRotary::updateIncrement(int inc)
 
 void ESPRotary::sendRot( int diff, bool pressed ) const
 {
-	// ESP_LOGI(FNAME,"Rotary action");
-	if (!receiverstack.empty()) {
-		auto obs = receiverstack.back();
-		float step = pow(obs->getRotDynamic(), abs(diff)-1) * sign(diff);
-		ESP_LOGI(FNAME, "Rotation step %.2f, time %u us", step, (unsigned)pulse_time);
-		if ( pressed ) {
-			obs->pressedRot( int(step) );
-		} else {
-			obs->rot( int(step) );
-		}
+	sendSteps(rotStep(diff), pressed);
+}
+
+int ESPRotary::rotStep( int diff ) const
+{
+	if (receiverstack.empty()) {
+		return 0;
+	}
+	float step = pow(receiverstack.back()->getRotDynamic(), abs(diff)-1) * sign(diff);
+	ESP_LOGI(FNAME, "Rotation step %.2f, time %u us", step, (unsigned)pulse_time);
+	return int(step);
+}
+
+void ESPRotary::sendSteps( int steps, bool pressed ) const
+{
+	if (receiverstack.empty() || steps == 0) {
+		return;
+	}
+	auto obs = receiverstack.back();
+	if ( pressed ) {
+		obs->pressedRot( steps );
+	} else {
+		obs->rot( steps );
 	}
 }
 

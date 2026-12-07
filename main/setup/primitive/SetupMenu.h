@@ -64,6 +64,11 @@ public:
 
 	static int switch_alt_source(SetupMenuSelect* p);
 
+	// deferred help: shown once the rotary rests
+	static bool helpPending();
+	static int64_t helpPendingSince();
+	static bool helpIdle(); // call when idle, returns true when a pending help got drawn
+
 #ifdef DEBUG_AND_TEST
 	// heap statistics of one setup session
 	static void heapStatStart();
@@ -87,6 +92,7 @@ protected:
 	int content_id; // for dynamic content creation, eg device id for device menu
 	const char *buzzword = nullptr;
 private:
+    void updateHelp();
     void freeChilds();
     void freeSiblings();
     bool adjustWindow();

@@ -30,8 +30,6 @@ constexpr uint8_t RESTART_SCHEDULED = 0x80;
 constexpr uint8_t RESTART_BT_CHANGE = 0x01; // because of BT change
 constexpr uint8_t RESTART_WIFI_CHANGE = 0x02; // because of WIFI change
 
-// wrap help lines
-constexpr int MAX_HELP_LINES = 6;
 constexpr const int16_t LINE_HEIGHT = 25;
 
 // forwards
@@ -90,6 +88,7 @@ public:
 	int nrOfHelpLines() const;
 	bool showHelp(bool inln=false);
 	static void clear();
+	static void helpScreenDirty(); // the help area got overdrawn, next showHelp() draws it fully
 	void clearHelpLines(int16_t ln) const;
 	// const MenuEntry* findMenu(const char *title) const;
 	void menuPrintLn(const char* str, int ln, int x=1) const;
@@ -119,7 +118,7 @@ protected:
 
   private:
     const char* helptext = nullptr;
-    static int wrapHelp(const char *txt); // line breaks into a shared buffer, returns nr of lines
+    int layoutHelp(int16_t first_ln, bool draw) const; // wrap (and draw) the help text, returns nr of lines
     
   protected:
     static MenuEntry* current; // the currently selected menu entry, may be a menu or a leaf

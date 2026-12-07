@@ -22,6 +22,8 @@
 #include <cstdio>
 #endif
 
+#include <esp_timer.h>
+
 #include <algorithm>
 #include <cstdint>
 
@@ -52,8 +54,16 @@ SetupMenu::SetupMenu(const char *title, SetupMenuCreator_t menu_create, int cont
 	setRotDynamic(1.f);
 }
 
+// Deferred help: the menu whose help update waits for the rotary to rest
+static SetupMenu *s_help_menu = nullptr;
+static int64_t s_help_time = 0; // time of the last rotation, usec
+constexpr int64_t HELP_DELAY_US = 120000;
+
 SetupMenu::~SetupMenu() {
 	ESP_LOGI(FNAME,"del SetupMenu( %s ) ", _title );
+	if ( s_help_menu == this ) {
+		s_help_menu = nullptr;
+	}
 	for (auto *c : _childs) {
 		delete c;
 	}
@@ -394,7 +404,15 @@ void SetupMenu::rot(int count)
     }
     doHighlight(getHighlightRow());
 
-    // show help like a mouse over when menu get highlighted
+    // the help follows when the rotary rests, keeps turning fast
+    s_help_menu = this;
+    s_help_time = esp_timer_get_time();
+    ESP_LOGI(FNAME, "new highlight %d dyn %.1f", highlight, getRotDynamic());
+}
+
+// show help like a mouse over for the highlighted entry
+void SetupMenu::updateHelp()
+{
     MenuEntry* child = (highlight >= 0) ? _childs[highlight] : nullptr;
     if (child && child->canInline() && child->hasHelp() ) {
         child->showHelp(true);
@@ -407,7 +425,30 @@ void SetupMenu::rot(int count)
             _help_dirty = false;
         }
     }
-    ESP_LOGI(FNAME, "new highlight %d dyn %.1f", highlight, getRotDynamic());
+}
+
+bool SetupMenu::helpPending()
+{
+    return s_help_menu != nullptr;
+}
+
+int64_t SetupMenu::helpPendingSince()
+{
+    return s_help_time;
+}
+
+bool SetupMenu::helpIdle()
+{
+    if ( !s_help_menu || esp_timer_get_time() - s_help_time < HELP_DELAY_US ) {
+        return false;
+    }
+    SetupMenu *m = s_help_menu;
+    s_help_menu = nullptr;
+    if ( MenuEntry::current != m ) {
+        return false; // menu left or a leaf got entered meanwhile
+    }
+    m->updateHelp();
+    return true;
 }
 
 void SetupMenu::press()
