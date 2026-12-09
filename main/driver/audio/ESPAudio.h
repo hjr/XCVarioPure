@@ -65,13 +65,20 @@ public:
     bool haveCAT5171() const;
     void dump();
 
+    // What the vario tone of this firmware offers. The base implementation (ESPAudio.cpp) has the sine tone
+    // styles and a plain dead band; an extended firmware may replace ESPAudio.cpp with one that also has
+    // the Pur timbre and the adaptive tone (quieter dead band, steady value, slow flight, brightness).
+    // Plain functions without state, usable from static initialization on (setup defaults).
+    static bool havePur();
+    static bool haveAdaptive();
+
 private:
     friend void pin_audio_irq(void *arg);
     void dacInit();
     bool startAudio(int16_t ch = 0); // initialisations and self-test, starts task driving the sequencer
     void stopAudio();                // terminate any sound output
     bool inDeadBand(float a) const { return (a > _deadband_n && a < _deadband_p); }
-    bool calculateFrequency(float a);       // determine frequency to be generated depending on TE value
+    void updateVario(float value);          // vario tone from the vario or S2F value
     void writeVolume(float volume);
     static void mute();                     // mute the amplifier entirely
     static void unmute();                   // unmutes
@@ -93,9 +100,6 @@ private:
     float _deadband_p;
     float _deadband_n;
     alarm_type_t _alarm_mode = static_cast<alarm_type_t>(0); // enum
-    float maxf;
-    float minf;
-    float _exponent_max = 2;
 
     bool _terminate = true;
 };
