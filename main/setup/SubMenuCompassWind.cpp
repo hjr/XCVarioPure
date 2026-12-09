@@ -313,8 +313,7 @@ static void options_menu_create_compasswind_straightwind_limits(SetupMenu *top) 
 	SetupMenuValFloat *aslim = new SetupMenuValFloat("AS Delta Limit", "km/h", nullptr, &wind_straight_speed_tolerance);
 	aslim->setPrecision(0);
 	top->addEntry(aslim);
-	aslim->setHelp(
-			"Maximum delta in airspeed estimation from wind and GPS during straight flight accepted for straight wind calculation");
+	aslim->setHelp("Max. airspeed delta of the wind/GPS estimate in straight flight, accepted for straight wind calculation");
 }
 
 static void options_menu_create_compasswind_straightwind(SetupMenu *top) {

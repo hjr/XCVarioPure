@@ -246,8 +246,7 @@ static void connected_devices_menu_create_interfaceSX(SetupMenu *top)
         top->setDynContent();
 
         SetupMenuSelect *sXspeed = new SetupMenuSelect("Baudrate", RST_NONE, update_sX_baud);
-        sXspeed->setHelp("Detect Once finds the rate from valid NMEA and keeps it, Variable also follows later changes. "
-                         "NMEA devices only");
+        sXspeed->setHelp("Detect Once finds the rate from valid NMEA and keeps it, Variable follows later changes. NMEA only");
         sXspeed->addEntry(baudLbl[0]);
         sXspeed->addEntry(baudLbl[1]);
         sXspeed->addEntry(baudLbl[2]);
@@ -258,8 +257,7 @@ static void connected_devices_menu_create_interfaceSX(SetupMenu *top)
         top->addEntry(sXspeed);
 
         SetupMenuSelect *stxi2 = new SetupMenuSelect("Signaling", RST_NONE, update_sX_pol, &serial1_ttl_signals);
-        stxi2->setHelp("A logical '1' is represented by a negative voltage in RS232 Standard, whereas in RS232 TTL "
-                        "uses a positive voltage");
+        stxi2->setHelp("Logical '1' is a negative voltage in RS232 Standard, a positive voltage in RS232 TTL");
         stxi2->addEntry("RS232 Standard");
         stxi2->addEntry("RS232 TTL");
         top->addEntry(stxi2);
