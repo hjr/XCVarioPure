@@ -18,6 +18,7 @@
 #include "Atmosphere.h"
 #include "logdef.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -26,6 +27,10 @@ extern int unitChangeS(SetupMenuSelect* p);
 
 static void audio_menu_create_tonestyle(SetupMenu *top);
 static void audio_menu_create_deadband(SetupMenu *top);
+static void audio_menu_create_adaptive(SetupMenu *top);
+
+const std::array<std::string_view, 2> adaptive_mode = { "Off", "On" };
+static const char *adaptiveName() { return adaptive_mode[audio_adaptive.get() != AUD_ADAPT_OFF ? 1 : 0].data(); }
 
 static std::string range0;
 static std::string range1;
@@ -44,6 +49,7 @@ struct AUDIO_PROFILE
     int   chopping;
     int   harmonics;
     float exponent;
+    int   sink;       // e_audio_sink_tone, steady or breathing (a muted sink tone stays muted)
 };
 bool AUDIO_PROFILE::isEqual(const AUDIO_PROFILE &ap) const
 {
@@ -53,22 +59,30 @@ bool AUDIO_PROFILE::isEqual(const AUDIO_PROFILE &ap) const
     if (chopping != ap.chopping) return false;
     if (harmonics != ap.harmonics) return false;
     if (!floatEqualFast(exponent, ap.exponent)) return false;
+    if (sink != ap.sink && ap.sink != AUD_SINK_NONE) return false; // mute is no part of the tone style
     return true;
 }
-constexpr int NUM_AUDIO_PRFLS = 7;
+constexpr int NUM_AUDIO_PRFLS = 8;
 const std::array<AUDIO_PROFILE, NUM_AUDIO_PRFLS> audio_prfls = {{ 
-    {"XCVario",    500., 2.,  false, BOTH_CHOP, AUD_HARM_HIGH, 1. }, 
-    {"eXtended",   500., 3.,  false, BOTH_CHOP, AUD_HARM_HIGH, 1.2 },
-    {"Ilec",       500., 3.,  true,  BOTH_CHOP, AUD_HARM_MED,  1.2 },
-    {"Westerboer", 500., 1.2, false, BOTH_CHOP, AUD_HARM_MED,  1. },
-    {"Zander",     600., 2.,  false, BOTH_CHOP, AUD_HARM_HIGH, 1. },
-    {"Borgelt",    500., 1.4, false, BOTH_CHOP, AUD_HARM_LOW, 0.8 },
-    {"Custom",     500., 2.,  false, BOTH_CHOP, AUD_HARM_OFF, 1. } }};
+    // Pur: timbre and rhythm from its tables, pitch values close to the pitch curve of the Klar prototype.
+    // Only when the audio implementation has the Pur voice, else the presets start at index 1.
+    {"Pur",        520., 2.,  false, BOTH_CHOP, AUD_TIMBRE_PUR,  .5,  AUD_SINK_BREATHING },
+    {"XCVario",    500., 2.,  false, BOTH_CHOP, AUD_TIMBRE_HIGH, 1.,  AUD_SINK_STEADY },
+    {"eXtended",   500., 3.,  false, BOTH_CHOP, AUD_TIMBRE_HIGH, 1.2, AUD_SINK_STEADY },
+    {"Ilec",       500., 3.,  true,  BOTH_CHOP, AUD_TIMBRE_MED,  1.2, AUD_SINK_STEADY },
+    {"Westerboer", 500., 1.2, false, BOTH_CHOP, AUD_TIMBRE_MED,  1.,  AUD_SINK_STEADY },
+    {"Zander",     600., 2.,  false, BOTH_CHOP, AUD_TIMBRE_HIGH, 1.,  AUD_SINK_STEADY },
+    {"Borgelt",    500., 1.4, false, BOTH_CHOP, AUD_TIMBRE_MED, 0.8,  AUD_SINK_STEADY },
+    {"Custom",     500., 2.,  false, BOTH_CHOP, AUD_TIMBRE_SINE, 1.,   AUD_SINK_STEADY } }};
+
+// first preset offered: Pur only when the audio implementation has it; menu entry = preset index - firstProfile()
+static int firstProfile() { return Audio::havePur() ? 0 : 1; }
 
 static int getAudioProfile()
 {
-    AUDIO_PROFILE ap = { "", center_freq.get(), tone_var.get(), dual_tone.get() != 0, chopping_mode.get(), audio_harmonics.get(), audio_factor.get() };
-    int i = 0;
+    AUDIO_PROFILE ap = { "", center_freq.get(), tone_var.get(), dual_tone.get() != 0, chopping_mode.get(), audio_timbre.get(), audio_factor.get(),
+        audio_sink_tone.get() };
+    int i = firstProfile();
     for (; i < NUM_AUDIO_PRFLS-1; i++) {
         if (audio_prfls[i].isEqual(ap)) {
             break;
@@ -79,16 +93,17 @@ static int getAudioProfile()
 }
 static int applyAudioProfile(SetupMenuSelect *p)
 {
-    if ( p->getSelect() < NUM_AUDIO_PRFLS-1 ) {
-        int8_t profile_idx = p->getSelect();
+    const int profile_idx = p->getSelect() + firstProfile();
+    if ( profile_idx < NUM_AUDIO_PRFLS-1 ) {
         // apply profile
         const AUDIO_PROFILE &ap = audio_prfls[profile_idx];
         center_freq.set(ap.center);
         tone_var.set(ap.maxvariation);
         dual_tone.set(ap.dual_tone ? 1 : 0);
         chopping_mode.set(ap.chopping);
-        audio_harmonics.set(ap.harmonics);
+        audio_timbre.set(ap.harmonics);
         audio_factor.set(ap.exponent);
+        if ( audio_sink_tone.get() != AUD_SINK_NONE ) { audio_sink_tone.set(ap.sink); }
         AUDIO->applySetup();
         p->getParent()->setDirty();
     }
@@ -142,8 +157,8 @@ void audio_menu_create_tonestyle(SetupMenu *top) { // dynamic!
 
         SetupMenuSelect *prfl = new SetupMenuSelect("Preset scheme", RST_NONE, applyAudioProfile);
         prfl->setHelp("Choose one of the predefined audio profiles to preset audio parameters");
-        for (const auto &p : audio_prfls) {
-            prfl->addEntry(p.getName());
+        for (int i = firstProfile(); i < NUM_AUDIO_PRFLS; i++) {
+            prfl->addEntry(audio_prfls[i].getName());
         }
         top->addEntry(prfl);
 
@@ -168,23 +183,55 @@ void audio_menu_create_tonestyle(SetupMenu *top) { // dynamic!
         tch->addEntry("Vario and S2F"); // 3  default
         top->addEntry(tch);
 
-        SetupMenuSelect *tharm = new SetupMenuSelect("Harmonics", RST_NONE, set_parent_dirty, &audio_harmonics);
-        tharm->setHelp("Add harmonics to the vario tone, making it a bit more crispy");
-        tharm->addEntry("None", AUD_HARM_OFF);
-        tharm->addEntry("Some", AUD_HARM_LOW);
-        tharm->addEntry("More", AUD_HARM_MED);
-        tharm->addEntry("Sparky", AUD_HARM_HIGH);
+        SetupMenuSelect *tharm = new SetupMenuSelect("Timbre", RST_NONE, set_parent_dirty, &audio_timbre);
+        tharm->setHelp(Audio::havePur() ? "Sine with no, some, more or much 5th harmonic, or Pur: rich harmonics, soft beep shape and Klar rhythm"
+                                      : "Sine with no, some or much 5th harmonic");
+        tharm->addEntry("Sine", AUD_TIMBRE_SINE);
+        tharm->addEntry("Harmonics", AUD_TIMBRE_MED);
+        tharm->addEntry("Sparky", AUD_TIMBRE_HIGH);
+        if ( Audio::havePur() ) {
+            tharm->addEntry("Pur", AUD_TIMBRE_PUR);
+        }
         top->addEntry(tharm);
 
         SetupMenuValFloat *afac = new SetupMenuValFloat("Audio Response", "", set_parent_dirty, &audio_factor);
         afac->setHelp("How the audio frequency responds to the climb rate: < 1 for logarithmic, and > 1 for exponential, response");
         top->addEntry(afac);
+
+        SetupMenuSelect *asida = new SetupMenuSelect("Sink-Tone", RST_NONE, set_parent_dirty, &audio_sink_tone);
+        asida->setHelp("Vario tone in sink: off, a steady tone, or a slow breathing tone that swells and fades");
+        asida->addEntry(ENABLE_MODE[0].data(), AUD_SINK_NONE);
+        asida->addEntry("Steady", AUD_SINK_STEADY);
+        asida->addEntry("Breathing", AUD_SINK_BREATHING);
+        top->addEntry(asida);
     }
 
     // update selected profile
     SetupMenuSelect *prfl = static_cast<SetupMenuSelect*>(top->getEntry(0));
-    prfl->setSelect(profile_idx);
+    prfl->setSelect(profile_idx - firstProfile());
     ESP_LOGI(FNAME,"set selection %d", profile_idx);
+}
+
+static int update_adaptive_buzz(SetupMenuSelect *p) {
+    p->getParent()->setBuzzword(adaptiveName());
+    return 0;
+}
+
+void audio_menu_create_adaptive(SetupMenu *top) {
+    SetupMenuSelect *mode = new SetupMenuSelect("Mode", RST_NONE, update_adaptive_buzz, &audio_adaptive);
+    mode->setHelp("Quieter when steady and slow, brighter sink tone at speed, pitch lift on rising climb, soft S2F dead band edges");
+    for (const auto &m : adaptive_mode) {
+        mode->addEntry(m.data());
+    }
+    top->addEntry(mode);
+
+    SetupMenuValFloat *sdb = new SetupMenuValFloat("Steady Value", "dB", nullptr, &audio_steady_db);
+    sdb->setHelp("Level reduction when the vario stays the same for more than a minute, 0 switches it off");
+    top->addEntry(sdb);
+
+    SetupMenuValFloat *ldb = new SetupMenuValFloat("Slow Flight", "dB", nullptr, &audio_slow_db);
+    ldb->setHelp("Level reduction when flying slowly, corner speeds follow the polar, 0 switches it off");
+    top->addEntry(ldb);
 }
 
 void audio_menu_create_deadband(SetupMenu *top) {
@@ -196,29 +243,29 @@ void audio_menu_create_deadband(SetupMenu *top) {
     audio_range_sm->setHelp("Audio range: fixed, or variable according to current Vario display range setting");
     top->addEntry(audio_range_sm);
 
-	SetupMenuValFloat *dbminlv = new SetupMenuValFloat("Lower Vario", "", set_parent_dirty, &deadband_neg);
-	top->addEntry(dbminlv);
+    SetupMenuValFloat *dbv = new SetupMenuValFloat("Vario", "", set_parent_dirty, &deadband);
+    dbv->setHelp("Vario dead band, symmetric around zero");
+    top->addEntry(dbv);
 
-	SetupMenuValFloat *dbmaxlv = new SetupMenuValFloat("Upper Vario", "", set_parent_dirty, &deadband);
-	top->addEntry(dbmaxlv);
+    if ( Audio::haveAdaptive() ) { // the quieter dead band needs the adaptive shaper
+        SetupMenuSelect *dbd = new SetupMenuSelect("Vario Depth", RST_NONE, set_parent_dirty, &deadband_depth);
+        dbd->setHelp("Silent inside the vario dead band, or while circling only quieter: fading from the edge to the given level at zero");
+        dbd->addEntry("Silent", AUD_DB_SILENT);
+        dbd->addEntry("-6 dB", 6);
+        dbd->addEntry("-12 dB", 12);
+        dbd->addEntry("-18 dB", 18);
+        top->addEntry(dbd);
+    }
 
-	SetupMenuValFloat *dbmaxls2fn = new SetupMenuValFloat("Lower S2F", "", set_parent_dirty, &s2f_deadband_neg);
-	top->addEntry(dbmaxls2fn);
-
-	SetupMenuValFloat *dbmaxls2f = new SetupMenuValFloat("Upper S2F", "", set_parent_dirty, &s2f_deadband);
-	top->addEntry(dbmaxls2f);
+    SetupMenuValFloat *dbs = new SetupMenuValFloat("S2F", "", set_parent_dirty, &s2f_deadband);
+    dbs->setHelp("S2F dead band, symmetric around zero");
+    top->addEntry(dbs);
 }
 
 
 void audio_menu_create(SetupMenu *audio) {
     if (audio->getNrChilds() == 0)
     {
-        SetupMenuSelect *asida = new SetupMenuSelect("V-Tone at Sink", RST_NONE, set_parent_dirty, &audio_mute_sink);
-        asida->setHelp("Select whether vario audio will be on while in sink");
-        asida->addEntry(ENABLE_MODE[0].data(), 1);
-        asida->addEntry(ENABLE_MODE[1].data(), 0); // inverted logic
-        audio->addEntry(asida);
-
         SetupMenuValFloat *dv = new SetupMenuValFloat("Default Volume", "%", show_vol_dflt, &default_volume, RST_NONE, true);
         dv->setHelp("Default volume for Audio when device is switched on");
         audio->addEntry(dv);
@@ -239,6 +286,13 @@ void audio_menu_create(SetupMenu *audio) {
         astyle->setBuzzword(audio_prfls[pidx].getName());
         astyle->setHelp("Refine XCV audio by preset tone styles, or a customized parameter set");
         audio->addEntry(astyle);
+
+        if ( Audio::haveAdaptive() ) {
+            SetupMenu *adapt = new SetupMenu("Adaptive Tone", audio_menu_create_adaptive);
+            adapt->setBuzzword(adaptiveName());
+            adapt->setHelp("Vario tone adapts to the flight situation, works with every tone style");
+            audio->addEntry(adapt);
+        }
 
         SetupMenu *db = new SetupMenu("Range & Deadbands", audio_menu_create_deadband);
         audio->addEntry(db);

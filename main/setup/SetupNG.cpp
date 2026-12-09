@@ -478,14 +478,20 @@ SetupNG<float>  		default_volume( "DEFAULT_VOL", 15.0, USER_RST, SYNC_BIDIR, PER
 SetupNG<float>          alarm_volraise( "FLARM_VOL", 40, USER_RST, SYNC_BIDIR, PERSISTENT, change_audio, quantity_t::QUANT_NONE, &percentage_limits);
 SetupNG<int>  			audio_split_vol( "AUD_SPLIT", 0, USER_RST, SYNC_BIDIR, PERSISTENT, change_audio );
 SetupNG<int>  			audio_range( "AUDIO_RANGE" , AUDIO_RANGE_5_MS, USER_RST, SYNC_BIDIR, PERSISTENT, change_audio );
-SetupNG<float>  		center_freq( "AUDIO_CENTER_F", 500.0, USER_RST, SYNC_BIDIR, PERSISTENT, change_audio, quantity_t::QUANT_NONE, LIMITS(200.0, 2000.0, 10.0));
+// default tone style: Pur when the audio implementation has it, else the XCVario preset (SubMenuAudio.cpp)
+static const bool DFLT_AUD_PUR = Audio::havePur();
+static const float DFLT_AUD_CENTER = DFLT_AUD_PUR ? 520.f : 500.f, DFLT_AUD_FACTOR = DFLT_AUD_PUR ? .5f : 1.f;
+static const int DFLT_AUD_TIMBRE = DFLT_AUD_PUR ? AUD_TIMBRE_PUR : AUD_TIMBRE_HIGH;
+static const int DFLT_AUD_SINK = DFLT_AUD_PUR ? AUD_SINK_BREATHING : AUD_SINK_STEADY;
+SetupNG<float>  		center_freq( "AUDIO_CENTER_F", DFLT_AUD_CENTER, USER_RST, SYNC_BIDIR, PERSISTENT, change_audio, quantity_t::QUANT_NONE, LIMITS(200.0, 2000.0, 10.0));
 SetupNG<float>  		tone_var( "OCTAVES", 2.0, USER_RST, SYNC_BIDIR, PERSISTENT, change_audio, quantity_t::QUANT_NONE, LIMITS(1.2, 4, 0.05));
 SetupNG<int>  			dual_tone( "DUAL_TONE", 0, USER_RST, SYNC_BIDIR, PERSISTENT, change_audio );
 SetupNG<int>  			chopping_mode( "CHOPPING_MODE", BOTH_CHOP, USER_RST, SYNC_BIDIR, PERSISTENT, change_audio );
-SetupNG<int>  			audio_harmonics( "AUD_HARMONICS" , AUD_HARM_HIGH, USER_RST, SYNC_BIDIR, PERSISTENT, change_audio );
-SetupNG<float>		    audio_factor( "AUDIO_FACTOR", 1, USER_RST, SYNC_NONE, PERSISTENT, change_audio, quantity_t::QUANT_NONE, LIMITS(0.1, 2, 0.025));
+SetupNG<int>  			audio_timbre( "AUD_HARMONICS" , DFLT_AUD_TIMBRE, USER_RST, SYNC_BIDIR, PERSISTENT, change_audio ); // vario timbre, e_audio_harmonics
+SetupNG<int>  			audio_sink_tone( "AUDISS" , DFLT_AUD_SINK, USER_RST, SYNC_BIDIR, PERSISTENT, change_audio );
+SetupNG<float>		    audio_factor( "AUDIO_FACTOR", DFLT_AUD_FACTOR, USER_RST, SYNC_NONE, PERSISTENT, change_audio, quantity_t::QUANT_NONE, LIMITS(0.1, 2, 0.025));
 SetupNG<float>  		deadband( "DEADBAND", 0.3, USER_RST, SYNC_BIDIR, PERSISTENT, change_audio, quantity_t::QUANT_VSPEED, LIMITS(.0, 5.0, 0.1));
-SetupNG<float>  		deadband_neg("DEADBAND_NEG" , -0.3, USER_RST, SYNC_BIDIR, PERSISTENT, change_audio, quantity_t::QUANT_VSPEED, LIMITS(-5.0, .0, 0.1));
+SetupNG<int>  			deadband_depth( "AUDDBDEPTH", AUD_DB_SILENT, USER_RST, SYNC_BIDIR, PERSISTENT, change_audio ); // dB quieter inside the vario dead band while circling, 0 = silent
 
 SetupNG<float>  		wifi_max_power( "WIFI_MP" , 20, USER_RST, SYNC_NONE, PERSISTENT, nullptr, quantity_t::QUANT_NONE, LIMITS(10.0, 100.0, 2.0));
 SetupNG<int>  			normal_setup( "FACTMENU" , 0, FACTORY_RST, SYNC_NONE, PERSISTENT, nullptr, quantity_t::QUANT_NONE, nullptr, true ); // 0: factory factory menu 1: normal setup menu
@@ -506,8 +512,7 @@ SetupNG<mps_t>  		core_climb_min( "CORE_CLIMB_MIN" , 0.5, USER_RST, SYNC_BIDIR, 
 SetupNG<minute_t>  		core_climb_history( "CORE_CLIMB_HIST" , 45, USER_RST, SYNC_BIDIR, PERSISTENT, nullptr, quantity_t::QUANT_NONE, LIMITS(1, 180, 1));
 SetupNG<mps_t>  		mean_climb_major_change( "MEAN_CLMC", 0.5, USER_RST, SYNC_BIDIR, PERSISTENT, nullptr, quantity_t::QUANT_NONE, LIMITS(0.1, 5.0, 0.1));
 SetupNG<meter_t>  		airfield_elevation( "ELEVATION", NO_ELEVATION, FACTORY_RST, SYNC_BIDIR, PERSISTENT, nullptr, quantity_t::QUANT_ALT, LIMITS(NO_ELEVATION, 3000, 1));
-SetupNG<float>  		s2f_deadband( "DEADBAND_S2F", 10.0, USER_RST, SYNC_BIDIR, PERSISTENT, nullptr, quantity_t::QUANT_HSLEGACY, LIMITS(.0, 25.0, 1));
-SetupNG<float>  		s2f_deadband_neg( "DB_S2F_NEG", -10.0, USER_RST, SYNC_BIDIR, PERSISTENT, nullptr, quantity_t::QUANT_HSLEGACY, LIMITS(-25.0, .0, 1));
+SetupNG<float>  		s2f_deadband( "DEADBAND_S2F", 10.0, USER_RST, SYNC_BIDIR, PERSISTENT, change_audio, quantity_t::QUANT_HSLEGACY, LIMITS(.0, 25.0, 1));
 SetupNG<float>  		s2f_delay( "S2F_DELAY", 5.0, USER_RST, SYNC_BIDIR, PERSISTENT, nullptr, quantity_t::QUANT_TIME, LIMITS(2.0, 12.0, 0.5));
 SetupNG<float>  		factory_volt_adjust("FACT_VOLT_ADJ", 0.00815, RESET_NONE, SYNC_NONE, PERSISTENT, nullptr, quantity_t::QUANT_NONE, LIMITS(-25.0, 25.0, 0.01));
 
@@ -601,8 +606,10 @@ SetupNG<int> 			wk_label_4( "WK_LBL_4", 0, FACTORY_RST, SYNC_BIDIR, PERSISTENT, 
 SetupNG<int> 			wk_label_5( "WK_LBL_5", 0, FACTORY_RST, SYNC_BIDIR, PERSISTENT, flap_update_act );
 SetupNG<int> 			wk_label_6( "WK_LBL_6", 0, FACTORY_RST, SYNC_BIDIR, PERSISTENT, flap_update_act );
 SetupNG<float> 			flap_takeoff("FLAPTOp", 0,  FACTORY_RST, SYNC_BIDIR, PERSISTENT, nullptr, quantity_t::QUANT_NONE, LIMITS(0, 6, 1));
-SetupNG<int> 			audio_mute_sink( "AUDISS", 0, FACTORY_RST, SYNC_BIDIR, PERSISTENT, change_audio );
 SetupNG<int> 			audio_mute_gen( "AUDISG", AUDIO_ON, USER_RST, SYNC_NONE, PERSISTENT, change_audio );
+SetupNG<int> 			audio_adaptive( "AUDADAPT", AUD_ADAPT_OFF, USER_RST, SYNC_NONE, PERSISTENT, change_audio ); // context dependent vario tone (adaptive tone)
+SetupNG<float> 			audio_steady_db( "AUDSTEADYDB", 3.0, USER_RST, SYNC_NONE, PERSISTENT, change_audio, quantity_t::QUANT_NONE, LIMITS(0.0, 6.0, 0.5));
+SetupNG<float> 			audio_slow_db( "AUDSLOWDB", 6.0, USER_RST, SYNC_NONE, PERSISTENT, change_audio, quantity_t::QUANT_NONE, LIMITS(0.0, 10.0, 1.0));
 SetupNG<int>			vario_mode("VAMOD", (int)e_vario_mode::CRUISE_ONLY_NETTO, USER_RST, SYNC_NONE, PERSISTENT, change_cruise);  // switch to netto mode when cruising
 SetupNG<int>			airspeed_sensor("PTYPE", AirspeedSensor::NONE, RESET_NONE, SYNC_NONE, PERSISTENT, nullptr, quantity_t::QUANT_NONE, nullptr, true);
 SetupNG<int>			cruise_audio_mode("CAUDIO", 0, USER_RST );
