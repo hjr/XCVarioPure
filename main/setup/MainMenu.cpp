@@ -336,7 +336,7 @@ static void vario_menu_create_meanclimb(SetupMenu* top) {
 
 #ifdef DEBUG_AND_TEST
     SetupMenuValFloat* vcp = new SetupMenuValFloat("Duty Cycle", "sec", nullptr, &core_climb_period, RST_NONE, false);
-    vcp->setHelp("Statistics bin length in seconds, the mean climb value is recalculated once per bin. Default: 60 seconds. A change restarts the statistics");
+    vcp->setHelp("Mean climb bin length in seconds (default 60). A change restarts the statistics");
     top->addEntry(vcp);
 #endif
 
@@ -352,7 +352,7 @@ static void vario_menu_create_s2f(SetupMenu *top) {
 
 	SetupMenuSelect *blck = new SetupMenuSelect("Blockspeed", RST_NONE, nullptr, &s2f_blockspeed);
 	blck->setHelp(
-			"With Blockspeed enabled, vertical movement of airmass or G-load is not considered for speed to fly calculation");
+			"With Blockspeed enabled, airmass vertical movement and G-load are ignored for speed to fly");
 	blck->mkEnable();
 	top->addEntry(blck);
 
@@ -523,11 +523,11 @@ static void options_menu_create_altimeter(SetupMenu *top) {
 
 	SetupMenuSelect *atrans = new SetupMenuSelect("Auto Transition", RST_NONE, nullptr, &fl_auto_transition);
 	top->addEntry(atrans);
-	atrans->setHelp("Option to enable automatic altitude transition to QNH Standard (1013.25) above 'Transition Altitude'");
+	atrans->setHelp("Enable automatic altitude transition to QNH Standard (1013.25) above 'Transition Altitude'");
 	atrans->mkEnable();
 
 	SetupMenuValFloat *tral = new SetupMenuValFloat("Transition Altitude", "FL", nullptr, &transition_alt, RST_NONE, false);
-	tral->setHelp("Transition altitude (or transition height, when using QFE) is the altitude/height above which standard pressure (QNE) is set (1013.2 mb/hPa)");
+	tral->setHelp("Altitude (or height with QFE) above which standard pressure QNE (1013.25 hPa) is set");
 	top->addEntry(tral);
 
 	if ( SetupCommon::isMaster() ) {
@@ -645,8 +645,7 @@ static void screens_menu_create_vario(SetupMenu *top) {
     top->addEntry(scrcaid);
 
     SetupMenuSelect *scrcaau = new SetupMenuSelect("Thrm-Audio", RST_NONE, nullptr, &thermal_assist_audio);
-    scrcaau->setHelp("Acoustic centering commands of the thermal assistant: a low double tone to fly straight, "
-        "a high double tone to turn again. Shifts the circle towards the climb's center of gravity.");
+    scrcaau->setHelp("Thermal assistant tones: low double tone to fly straight, high double tone to turn again, to center the climb");
     scrcaau->mkEnable();
     top->addEntry(scrcaau);
 
@@ -755,7 +754,7 @@ static void system_menu_create_software(SetupMenu *top) {
     top->addEntry(ver);
 
     SetupMenu* upd_soft = new SetupMenu("Update Software", software_menu_create_OTA);
-    upd_soft->setHelp("Update using the internet connection of your smart phone, or upload a binary using the embedded webserver.");
+    upd_soft->setHelp("Update via your smart phone's internet connection, or upload a binary to the embedded webserver");
     top->addEntry(upd_soft);
     if ( airborne.get() ) {
         upd_soft->setHelp("Disabled while flying");
@@ -830,8 +829,7 @@ static void system_menu_create_hardware_type(SetupMenu *top) {
 static void system_menu_create_hardware_rotary(SetupMenu *top) {
 	SetupMenuSelect *roinc = new SetupMenuSelect("Sensitivity", RST_NONE, set_rotary_increment, &rotary_inc);
 	top->addEntry(roinc);
-	roinc->setHelp(
-			"Select rotary sensitivity in number of tick's for one increment, to your personal preference, 1 tick is most sensitive");
+	roinc->setHelp("Rotary sensitivity in ticks per increment, 1 tick is the most sensitive");
 	roinc->addEntry("1 indent", 1);
 	roinc->addEntry("2 indent", 2);
 
@@ -896,7 +894,7 @@ static void system_menu_create(SetupMenu *sye) {
 	// Units
 	SetupMenu *un = new SetupMenu("Units", options_menu_create_units);
 	sye->addEntry(un);
-	un->setHelp("Setup altimeter, airspeed indicator and variometer with European Metric, American, British or Australian units");
+	un->setHelp("Units for altimeter, airspeed and vario: European Metric, American, British or Australian");
 
 	SetupMenu *hardware = new SetupMenu("Hardware & Sensors", system_menu_create_hardware);
 	hardware->setHelp("Setup variometer hardware e.g. display, rotary, AS and AHRS sensor, voltmeter, etc");
