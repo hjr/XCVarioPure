@@ -187,8 +187,8 @@ void SetupMenu::drawEntry(int i) const
 
 	// Section header
 	if ( child->isHeader() ) {
-		MYUCG->setColor(COLOR_HEADER_LIGHT);
-		menuPrintLn(child->getTitle(), ln);
+		MYUCG->setColor(COLOR_WHITE);
+		menuPrintLn(child->getTitle(), ln, 10);
 		return;
 	}
 
