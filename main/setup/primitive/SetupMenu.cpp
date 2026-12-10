@@ -193,10 +193,10 @@ void SetupMenu::drawEntry(int i) const
 	}
 
 	// Menu entry
-	MYUCG->setColor(COLOR_WHITE);
+	MYUCG->setColor(COLOR_MENU_TEXT);
 	const char *cv = child->value();
 	if ( ! child->isLeaf()  || cv ) {
-		MYUCG->setColor(COLOR_LBBLUE);
+		MYUCG->setColor(COLOR_MENU_BRANCH);
 	}
 	menuPrintLn(child->getTitle(), ln);
 
@@ -212,9 +212,9 @@ void SetupMenu::drawEntry(int i) const
 		menuPrintLn(sep, ln, 1+entry_len);
 
 		if (child->isLeaf() ) {
-			MYUCG->setColor(COLOR_WHITE);
+			MYUCG->setColor(COLOR_MENU_TEXT);
 		} else {
-			MYUCG->setColor(COLOR_HEADER_LIGHT);
+			MYUCG->setColor(COLOR_MENU_VALUE);
 		}
 		menuPrintLn(cv, ln, 1 + entry_len + MYUCG->getStrWidth(sep));
 		ESP_LOGI(FNAME,"Child V: %s", cv );
