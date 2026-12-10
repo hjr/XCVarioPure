@@ -937,6 +937,12 @@ static void system_menu_create(SetupMenu *sye) {
 	devices->setHelp("Devices, Interf.s, Protocols");
 	sye->addEntry(devices);
 
+    // Student mode
+    SetupMenuSelect* stumo = new SetupMenuSelect("Student Mode", RST_NONE, student_mode_action, &student_mode);
+    stumo->setHelp("Student mode, disables all sophisticated setup to just basic pre-flight related items like MC, ballast or bugs");
+    stumo->mkEnable();
+    sye->addEntry(stumo);
+
     if (gflags.expert) {
         SetupMenuSelect *logg = new SetupMenuSelect("Logging", RST_NONE, nullptr, &logging);
         logg->setHelp("R&D option, do not just enable!\n Collect data with NMEA logger in XCSoar");
@@ -1000,33 +1006,27 @@ void setup_create_root(SetupMenu *top) {
 	afe->setRotDynamic(3.0);
 	top->addEntry(afe);
 
-	// Clear student mode, password correct
-	if ((int) (password.get()) == 271) {
-		student_mode.set(0);
-		password.set(0);
-	}
-	// Student mode: Query password
-	if (student_mode.get()) {
-		SetupMenuValFloat *passw = new SetupMenuValFloat("Setup Password", "", nullptr, &password);
-		passw->setPrecision(0);
-		passw->setHelp("To exit from student mode enter setup password");
-		passw->setTerminateMenu();
-		top->addEntry(passw);
-	} else {
-		// Options Setup
-		SetupMenu *opt = new SetupMenu("Options", options_menu_create);
-		top->addEntry(opt);
+    // Clear student mode, password correct
+    if ((int)(password.get()) == 271) {
+        student_mode.set(0);
+        password.set(0);
+    }
+    // Student mode: Query password
+    if (student_mode.get()) {
+        SetupMenuValFloat* passw = new SetupMenuValFloat("Setup Password", "", nullptr, &password);
+        passw->setPrecision(0);
+        passw->setHelp("To exit from student mode enter setup password");
+        passw->setTerminateMenu();
+        top->addEntry(passw);
+    } else {
+        // Options Setup
+        SetupMenu* opt = new SetupMenu("Options", options_menu_create);
+        top->addEntry(opt);
 
-		// System Setup
-		SetupMenu *sy = new SetupMenu("System", system_menu_create);
-		top->addEntry(sy);
-
-		SetupMenuSelect *stumo = new SetupMenuSelect("Student Mode", RST_NONE, student_mode_action, &student_mode);
-		stumo->setHelp(
-				"Student mode, disables all sophisticated setup to just basic pre-flight related items like MC, ballast or bugs");
-		stumo->mkEnable();
-		top->addEntry(stumo);
-	}
+        // System Setup
+        SetupMenu* sy = new SetupMenu("System", system_menu_create);
+        top->addEntry(sy);
+    }
 }
 
 
