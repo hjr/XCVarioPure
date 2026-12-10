@@ -157,7 +157,7 @@ bool MessageBox::nextMsg()
         MYUCG->setColor(COLOR_BLUE);
     }
     else if ( current->alert_level == 2 ) {
-        MYUCG->setColor(COLOR_ORANGE);
+        MYUCG->setColor(COLOR_WARN);
     }
     else if ( current->alert_level >= 3 ) {
         MYUCG->setColor(COLOR_RED);

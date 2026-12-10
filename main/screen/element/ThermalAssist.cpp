@@ -159,7 +159,7 @@ void ThermalAssist::drawThermal(float th_strength, int idir, float cg_level) {
             // and turns from white to red
             int16_t cg_rad = CG_MIN_DISK_RAD + fast_iroundf_positive(cg_level * (MAX_DISK_RAD - CG_MIN_DISK_RAD));
             const ucg_color_t white = { COLOR_WHITE }; // runtime display variant
-            constexpr ucg_color_t red = { COLOR_RED };
+            const ucg_color_t red = { COLOR_RED };
             ucg_color_t mc;
             for (int k = 0; k < 3; k++) {
                 mc.color[k] = (uint8_t)(white.color[k] + (red.color[k] - white.color[k]) * cg_level);
