@@ -786,10 +786,10 @@ static void system_menu_create_software(SetupMenu *top) {
         top->addEntry(dis);
     }
 
-    SetupMenuSelect* fa = new SetupMenuSelect("My Settings", RST_IMMEDIATE, user_nvs_action);
-    fa->setHelp("Reset user customizing to working defaults");
+    SetupMenuSelect* fa = new SetupMenuSelect("Reset", RST_IMMEDIATE, user_nvs_action);
+    fa->setHelp("Reset customized setup back to defaults");
     fa->addEntry("Cancel");
-    fa->addEntry("Reset");
+    fa->addEntry("Factory Defaults");
     if (gflags.expert) {
         fa->addEntry("Factory Menu");
     }
