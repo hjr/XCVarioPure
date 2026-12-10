@@ -651,10 +651,12 @@ static void screens_menu_create_vario(SetupMenu *top) {
     scrcaid->addEntry("Heading-Up");
     top->addEntry(scrcaid);
 
+#ifdef DEBUG_AND_TEST
     SetupMenuSelect *scrcaau = new SetupMenuSelect("Thrm-Audio", RST_NONE, nullptr, &thermal_assist_audio);
     scrcaau->setHelp("Thermal assistant tones: low double tone to fly straight, high double tone to turn again, to center the climb");
     scrcaau->mkEnable();
     top->addEntry(scrcaau);
+#endif
 
     SetupMenuSelect *wke = new SetupMenuSelect("Flap-Assist", RST_NONE, nullptr, &flapbox_enable);
     wke->mkEnable();

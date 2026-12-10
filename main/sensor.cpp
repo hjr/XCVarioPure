@@ -413,8 +413,9 @@ void system_startup(void *args){
     gyro_gating.set(gyro_gating.getDefault(), false, false);
     imu_reference.set(imu_reference.getDefault(), false, false);
     core_climb_period.set(core_climb_period.getDefault(), false, false);
+    thermal_assist_audio.set(thermal_assist_audio.getDefault(), false, false);
 #else
-    gflags.expert = true;
+    gflags.expert = true;  // for debug ease
 #endif
 
     // Check on sensorless Vario
