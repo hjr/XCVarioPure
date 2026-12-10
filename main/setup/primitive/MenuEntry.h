@@ -66,6 +66,7 @@ public:
 	void lock() { bits._locked = true; }
 	void unlock() { bits._locked = false; }
 	bool isLocked() const { return bits._locked; }
+	bool isInline() const { return bits._is_inline; }
 	void setNeverInline() { bits._never_inline = true; }
 	void setTerminateMenu() { bits._end_menu = true; }
 	void setTerminateSetup() { bits._end_setup = true; }

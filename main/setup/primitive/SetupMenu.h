@@ -35,6 +35,7 @@ public:
     int16_t firstHelpLine() const override;
 	static int16_t menuRows(); // max nr of entry lines shown at once (scroll window)
 	int16_t visibleRows() const;
+	void drawScrollMarks() const; // scroll arrows and position counter, when entries are hidden
 
 	// accessors
 	int getHighlight() const { return highlight; }
@@ -98,7 +99,6 @@ private:
     bool adjustWindow();
     void drawEntry(int i) const;
     void drawEntries();
-    void drawScrollMarks() const;
     int _top = 0; // first visible child in the scroll window
     bool _help_dirty = false;
 };

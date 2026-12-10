@@ -236,22 +236,65 @@ void SetupMenu::drawEntries()
 	MYUCG->setColor(COLOR_WHITE);
 }
 
-// Little up/down arrows at the right end of the title row, when entries are hidden
+// Scroll indication, only when entries are hidden:
+// - "more above" arrow at the right end of the title row, the top edge of the window
+// - "more below" arrow at the right end of the help separator, the bottom edge of the window
+// - position counter "n/N" of the selectable entries left of the upper arrow
 void SetupMenu::drawScrollMarks() const
 {
-	if ( (int)_childs.size() <= menuRows() ) {
+	const int n = _childs.size();
+	if ( n <= menuRows() ) {
 		return;
 	}
-	const int16_t x = dwidth - 10; // arrow center
+	constexpr int16_t AW = 9;  // half width of an arrow
+	constexpr int16_t AH = 10; // height of an arrow
+	const int16_t x = dwidth - AW - 3; // arrow center
+
+	// title row: counter and upper arrow
+	int pos = 0, total = 0;
+	for (int i = 0; i < n; i++) {
+		if ( ! _childs[i]->isHeader() ) {
+			total++;
+			if ( i <= highlight ) { pos = total; }
+		}
+	}
+	char cnt[24];
+	if ( highlight >= 0 ) {
+		snprintf(cnt, sizeof(cnt), "%d/%d", pos, total);
+	} else {
+		snprintf(cnt, sizeof(cnt), "-/%d", total);
+	}
+	MYUCG->setFont(ucg_font_fub11_tr, true);
+	MYUCG->setFontPosBottom();
+	const int16_t cw = MYUCG->getStrWidth("88/88"); // reserve a fixed width, avoids left overs
+	const int16_t cx = x - AW - 6 - cw;
+	MYUCG->setFont(ucg_font_fub14_hr, true);
+	const int16_t title_end = 30 + MYUCG->getStrWidth(_title);
 	MYUCG->setColor(COLOR_BLACK);
-	MYUCG->drawBox(x - 6, 4, 13, LINE_HEIGHT - 5);
-	MYUCG->setColor(COLOR_HEADER_LIGHT);
+	const int16_t clr_x = std::max<int16_t>(cx, title_end + 2); // never wipe the title
+	MYUCG->drawBox(clr_x, 1, dwidth - clr_x, LINE_HEIGHT);
+	if ( title_end + 4 < cx ) {
+		// only when it does not collide with a long title
+		MYUCG->setFont(ucg_font_fub11_tr, true);
+		MYUCG->setColor(COLOR_HEADER_LIGHT);
+		MYUCG->setPrintPos(cx + cw - MYUCG->getStrWidth(cnt), LINE_HEIGHT - 4);
+		MYUCG->print(cnt);
+	}
+	MYUCG->setColor(COLOR_ORANGE); // needle colour, stands out in every skin
 	if ( _top > 0 ) {
-		MYUCG->drawTriangle(x, 5, x - 5, 11, x + 5, 11);
+		const int16_t y = (LINE_HEIGHT - AH) / 2;
+		MYUCG->drawTriangle(x, y, x - AW, y + AH, x + AW, y + AH);
 	}
-	if ( _top + menuRows() < (int)_childs.size() ) {
-		MYUCG->drawTriangle(x - 5, 15, x + 5, 15, x, 21);
+
+	// bottom edge: lower arrow hangs below the help separator line, the separator spares the right end
+	const int16_t ys = firstHelpLine() * LINE_HEIGHT + 2;
+	MYUCG->setColor(COLOR_BLACK);
+	MYUCG->drawBox(x - AW, ys + 1, 2 * AW + 1, AH);
+	if ( _top + menuRows() < n ) {
+		MYUCG->setColor(COLOR_ORANGE);
+		MYUCG->drawTriangle(x - AW, ys + 1, x + AW, ys + 1, x, ys + AH);
 	}
+	MYUCG->setFont(ucg_font_fub14_hr, true);
 	MYUCG->setColor(COLOR_WHITE);
 }
 
@@ -400,7 +443,10 @@ void SetupMenu::rot(int count)
         highlight = modulo(highlight + 1 + dir, _childs.size() + 1) - 1;
     }
     if ( adjustWindow() ) {
-        drawEntries(); // scroll
+        drawEntries(); // scroll, includes the scroll marks
+    }
+    else {
+        drawScrollMarks(); // update the position counter
     }
     doHighlight(getHighlightRow());
 

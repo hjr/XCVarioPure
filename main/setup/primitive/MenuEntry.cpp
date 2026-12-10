@@ -44,6 +44,17 @@ void MenuEntry::helpScreenDirty()
     s_help_txt = nullptr;
 }
 
+// The lower scroll arrow lives in the help area, restore it after the help got (re-)drawn
+// or cleared, as long as the menu itself is on screen (and not a full screen leaf).
+static void restoreScrollMarks(int16_t help_ln)
+{
+    SetupMenu *m = MenuEntry::getCurrentMenu();
+    if ( m && m->firstHelpLine() == help_ln
+        && (MenuEntry::getCurrent() == m || MenuEntry::getCurrent()->isInline()) ) {
+        m->drawScrollMarks();
+    }
+}
+
 MenuEntry::MenuEntry(const char *t) :
     RotaryReceiver(),
     _title(t ? t : "")
@@ -357,6 +368,7 @@ bool MenuEntry::showHelp(bool inln)
     s_help_ln = first_hln;
     s_help_cnt = std::min<int16_t>(lines, maxLines() - first_hln);
     s_help_fits = lines <= maxLines() - first_hln;
+    restoreScrollMarks(first_hln);
     return s_help_fits;
 }
 
@@ -375,4 +387,5 @@ void MenuEntry::clearHelpLines(int16_t ln) const
 	MYUCG->setColor(COLOR_BLACK);
 	MYUCG->drawBox(0, hy, dwidth, dheight-hy-1);
 	MYUCG->setColor(COLOR_WHITE);
+	restoreScrollMarks(ln);
 }
