@@ -270,8 +270,23 @@ void AdaptUGC::startBuffering( int16_t x, int16_t y, int16_t w, int16_t h )
         return;
     }
     eglib_setClipRange(eglib, x, y, w, h );
+    const int cw = eglib->drawing.clip_xmax - eglib->drawing.clip_xmin;
+    const int ch = eglib->drawing.clip_ymax - eglib->drawing.clip_ymin;
+    // The clip must lie within the requested area (it is not narrowed when the area reaches outside the
+    // current clip), and both must fit the shared buffer and thus one SPI transfer. Else draw directly.
+    if ( w <= 0 || h <= 0 || cw <= 0 || ch <= 0 || cw > w || ch > h
+        || (int)w * h * 3 > EGLIB_FRAMEBUFFER_SIZE || cw * ch * 3 > EGLIB_FRAMEBUFFER_SIZE ) {
+        static int16_t last[4] = { -1, -1, -1, -1 }; // log each distinct area once
+        if ( last[0] != x || last[1] != y || last[2] != w || last[3] != h ) {
+            last[0] = x; last[1] = y; last[2] = w; last[3] = h;
+            ESP_LOGE(FNAME, "startBuffering() area too large or off screen, drawn directly: x:%d y:%d w:%d h:%d  clip x:%d y:%d w:%d h:%d",
+                x, y, w, h, eglib->drawing.clip_xmin, eglib->drawing.clip_ymin, cw, ch);
+        }
+        eglib_undoClipRange(eglib);
+        return;
+    }
     eglib->do_buffer = true;
-    ESP_LOGI(FNAME, "startBuffering() x:%d y:%d w:%d h:%d  clip x:%d y:%d w:%d h:%d", x, y, w, h, eglib->drawing.clip_xmin, eglib->drawing.clip_ymin, eglib->drawing.clip_xmax - eglib->drawing.clip_xmin, eglib->drawing.clip_ymax - eglib->drawing.clip_ymin );
+    ESP_LOGI(FNAME, "startBuffering() x:%d y:%d w:%d h:%d  clip x:%d y:%d w:%d h:%d", x, y, w, h, eglib->drawing.clip_xmin, eglib->drawing.clip_ymin, cw, ch );
 
     // prefill with the background color
     eglib->drawing.buffer = eglib->frame_buffer;
