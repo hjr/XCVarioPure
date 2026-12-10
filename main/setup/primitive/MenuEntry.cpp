@@ -309,10 +309,11 @@ void MenuEntry::focusPosLn(const char *str, int16_t pos, bool mode) const
 }
 
 // Leafs edit inline on their menu row, the help goes below the menu window.
-// Only entries with own full screen views are excluded.
+// Only entries with own full screen views are excluded, as well as leafs started
+// standalone under the root (e.g. QNH at boot-up): there is no menu to inline into.
 bool MenuEntry::canInline() const
 {
-    return isLeaf() && !bits._never_inline;
+    return isLeaf() && !bits._never_inline && !isFirstLevel();
 }
 
 int MenuEntry::nrOfHelpLines() const
