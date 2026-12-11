@@ -11,7 +11,7 @@
 #include "Devices.h"
 #include "DataLink.h"
 #include "InterfaceCtrl.h"
-#include "Mutex.h"
+#include "smp/Mutex.h"
 
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>

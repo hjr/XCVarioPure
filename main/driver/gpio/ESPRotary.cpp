@@ -12,7 +12,7 @@
 #include "screen/DrawDisplay.h"
 #include "screen/UiEvents.h"
 #include "driver/time/Clock.h"
-#include "comm/Mutex.h"
+#include "smp/Mutex.h"
 #include "math/Integers.h"
 #include "logdefnone.h"
 
