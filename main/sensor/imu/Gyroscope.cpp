@@ -75,11 +75,6 @@ void Gyroscope::postProcess() {
     const vector_f& gyro = getHead();
 
     _processed = gyro - _bias_estimator.getRef(); // a corrected measurment
-    // Gating ignores Gyro drift < 0.5 deg per second (default)
-    rps_t gate = Units::deg_to_rad(gyro_gating.get());
-    _processed.x = abs(_processed.x) < gate ? 0.0 : _processed.x;
-    _processed.y = abs(_processed.y) < gate ? 0.0 : _processed.y;
-    _processed.z = abs(_processed.z) < gate ? 0.0 : _processed.z;
 
     // rest and bias estimation
     float omegalp;
@@ -87,7 +82,7 @@ void Gyroscope::postProcess() {
         // preferable use the GPS based omega
         omegalp = _gps_omega_lpf.filter(gpsSensor->getOmega());
     } else {
-        // fall back to the gate exceeding gyro norm
+        // fall back to the bias corrected gyro norm
         omegalp = _gps_omega_lpf.filter(_processed.get_norm());
     }
     bool rest = detectRest() && accSensor->isResting() && (!airborne.get() || abs(omegalp) < Units::deg_to_rad(1.5f));
@@ -116,7 +111,7 @@ bool Gyroscope::detectRest() {
     // ESP_LOGI(FNAME, "rest detection: gyrVar=(%f, %f, %f) processed=(%f, %f, %f)", gyrVar.x, gyrVar.y, gyrVar.z, _processed.x, _processed.y, _processed.z);
     
     bool cond1 = gyrVar.get_norm2() < GYRO_THRESHOLD2;
-    if ( cond1 && _processed.get_norm2() < GYRO_THRESHOLD * 2.f) {
+    if ( cond1 && _processed.get_norm2() < GYRO_THRESHOLD2 * 4.f) {
          // min. 1.5–3 sec below threshold → consider as rest
         _restTimer += getDutyCycleMS();
         if ( _restTimer > 3000) {

@@ -41,7 +41,7 @@ static int gload_reset(SetupMenuSelect *p) {
 
 static int set_ahrs_defaults(SetupMenuSelect *p) {
 	if (p->getSelect() == 1) {
-		gyro_gating.set(gyro_gating.getDefault());
+		imu_leverarm.set(imu_leverarm.getDefault());
 	}
 	p->setSelect(0);
 	return 0;
@@ -491,10 +491,6 @@ void system_menu_create_hardware_ahrs_parameter(SetupMenu *top) {
     lever_arm->setHelp(
         "Distance from XCVario back to the CG of the glider. Used to compensate accelerometer readings.");
     top->addEntry(lever_arm);
-
-	SetupMenuValFloat *gyrog = new SetupMenuValFloat("Gyro Gating", "°", nullptr, &gyro_gating, RST_NONE, false);
-	gyrog->setHelp("Minimum accepted gyro rate in degree per second");
-	top->addEntry(gyrog);
 
     SetupMenuSelect *ahrsdef = new SetupMenuSelect("Reset to Defaults", RST_NONE, set_ahrs_defaults);
 	top->addEntry(ahrsdef);

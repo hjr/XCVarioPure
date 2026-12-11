@@ -330,7 +330,6 @@ extern SetupNG<int>		    rotary_inc;
 extern SetupNG<int>		    student_mode;
 extern SetupNG<float>		password;
 extern SetupNG<int>		    ahrs_rpyl_nmea;
-extern SetupNG<dps_t>       gyro_gating;
 extern SetupNG<int>		    s2f_switch_type;
 extern SetupNG<int>		    hardwareRevision;
 // extern SetupNG<int>		    dummy;
