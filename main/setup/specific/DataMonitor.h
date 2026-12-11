@@ -8,7 +8,7 @@
 
 #include "setup/primitive/MenuEntry.h"
 #include "comm/InterfaceCtrl.h"
-#include "comm/Mutex.h"
+#include "smp/Mutex.h"
 
 class SetupAction;
 

@@ -10,7 +10,7 @@
 
 #include "WatchDogIntf.h"
 
-#include <comm/Mutex.h>
+#include "smp/Mutex.h"
 
 #include <esp_timer.h>
 #include <cstdint>

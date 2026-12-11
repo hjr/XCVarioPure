@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "Mutex.h"
+#include "smp/Mutex.h"
 
 #include <cstdint>
 #include <array>

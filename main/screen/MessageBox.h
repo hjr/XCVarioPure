@@ -10,7 +10,7 @@
 
 #include "driver/time/ClockIntf.h"
 #include "driver/gpio/ESPRotary.h"
-#include "comm/Mutex.h"
+#include "smp/Mutex.h"
 
 #include <deque>
 #include <cstdint>
