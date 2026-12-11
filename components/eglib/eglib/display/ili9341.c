@@ -329,10 +329,7 @@ static void send_pixel(eglib_t *eglib, color_t color) {
 				eglib_SendDataByte(eglib, buff[i]);
 			break;
 		case ILI9341_COLOR_16_BIT:
-			buff[0] = color.r & 0xf8;
-			buff[0] |= color.g >> 5;
-			buff[1] = (color.g >> 2) << 5;
-			buff[1] |= color.b >> 3;
+			eglib_PackPixel(buff, color);
 			for(uint8_t i=0 ; i < 2 ; i++)
 				eglib_SendDataByte(eglib, buff[i]);
 			break;
@@ -383,10 +380,6 @@ static void init(eglib_t *eglib) {
 	// after sw reset, but unless we explicitly set it,
 	// ILI9341_DISPLAY_INVERSION_ON will have no effect.
 	eglib_SendCommandByte(eglib, ILI9341_NORMAL_DISPLAY_MODE_ON);
-
-    // UCG_C11(0x03a, 0x066),                /* set pixel format to 18 bit */
-	eglib_SendCommandByte(eglib, ILI9341_INTERFACE_PIXEL_FORMAT);
-	eglib_SendDataByte(eglib, ILI9341_INTERFACE_PIXEL_FORMAT_RGB_INTERFACE_262K | ILI9341_INTERFACE_PIXEL_FORMAT_COLOR_18BIT );
 
 	// UCG_C14(0x0b6, 0x00a, 0x082 | (1<<5), 0x027, 0x000),  /* display function control (POR values, except for shift direction bit) */
 	eglib_SendCommandByte(eglib, 0xb6 );
@@ -555,14 +548,9 @@ static void draw_line(
 		ESP_LOGW("draw_line","draw_line method not implemented");
 	}
 	eglib_SendCommandByte(eglib, ILI9341_MEMORY_WRITE);
-	color_t c = eglib->drawing.color_index[0];
-	buffer = malloc( length*3 );
-	for( int i=0; i<length*3; i+=3 ){
-		buffer[i]   = c.r;
-		buffer[i+1] = c.g;
-		buffer[i+2] = c.b;
-	}
-	eglib_SendData(eglib, buffer, length*3  );
+	buffer = malloc( length*EGLIB_PIXEL_BYTES );
+	eglib_FillPixels(buffer, eglib->drawing.color_index[0], length);
+	eglib_SendData(eglib, buffer, length*EGLIB_PIXEL_BYTES  );
 	free( buffer );
 	eglib_CommEnd(eglib);
 }
@@ -582,7 +570,7 @@ static void send_buffer(
     set_column_address(eglib, x, x + width - 1);
     set_row_address(eglib, y, y + height - 1);
     eglib_SendCommandByte(eglib, ILI9341_MEMORY_WRITE);
-    eglib_SendData( eglib, (uint8_t *)buffer_ptr, width*height*3 );
+    eglib_SendData( eglib, (uint8_t *)buffer_ptr, width*height*EGLIB_PIXEL_BYTES );
 	eglib_CommEnd(eglib);
 }
 

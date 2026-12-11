@@ -39,7 +39,7 @@ const uint8_t ucg_font_fub25_hn[] = { UCG_FONT_FUB25_HN };
 static ili9341_config_t ili9341_config = {
 		.width = 240,
 		.height = 320,
-		.color = ILI9341_COLOR_18_BIT,
+		.color = ILI9341_COLOR_16_BIT,
 		.page_address = ILI9341_PAGE_ADDRESS_TOP_TO_BOTTOM,
 		.colum_address = ILI9341_COLUMN_ADDRESS_LEFT_TO_RIGHT,
 		.page_column_order = ILI9341_PAGE_COLUMN_ORDER_NORMAL,
@@ -60,74 +60,91 @@ static esp32_hal_config_t esp32_ili9341_config = {
 		.gpio_rs  = RESET_Display,
 };
 
-void AdaptUGC::setFont(const uint8_t *f, bool filled ){    // adapter
-	eglib_setFilledMode( eglib, filled );
+const struct font_t *AdaptUGC::fontOf(const uint8_t *f)
+{
 	switch( f[0] ){
-	// case UCG_FONT_9x15B_MF:
-	// 	eglib_SetFont(eglib, &font_FreeFont_FreeMonoBold_15px);
-	// 	break;
-	// case UCG_FONT_NCENR14_HR:
-	// 	eglib_SetFont(eglib, &font_Adobe_NewCenturySchoolbookRoman_20px);
-	// 	break;
 	case UCG_FONT_FUB11_TR:
-		eglib_SetFont(eglib, &font_Adobe_HelveticaBold_17px);
-		break;
-	// case UCG_FONT_FUB11_HN:
-	// 	eglib_SetFont(eglib, &font_FreeFont_FreeSansBold_18px);
-	// 	break;
 	case UCG_FONT_FUB11_HR:
-		eglib_SetFont(eglib, &font_Adobe_HelveticaBold_17px);
-		break;
+		return &font_Liberation_SansBold_17px_AA4;
 	case UCG_FONT_FUB14_HN:
-		eglib_SetFont(eglib, &font_FreeFont_FreeSansBold_18px);
-		break;
+		return &font_FreeFont_FreeSansBold_18px_AA4;
 	case UCG_FONT_FUB14_HR:
-		eglib_SetFont(eglib, &font_FreeFont_FreeSansBold_20px);
-		break;
-	// case UCG_FONT_FUB14_HF:
-	// 	eglib_SetFont(eglib, &font_FreeFont_FreeSansBold_20px);
-	// 	break;
-	// case UCG_FONT_FUR14_HF:
-	// 	eglib_SetFont(eglib, &font_FreeFont_FreeSansBold_20px);
-	// 	break;
-	// case UCG_FONT_FUB17_HF:
-	// 	eglib_SetFont(eglib, &font_FreeFont_FreeSansBold_24px);
-	// 	break;
+		return &font_FreeFont_FreeSansBold_20px_AA4;
 	case UCG_FONT_FUB20_HN:
-		eglib_SetFont(eglib, &font_FreeFont_FreeSansBold_28px);
-		break;
 	case UCG_FONT_FUB20_HR:
-		eglib_SetFont(eglib, &font_FreeFont_FreeSansBold_28px);
-		break;
-	// case UCG_FONT_FUB20_HF:
-	// 	eglib_SetFont(eglib, &font_FreeFont_FreeSansBold_28px);
-	// 	break;
-	// case UCG_FONT_FUB25_HR:
-	// 	eglib_SetFont(eglib, &font_FreeFont_FreeSansBold_32px);
-	// 	break;
+		return &font_FreeFont_FreeSansBold_28px_AA4;
 	case UCG_FONT_FUB25_HF:
-		eglib_SetFont(eglib, &font_FreeFont_FreeSansBold_32px);
-	 	break;
-	// case UCG_FONT_FUR25_HF:
-	// 	eglib_SetFont(eglib, &font_FreeFont_FreeSansBold_32px);
-	// 	break;
 	case UCG_FONT_FUB25_HN:
-		eglib_SetFont(eglib, &font_FreeFont_FreeSansBold_32px);
-		break;
+		return &font_FreeFont_FreeSansBold_32px_AA4;
 	case UCG_FONT_FUB35_HN:
-		eglib_SetFont(eglib, &font_FreeFont_FreeSansBold_48px);
-		break;
-	// case UCG_FONT_FUB35_HR:
-	// 	eglib_SetFont(eglib, &font_FreeFont_FreeSansBold_48px);
-	// 	break;
-	// case EGLIB_FONT_FREE_SANSBOLD_66:
-    //     eglib_SetFont(eglib, &font_FreeFont_FreeSansBold_66px);
-    //     break;
-	// case UCG_FONT_PROFONT22_MR:
-	// 	eglib_SetFont(eglib, &font_FreeFont_FreeMonoBold_20px);
-	// 	break;
+		return &font_FreeFont_FreeSansBold_48px_AA4;
 	default:
 		ESP_LOGI(FNAME, "Font not found %d!\n", f[0]);
+		return nullptr;
+	}
+}
+
+void AdaptUGC::setFont(const uint8_t *f, bool filled ){    // adapter
+	eglib_setFilledMode( eglib, filled );
+	if ( const struct font_t *font = fontOf(f) ) {
+		eglib_SetFont(eglib, font);
+	}
+}
+
+int16_t AdaptUGC::fontBoxHeight(const uint8_t *f)
+{
+	const struct font_t *font = fontOf(f);
+	return font ? font->ascent - font->descent : 0;
+}
+
+void AdaptUGC::fillTriangleAA(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t x2, int16_t y2, const float *inset)
+{
+	const float xs[3] = {(float)x0, (float)x1, (float)x2};
+	const float ys[3] = {(float)y0, (float)y1, (float)y2};
+	eglib_FillConvexPolygonAA(eglib, xs, ys, 3, inset);
+}
+
+// the integer shapes include their edge pixels, so their anti-aliased edges lie half a pixel further out
+
+void AdaptUGC::drawTriangle(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t x2, int16_t y2)
+{
+	static constexpr float pixel_edges[3] = {-.5f, -.5f, -.5f};
+	if (eglib->do_buffer) {
+		fillTriangleAA(x0, y0, x1, y1, x2, y2, pixel_edges);
+	}
+	else {
+		eglib_DrawFilledTriangle(eglib, x0, y0, x1, y1, x2, y2);
+	}
+}
+
+void AdaptUGC::drawDisc(int16_t x, int16_t y, int16_t radius, uint8_t options)
+{
+	if (eglib->do_buffer && options == EGLIB_DRAW_ALL) {
+		eglib_FillDiscAA(eglib, x, y, radius + .5f);
+	}
+	else {
+		eglib_DrawDisc(eglib, x, y, radius, options);
+	}
+}
+
+// eglib_DrawRoundBox() spans h + 1 rows but w columns
+void AdaptUGC::drawRBox(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r)
+{
+	if (eglib->do_buffer) {
+		eglib_FillRoundRectAA(eglib, x - .5f, y - .5f, x + w - .5f, y + h + .5f, r + .5f, 0.f);
+	}
+	else {
+		eglib_DrawRoundBox(eglib, x, y, w, h, r);
+	}
+}
+
+void AdaptUGC::drawRFrame(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r)
+{
+	if (eglib->do_buffer) {
+		eglib_FillRoundRectAA(eglib, x - .5f, y - .5f, x + w + .5f, y + h + .5f, r + .5f, 1.f);
+	}
+	else {
+		eglib_DrawRoundFrame(eglib, x, y, w, h, r);
 	}
 }
 
@@ -260,45 +277,26 @@ size_t AdaptUGC::printNumber(unsigned long n, uint8_t base)
     return print(str);
 }
 
-// use the dedicated shared buffer of eglib for partial frame buffing
-// use the clip are definition to define the area to be buffered
-void AdaptUGC::startBuffering( int16_t x, int16_t y, int16_t w, int16_t h )
+// render into the shared partial frame buffer of eglib, it covers the area x,y,w,h
+// only the part of it within the current clip range reaches the display
+bool AdaptUGC::startBuffering( int16_t x, int16_t y, int16_t w, int16_t h )
 {
     if (eglib->do_buffer) {
-        // That is might be an intended use case, but is not yet handled correctly
-        ESP_LOGE(FNAME, "startBuffering() already buffering, considert a bug");
-        return;
+        ESP_LOGE(FNAME, "startBuffering() already buffering");
+        return false;
     }
-    eglib_setClipRange(eglib, x, y, w, h );
-    const int cw = eglib->drawing.clip_xmax - eglib->drawing.clip_xmin;
-    const int ch = eglib->drawing.clip_ymax - eglib->drawing.clip_ymin;
-    // The clip must lie within the requested area (it is not narrowed when the area reaches outside the
-    // current clip), and both must fit the shared buffer and thus one SPI transfer. Else draw directly.
-    if ( w <= 0 || h <= 0 || cw <= 0 || ch <= 0 || cw > w || ch > h
-        || (int)w * h * 3 > EGLIB_FRAMEBUFFER_SIZE || cw * ch * 3 > EGLIB_FRAMEBUFFER_SIZE ) {
-        static int16_t last[4] = { -1, -1, -1, -1 }; // log each distinct area once
-        if ( last[0] != x || last[1] != y || last[2] != w || last[3] != h ) {
-            last[0] = x; last[1] = y; last[2] = w; last[3] = h;
-            ESP_LOGE(FNAME, "startBuffering() area too large or off screen, drawn directly: x:%d y:%d w:%d h:%d  clip x:%d y:%d w:%d h:%d",
-                x, y, w, h, eglib->drawing.clip_xmin, eglib->drawing.clip_ymin, cw, ch);
-        }
-        eglib_undoClipRange(eglib);
-        return;
+    if (w <= 0 || h <= 0 || w * h * EGLIB_PIXEL_BYTES > EGLIB_FRAMEBUFFER_SIZE) {
+        ESP_LOGE(FNAME, "startBuffering() area w:%d h:%d does not fit", w, h);
+        return false;
     }
+    eglib_setClipRange(eglib, x, y, w, h);
     eglib->do_buffer = true;
-    ESP_LOGI(FNAME, "startBuffering() x:%d y:%d w:%d h:%d  clip x:%d y:%d w:%d h:%d", x, y, w, h, eglib->drawing.clip_xmin, eglib->drawing.clip_ymin, cw, ch );
-
-    // prefill with the background color
-    eglib->drawing.buffer = eglib->frame_buffer;
+    eglib->drawing.buffer_x = x;
+    eglib->drawing.buffer_y = y;
     eglib->drawing.frame_width = w;
-    uint8_t *p = eglib->drawing.buffer;
-    uint8_t *end = eglib->drawing.buffer + w * h * 3;
 
-    while (p < end) {
-        *p++ = eglib->drawing.color_index[1].r;
-        *p++ = eglib->drawing.color_index[1].g;
-        *p++ = eglib->drawing.color_index[1].b;
-    }
+    eglib_FillPixels(eglib->frame_buffer, eglib->drawing.color_index[1], w * h);
+    return true;
 }
 
 void AdaptUGC::finishBuffering()
@@ -306,11 +304,19 @@ void AdaptUGC::finishBuffering()
     if ( !eglib->do_buffer ) {
         return;
     }
-    int16_t height = eglib->drawing.clip_ymax - eglib->drawing.clip_ymin;
-    int16_t width = eglib->drawing.clip_xmax - eglib->drawing.clip_xmin;
-    eglib->display.driver->send_buffer( eglib, eglib->drawing.buffer, eglib->drawing.clip_xmin, 
-      eglib->drawing.clip_ymin, width, height );
-    ESP_LOGI(FNAME, "finshBuffering() clip x:%d y:%d w:%d h:%d", eglib->drawing.clip_xmin, eglib->drawing.clip_ymin, width, height );
+    const drawing_t &d = eglib->drawing;
+    const int16_t width = d.clip_xmax - d.clip_xmin;
+    const int16_t height = d.clip_ymax - d.clip_ymin;
+    if (width > 0 && height > 0) {
+        if (width != d.frame_width || d.clip_xmin != d.buffer_x || d.clip_ymin != d.buffer_y) {
+            for (int16_t row = 0; row < height; row++) {
+                const uint8_t *src = eglib->frame_buffer
+                    + ((d.clip_ymin - d.buffer_y + row) * d.frame_width + (d.clip_xmin - d.buffer_x)) * EGLIB_PIXEL_BYTES;
+                memmove(eglib->frame_buffer + row * width * EGLIB_PIXEL_BYTES, src, width * EGLIB_PIXEL_BYTES);
+            }
+        }
+        eglib->display.driver->send_buffer(eglib, eglib->frame_buffer, d.clip_xmin, d.clip_ymin, width, height);
+    }
     eglib->do_buffer = false;
     eglib_undoClipRange(eglib);
 }
