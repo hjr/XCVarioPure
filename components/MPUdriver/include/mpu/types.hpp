@@ -551,6 +551,16 @@ static constexpr selftest_t SELF_TEST_PASS{0x0};
 static constexpr selftest_t SELF_TEST_GYRO_FAIL{1 << 0};   // 0x1
 static constexpr selftest_t SELF_TEST_ACCEL_FAIL{1 << 1};  // 0x2
 
+/*! Self-Test measurement details, X/Y/Z */
+struct selftest_report_t {
+    float accel[3];         //!< stimulus response [g]
+    float gyro[3];          //!< stimulus response [deg/s]
+    float accel_ratio[3];   //!< response / factory reference, 0 if the chip has no reference
+    float gyro_ratio[3];
+    float accel_spread[3];  //!< max - min response over the repeated measurements [g]
+    float gyro_spread[3];   //!< [deg/s]
+};
+
 }  // namespace types
 
 }  // namespace mpud

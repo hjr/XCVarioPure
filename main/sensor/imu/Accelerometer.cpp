@@ -52,29 +52,6 @@ Accelerometer::~Accelerometer() {
 
 const char *Accelerometer::name() const { return imuSensor ? imuSensor->name() : "vMPU"; }
 
-// a quick ten samples self-test of the accelerometer
-vector_f Accelerometer::selftest() const
-{
-    vector_f result, tmp;
-    int samples = 0;
-    for (auto i = 0; i < 50; i++) {
-        accSensor->doRead(tmp); // drop the swing-in samples 
-        vTaskDelay(pdMS_TO_TICKS(1));
-    }
-    for (auto i = 0; i < 10; i++) {
-        if (!accSensor->doRead(tmp)) {
-            ESP_LOGE(FNAME, "AHRS acceleration I2C read error");
-            continue;
-        }
-        samples++;
-        result += tmp;
-        ESP_LOGI(FNAME, "Sample %d: %f/%f/%f", i, tmp.x, tmp.y, tmp.z);
-        vTaskDelay(pdMS_TO_TICKS(1));
-    }
-    result /= samples;
-    return result;
-}
-
 bool Accelerometer::doRead(vector_f& val) {
 
     // Get new accelerometer values from MPU6050
