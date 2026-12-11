@@ -13,4 +13,5 @@ class SetupMenuValFloat;
 
 void setup_create_root(SetupMenu *top);
 int do_display_test(SetupAction* p);
+void ft_record_factory_settings();
 int factv_adj(SetupMenuValFloat *p);

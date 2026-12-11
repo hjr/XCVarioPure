@@ -49,7 +49,11 @@
 #include "AdaptUGC.h"
 #include "sensor.h"
 #include "Skins.h"
+#include "screen/DrawDisplay.h"
+#include "screen/UiEvents.h"
 #include "logdef.h"
+
+#include <ft_log.h>
 
 #include "comm/DeviceMgr.h"
 #include "protocol/FlarmSim.h"
@@ -155,10 +159,56 @@ int do_display_test(SetupAction* p) {
     return 0;
 }
 
+// operator verdict for visual checks: short press = OK, long press = defect
+static bool operator_verdict() {
+    UiEvent event;
+    while (true) {
+        if (xQueueReceive(uiEventQueue, &event, portMAX_DELAY) == pdTRUE && event.isButtonEvent()) {
+            if (event.getUDetail() == ButtonEvent::SHORT_PRESS) return true;
+            if (event.getUDetail() == ButtonEvent::LONG_PRESS) return false;
+        }
+    }
+}
+
+// factory test log: results that live in setup variables of the factory procedure
+void ft_record_factory_settings() {
+    if (!ft::active()) {
+        return;
+    }
+    if (asSensor) {
+        // the voltmeter adjustment is a required factory step on boards with airspeed sensor
+        ft::set(ft::VOLT_ADJ, factory_volt_adjust.get() != factory_volt_adjust.getDefault(),
+               lroundf(factory_volt_adjust.get() * 100.f));
+        if (leak_test_loss.get() != 0.f) {
+            ft::check(ft::LEAK, lroundf(leak_test_loss.get() * 1000.f));
+        }
+    } else {
+        ft::skip(ft::VOLT_ADJ);
+        ft::skip(ft::LEAK);
+    }
+    if (imuSensor) {
+        ft::set(ft::ACC_CALIB, !(accl_bias.get() == axes_i16_abi()));
+    } else {
+        ft::skip(ft::ACC_CALIB);
+    }
+    ft::commit();
+}
+
 int do_factory_test(SetupMenuSelect* p) {
     switch ( p->getValue() ) {
         case 0:
             do_display_test(nullptr);
+            // ask the operator, the prompt goes onto the white screen
+            MYUCG->setFont(ucg_font_fub14_hr);
+            MYUCG->setColor(0, 0, 0);
+            MYUCG->setPrintPos(10, 140);
+            MYUCG->print("Display all OK?");
+            MYUCG->setPrintPos(10, 175);
+            MYUCG->print("Short press: OK");
+            MYUCG->setPrintPos(10, 205);
+            MYUCG->print("Long press: defect");
+            ft::set(ft::DISPLAY, operator_verdict());
+            ft::commit();
             break;
         case 1:
             MenuRoot->pushTop(SensorTest::create());
@@ -287,11 +337,12 @@ int unitChangeS(SetupMenuSelect* p) {
 
 static int exitFactoryMenu(SetupMenuSelect* p){
     if (p->getSelect() == 1) {
+        ft_record_factory_settings();
 #ifndef DEBUG_AND_TEST
         // check if factory tasks are done
         // Airspeed Sensor is here a prerequisite, if not present it is assumed removed from PCB
         axes_i16_abi accbias = accl_bias.get();
-        if ( asSensor && factory_volt_adjust.get() == 0.f ) {
+        if ( asSensor && factory_volt_adjust.get() == factory_volt_adjust.getDefault() ) {
             // not done, show warning
             p->menuPrintLn("Bat. volt. adjust not done.", 9, 5);
             p->setSelect(0);
@@ -315,6 +366,7 @@ static int exitFactoryMenu(SetupMenuSelect* p){
 #endif
         {
             normal_setup.set(1); // dont show it any more
+            ft::finalize(); // factory test log is complete and read-only from now on
             p->setTerminateMenu();
         }
     }
@@ -781,7 +833,7 @@ static void system_menu_create_software(SetupMenu *top) {
         upd_soft->lock();
     }
 
-    if (logged_tests.size() > 0) {
+    if (!logged_tests.empty()) {
         SetupMenuDisplay* dis = new SetupMenuDisplay("Show Boot Messages", show_boot_log);
         top->addEntry(dis);
     }

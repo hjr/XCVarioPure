@@ -7,6 +7,8 @@
 #include <freertos/semphr.h>
 
 #include <esp_timer.h>
+#include "smp/SharedString.h"
+
 #include <string>
 
 // Display 4 Wire SPI and Display CS
@@ -40,7 +42,7 @@ extern CANbus *CAN;
 extern SerialLine *S1,*S2;
 extern i2c_master_bus_handle_t i2c_bus;
 extern WatchDog_C *uiMonitor;
-extern std::string logged_tests;
+extern SharedString logged_tests;
 extern meter_t alt_external;
 extern SemaphoreHandle_t spiMutex;
 extern vector_f gravity_vector;

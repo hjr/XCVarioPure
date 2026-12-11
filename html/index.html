@@ -288,6 +288,9 @@
                     <li class="mg-tabs--item" data-target="tab3">
                         <a href="#" class="secondary">Backup/Restore</a>
                     </li>
+                    <li class="mg-tabs--item" data-target="tab4" id="ftTab" style="display:none">
+                        <a href="#" class="secondary">Factory Test</a>
+                    </li>
                 </ul>
                 <!-- System info TAB -->
                 <div class="mg-tabs--content" id="tab1">
@@ -335,6 +338,13 @@
                         <input type="file" accept=".csv" id="restoreFile" />
                         Restore
                     </label>
+                </div>
+                <!-- Factory test TAB -->
+                <div class="mg-tabs--content" id="tab4">
+                    <h3 class="title">Factory Test Report</h3>
+                    <p>Download the assembly assessment as HTML file. Open it in a browser and use Print / PDF for a PDF copy.</p>
+                    <a class="button button-primary" href="/ft/report" download>Download Report</a>
+                    <button class="button-outline" type="button" id="ftClearBtn">Release Log</button>
                 </div>
             </div>
         </section>
@@ -478,6 +488,23 @@
         }
     });
     
+    // Factory test log
+    document.getElementById('ftClearBtn').addEventListener('click', function(e) {
+        if (!window.confirm("Erase the factory test log on the device? Download and archive the report first.")) return;
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', "/ft/clear", true);
+        xhr.onload = function() {
+            window.alert("Factory test log: " + xhr.responseText);
+            if (xhr.responseText == "OK") {
+                // log is gone: drop the tab and fall back to the first one
+                document.getElementById("ftTab").style.display = "none";
+                document.getElementById("tab4").style.display = "none";
+                document.querySelector('.mg-tabs--item[data-target="tab1"] a').click();
+            }
+        };
+        xhr.send();
+    });
+
     // Coredump
     document.getElementById('downloadCoreDumpButton').addEventListener('click', function(e) {
         document.getElementById('downloadCoreDumpButton').disabled = true;
@@ -529,6 +556,10 @@
                 console.log(response);
                 document.getElementById("systemVersion").innerHTML = response.program_version;
                 document.getElementById("buildTime").innerHTML = response.compile_date + " " + response.compile_time;
+
+                if (response.ft_log == 1) {
+                    document.getElementById("ftTab").style.display = "";
+                }
 
                 if(response.coredump_available == 1)
                 {
