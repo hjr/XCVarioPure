@@ -39,7 +39,6 @@ void eglib_Init(eglib_t *eglib, const hal_t *hal_driver, void *hal_driver_config
     eglib->drawing.clip_xmax = width;
     eglib->drawing.clip_ymin = 0;
     eglib->drawing.clip_ymax = height;
-    eglib->drawing.buffer = eglib_buffer;
     eglib->drawing.clip_level = 0;
 }
 

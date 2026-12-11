@@ -38,57 +38,43 @@ void eglib_setClipRange(
     coordinate_t w,
     coordinate_t h
 ) {
-    // push the existing c.r. to stack, and set the new one
-    if (eglib->drawing.clip_level >= EGLIG_CLIP_STACK_SIZE)
-        return; // overflow
-
-    // Backup existing c.r.
-    eglib->drawing.clip_stack[eglib->drawing.clip_level] = eglib->drawing.current;
-    eglib->drawing.clip_buffer[eglib->drawing.clip_level] = eglib->drawing.buffer;
-    eglib->drawing.clip_level++;
-
-    // Set a new one, it have to reduce the given
-    //ESP_LOGI( "dl>", "S given x:%d y:%d w:%d h:%d", x, y, w, h );
-    uint16_t frame_offset = 0;
-    if ( (x > eglib->drawing.clip_xmin) && (x < eglib->drawing.clip_xmax)) {
-        frame_offset = (x - eglib->drawing.clip_xmin) * 3;
-        eglib->drawing.clip_xmin = x;
+    if (eglib->drawing.clip_level >= EGLIG_CLIP_STACK_SIZE) {
+        ESP_LOGE("eglib", "clip stack overflow");
+        return;
     }
-    if ( ((x+w) > eglib->drawing.clip_xmin) && ((x+w) < eglib->drawing.clip_xmax)) eglib->drawing.clip_xmax = x+w;
-    if ( (y > eglib->drawing.clip_ymin) && (y < eglib->drawing.clip_ymax)) {
-        frame_offset += (y - eglib->drawing.clip_ymin) * eglib->drawing.frame_width * 3;
-        eglib->drawing.clip_ymin = y;
-    }
-    if ( ((y+h) > eglib->drawing.clip_ymin) && ((y+h) < eglib->drawing.clip_ymax)) eglib->drawing.clip_ymax = y+h;
-    // ESP_LOGI( "dl>", "S xmin:%d xmax:%d ymin:%d ymax:%d", eglib->drawing.clip_xmin, eglib->drawing.clip_xmax, eglib->drawing.clip_ymin, eglib->drawing.clip_ymax );
-    eglib->drawing.buffer = eglib->do_buffer ? eglib->drawing.buffer + frame_offset : eglib->frame_buffer;
+    eglib->drawing.clip_stack[eglib->drawing.clip_level++] = eglib->drawing.current;
+
+    clip_region_t *c = &eglib->drawing.current;
+    if (x > c->xmin) c->xmin = x;
+    if (x + w < c->xmax) c->xmax = x + w;
+    if (y > c->ymin) c->ymin = y;
+    if (y + h < c->ymax) c->ymax = y + h;
+    if (c->xmax < c->xmin) c->xmax = c->xmin;
+    if (c->ymax < c->ymin) c->ymax = c->ymin;
 };
 
 /**
  * Clipping
  * =====
  *
- * Undefine a clipping range or box. All subsequent operations will operate on full screen
- * Recall the previous c.r.
+ * Recall the previous c.r., or the full screen when the stack is empty
  */
 
 void eglib_undoClipRange( eglib_t *eglib) {
     if (eglib->drawing.clip_level > 0) {
-        eglib->drawing.clip_level--;
-        // Pop the old one back
-        eglib->drawing.current = eglib->drawing.clip_stack[eglib->drawing.clip_level];
-        eglib->drawing.buffer = eglib->drawing.clip_buffer[eglib->drawing.clip_level];
+        eglib->drawing.current = eglib->drawing.clip_stack[--eglib->drawing.clip_level];
     } else {
-        // set display size
         eglib->drawing.clip_xmax = eglib_GetWidth(eglib);
         eglib->drawing.clip_xmin = 0;
         eglib->drawing.clip_ymax = eglib_GetHeight(eglib);
         eglib->drawing.clip_ymin = 0;
-        eglib->drawing.buffer = eglib->frame_buffer;
     }
-    // ESP_LOGI( "dl<", "U xmin:%d xmax:%d ymin:%d ymax:%d", eglib->drawing.clip_xmin, eglib->drawing.clip_xmax, eglib->drawing.clip_ymin, eglib->drawing.clip_ymax );
-    return;
 };
+
+static inline uint8_t *buffer_at(eglib_t *eglib, coordinate_t x, coordinate_t y) {
+    return eglib->frame_buffer
+        + ((y - eglib->drawing.buffer_y) * eglib->drawing.frame_width + (x - eglib->drawing.buffer_x)) * EGLIB_PIXEL_BYTES;
+}
 
 
 //
@@ -261,13 +247,7 @@ void buffer_one_pixel(eglib_t *eglib, coordinate_t x, coordinate_t y, color_t co
     if( !eglib_inClipArea( eglib, x,y ) )
         return;
 
-    // calc offest in buffer
-    uint8_t *buffer = eglib->drawing.buffer 
-                + ((y - eglib->drawing.clip_ymin) * (eglib->drawing.clip_xmax - eglib->drawing.clip_xmin) * 3) // rows
-                + ((x - eglib->drawing.clip_xmin) * 3); // columns
-    *buffer++ = color.r;
-    *buffer++ = color.g;
-    *buffer++ = color.b;
+    eglib_PackPixel(buffer_at(eglib, x, y), color);
 }
 
 // precondition: DISPLAY_LINE_DIRECTION_RIGHT (pg filling algorithm relies on this)
@@ -284,17 +264,7 @@ void buffer_scan_line(eglib_t *eglib, coordinate_t x, coordinate_t y, coordinate
     if(len < 1)
       return;
 
-    color_t color = eglib->drawing.color_index[0];
-
-    // calc offest in buffer
-    uint8_t *buffer = eglib->drawing.buffer 
-                + ((y - eglib->drawing.clip_ymin) * (eglib->drawing.clip_xmax - eglib->drawing.clip_xmin) * 3) // rows
-                + ((x - eglib->drawing.clip_xmin) * 3); // columns
-    for(coordinate_t i=0 ; i < len ; i++) {
-      *buffer++ = color.r;
-      *buffer++ = color.g;
-      *buffer++ = color.b;
-    }
+    eglib_FillPixels(buffer_at(eglib, x, y), eglib->drawing.color_index[0], len);
 }
 // precondition: DISPLAY_LINE_DIRECTION_DOWN
 void buffer_scan_column(eglib_t *eglib, coordinate_t x, coordinate_t y, coordinate_t len) {
@@ -310,19 +280,13 @@ void buffer_scan_column(eglib_t *eglib, coordinate_t x, coordinate_t y, coordina
     if(len < 1)
       return;
 
-    color_t color = eglib->drawing.color_index[0];
-
-    // calc offest in buffer
-    int span = (eglib->drawing.clip_xmax - eglib->drawing.clip_xmin) * 3; // number of bytes per row
-    uint8_t *buffer = eglib->drawing.buffer 
-                + ((y - eglib->drawing.clip_ymin) * span) // rows
-                + ((x - eglib->drawing.clip_xmin) * 3); // columns
-    span -= 3; // so reduce the span by one pixel
+    uint8_t pixel[EGLIB_PIXEL_BYTES];
+    eglib_PackPixel(pixel, eglib->drawing.color_index[0]);
+    const int stride = eglib->drawing.frame_width * EGLIB_PIXEL_BYTES;
+    uint8_t *buffer = buffer_at(eglib, x, y);
     for(coordinate_t i=0 ; i < len ; i++) {
-      *buffer++ = color.r;
-      *buffer++ = color.g;
-      *buffer++ = color.b;
-      buffer += span;
+      eglib_CopyPixel(buffer, pixel);
+      buffer += stride;
     }
 }
 
@@ -790,6 +754,260 @@ void eglib_DrawFilledTriangle(
   pg_DrawPolygon(&eglib_pg, eglib);
 }
 
+// RGB565 blend with alpha 0..32: red and blue spread apart from green in one 32 bit word, blended at once
+static inline void blend_pixel(uint8_t *p, uint16_t fg, uint32_t alpha) {
+    const uint16_t bg = (p[0] << 8) | p[1];
+    const uint32_t b = (bg | ((uint32_t)bg << 16)) & 0x07e0f81f;
+    const uint32_t f = (fg | ((uint32_t)fg << 16)) & 0x07e0f81f;
+    const uint32_t m = ((((f - b) * alpha) >> 5) + b) & 0x07e0f81f;
+    const uint16_t out = (uint16_t)((m >> 16) | m);
+    p[0] = out >> 8;
+    p[1] = out & 0xff;
+}
+
+// fg over the pixel with alpha 0..32
+static inline void put_alpha(uint8_t *p, uint16_t fg, uint32_t alpha) {
+    if (alpha >= 32) {
+        p[0] = fg >> 8;
+        p[1] = fg & 0xff;
+    }
+    else if (alpha) {
+        blend_pixel(p, fg, alpha);
+    }
+}
+
+static inline void put_covered(uint8_t *p, uint16_t fg, float cover) {
+    put_alpha(p, fg, cover >= 1.f ? 32 : (cover > 0.f ? (uint32_t)(cover * 32.f + 0.5f) : 0));
+}
+
+// inline, the libm versions are calls on this CPU
+static inline float min_f(float a, float b) { return a < b ? a : b; }
+static inline float max_f(float a, float b) { return a > b ? a : b; }
+static inline float clamp01(float v) { return v < 0.f ? 0.f : (v > 1.f ? 1.f : v); }
+static inline int floor_i(float v) { const int i = (int)v; return i - (v < i); }
+static inline int ceil_i(float v) { const int i = (int)v; return i + (v > i); }
+
+typedef struct {
+    coordinate_t x0, y0, x1, y1;
+} aa_pixels_t;
+
+// the pixels from min to max within the clip range, false if there are none
+static bool aa_clip(const eglib_t *eglib, float minx, float miny, float maxx, float maxy, aa_pixels_t *px) {
+    px->x0 = floor_i(minx);
+    px->y0 = floor_i(miny);
+    px->x1 = ceil_i(maxx);
+    px->y1 = ceil_i(maxy);
+    if (px->x0 < eglib->drawing.clip_xmin) px->x0 = eglib->drawing.clip_xmin;
+    if (px->y0 < eglib->drawing.clip_ymin) px->y0 = eglib->drawing.clip_ymin;
+    if (px->x1 > eglib->drawing.clip_xmax - 1) px->x1 = eglib->drawing.clip_xmax - 1;
+    if (px->y1 > eglib->drawing.clip_ymax - 1) px->y1 = eglib->drawing.clip_ymax - 1;
+    return px->x0 <= px->x1 && px->y0 <= px->y1;
+}
+
+typedef float (*aa_cover_t)(const void *shape, coordinate_t x, coordinate_t y);
+
+// one row from start to end: the run fill_start..fill_end solid, the pixels around it blended by their coverage
+static void aa_row(eglib_t *eglib, coordinate_t y, coordinate_t start, coordinate_t end, coordinate_t fill_start, coordinate_t fill_end,
+    aa_cover_t cover, const void *shape) {
+    const color_t color = eglib->drawing.color_index[0];
+    uint8_t packed[EGLIB_PIXEL_BYTES];
+    eglib_PackPixel(packed, color);
+    const uint16_t fg = (packed[0] << 8) | packed[1];
+    if (fill_start < start)
+        fill_start = start;
+    if (fill_end > end)
+        fill_end = end;
+    if (fill_start > fill_end) {
+        fill_start = end + 1;
+        fill_end = end;
+    }
+    for (coordinate_t x = start; x < fill_start; x++)
+        put_covered(buffer_at(eglib, x, y), fg, cover(shape, x, y));
+    if (fill_start <= fill_end)
+        eglib_FillPixels(buffer_at(eglib, fill_start, y), color, fill_end - fill_start + 1);
+    for (coordinate_t x = fill_end + 1; x <= end; x++)
+        put_covered(buffer_at(eglib, x, y), fg, cover(shape, x, y));
+}
+
+typedef struct {
+    int n;
+    float a[EGLIB_AA_MAX_VERTICES];
+    float row[EGLIB_AA_MAX_VERTICES];
+} aa_polygon_t;
+
+static float polygon_cover(const void *shape, coordinate_t x, coordinate_t y) {
+    const aa_polygon_t *pg = (const aa_polygon_t *)shape;
+    float cover = pg->a[0] * x + pg->row[0];
+    for (int i = 1; i < pg->n; i++)
+        cover = min_f(cover, pg->a[i] * x + pg->row[i]);
+    return cover;
+}
+
+void eglib_FillConvexPolygonAA(eglib_t *eglib, const float *xs, const float *ys, int n, const float *inset) {
+    if (!eglib->do_buffer || n < 3 || n > EGLIB_AA_MAX_VERTICES)
+        return;
+    float area = 0;
+    float minx = xs[0], maxx = xs[0], miny = ys[0], maxy = ys[0];
+    for (int i = 0; i < n; i++) {
+        const int j = (i + 1) % n;
+        area += xs[i] * ys[j] - xs[j] * ys[i];
+        minx = min_f(minx, xs[i]); maxx = max_f(maxx, xs[i]);
+        miny = min_f(miny, ys[i]); maxy = max_f(maxy, ys[i]);
+    }
+    aa_pixels_t px;
+    if (!aa_clip(eglib, minx - 1, miny - 1, maxx + 1, maxy + 1, &px))
+        return;
+
+    // signed distance to each edge, positive inside, shifted so that 0.5 is a pixel center on the edge
+    const float side = area >= 0 ? 1.f : -1.f;
+    aa_polygon_t pg = { .n = n };
+    float b[EGLIB_AA_MAX_VERTICES], c[EGLIB_AA_MAX_VERTICES], inv_a[EGLIB_AA_MAX_VERTICES];
+    for (int i = 0; i < n; i++) {
+        const int j = (i + 1) % n;
+        const float dx = xs[j] - xs[i], dy = ys[j] - ys[i];
+        const float len = sqrtf(dx * dx + dy * dy);
+        if (len < 1e-3f) {
+            pg.a[i] = b[i] = inv_a[i] = 0;
+            c[i] = 1e6f;
+            continue;
+        }
+        const float inv_len = side / len;
+        pg.a[i] = -dy * inv_len;
+        b[i] = dx * inv_len;
+        c[i] = 0.5f - pg.a[i] * xs[i] - b[i] * ys[i] - (inset ? inset[i] : 0);
+        inv_a[i] = (pg.a[i] > 1e-6f || pg.a[i] < -1e-6f) ? 1.f / pg.a[i] : 0.f;
+    }
+
+    for (coordinate_t y = px.y0; y <= px.y1; y++) {
+        // per row each edge bounds x where it covers a pixel at all (d > 0) and fully (d >= 1)
+        float lo = px.x0, hi = px.x1, full_lo = px.x0, full_hi = px.x1;
+        bool empty = false;
+        for (int i = 0; i < n; i++) {
+            pg.row[i] = b[i] * y + c[i];
+            if (inv_a[i] == 0.f) {
+                if (pg.row[i] <= 0.f)
+                    empty = true;
+                else if (pg.row[i] < 1.f)
+                    full_lo = px.x1 + 1;
+                continue;
+            }
+            const float at0 = -pg.row[i] * inv_a[i], at1 = (1.f - pg.row[i]) * inv_a[i];
+            if (pg.a[i] > 0) {
+                lo = max_f(lo, at0);
+                full_lo = max_f(full_lo, at1);
+            } else {
+                hi = min_f(hi, at0);
+                full_hi = min_f(full_hi, at1);
+            }
+        }
+        if (!empty && lo <= hi)
+            aa_row(eglib, y, floor_i(lo), ceil_i(hi), ceil_i(full_lo), floor_i(full_hi), polygon_cover, &pg);
+    }
+}
+
+typedef struct {
+    float cx, cy, outer;
+} aa_disc_t;
+
+static float disc_cover(const void *shape, coordinate_t x, coordinate_t y) {
+    const aa_disc_t *d = (const aa_disc_t *)shape;
+    const float dx = x - d->cx, dy = y - d->cy;
+    return d->outer - sqrtf(dx * dx + dy * dy);
+}
+
+void eglib_FillDiscAA(eglib_t *eglib, float cx, float cy, float r) {
+    const aa_disc_t disc = { cx, cy, r + 0.5f };
+    const float inner = r - 0.5f;
+    aa_pixels_t px;
+    if (!eglib->do_buffer || r <= 0.f || !aa_clip(eglib, cx - disc.outer, cy - disc.outer, cx + disc.outer, cy + disc.outer, &px))
+        return;
+    // per row the full run lies within r - 0.5 of the center, the rim pixels up to r + 0.5 are blended
+    for (coordinate_t y = px.y0; y <= px.y1; y++) {
+        const float dy = y - cy, dy2 = dy * dy;
+        if (dy2 >= disc.outer * disc.outer)
+            continue;
+        const float half_out = sqrtf(disc.outer * disc.outer - dy2);
+        const coordinate_t start = max_f(px.x0, floor_i(cx - half_out)), end = min_f(px.x1, ceil_i(cx + half_out));
+        coordinate_t fill_start = end + 1, fill_end = end;
+        if (inner > 0.f && dy2 < inner * inner) {
+            const float half_in = sqrtf(inner * inner - dy2);
+            fill_start = ceil_i(cx - half_in);
+            fill_end = floor_i(cx + half_in);
+        }
+        aa_row(eglib, y, start, end, fill_start, fill_end, disc_cover, &disc);
+    }
+}
+
+typedef struct {
+    float cx, cy, hx, hy, r, stroke;
+    uint8_t option;
+} aa_round_rect_t;
+
+// from the signed distance to the rounded outline, negative inside; the square root only where it decides
+static float round_rect_cover(const void *shape, coordinate_t x, coordinate_t y) {
+    const aa_round_rect_t *rr = (const aa_round_rect_t *)shape;
+    const float dx = x - rr->cx, dy = y - rr->cy;
+    const uint8_t quadrant = dy < 0 ? (dx < 0 ? EGLIB_DRAW_UPPER_LEFT : EGLIB_DRAW_UPPER_RIGHT)
+                                    : (dx < 0 ? EGLIB_DRAW_LOWER_LEFT : EGLIB_DRAW_LOWER_RIGHT);
+    if (!(rr->option & quadrant))
+        return 0.f;
+    const float qx = (dx < 0 ? -dx : dx) - rr->hx, qy = (dy < 0 ? -dy : dy) - rr->hy;
+    float d;
+    if (qx > 0.f && qy > 0.f) {
+        const float q2 = qx * qx + qy * qy;
+        const float outside = rr->r + 0.5f;
+        if (q2 >= outside * outside)
+            return 0.f;
+        const float hole = rr->r - rr->stroke - 0.5f;
+        if (rr->stroke > 0.f && hole > 0.f && q2 <= hole * hole)
+            return 0.f;
+        d = sqrtf(q2) - rr->r;
+    }
+    else {
+        d = max_f(qx, qy) - rr->r;
+    }
+    float cover = clamp01(0.5f - d);
+    if (rr->stroke > 0.f)
+        cover -= clamp01(0.5f - d - rr->stroke);
+    return cover;
+}
+
+static void fill_round_rect(eglib_t *eglib, const aa_round_rect_t *rr, float x0, float y0, float x1, float y1) {
+    aa_pixels_t px;
+    if (!eglib->do_buffer || !aa_clip(eglib, x0, y0, x1, y1, &px))
+        return;
+    const bool solid = rr->stroke <= 0.f && rr->option == EGLIB_DRAW_ALL;
+    const float inner = rr->r - 0.5f;
+    for (coordinate_t y = px.y0; y <= px.y1; y++) {
+        // a filled shape is solid where the distance stays below -0.5
+        coordinate_t fill_start = px.x1 + 1, fill_end = px.x1;
+        if (solid) {
+            const float dy = y - rr->cy;
+            const float qy = (dy < 0 ? -dy : dy) - rr->hy;
+            float half = -1.f;
+            if (qy <= 0.f)
+                half = rr->hx + inner;
+            else if (qy < inner)
+                half = rr->hx + sqrtf(inner * inner - qy * qy);
+            if (half >= 0.f) {
+                fill_start = ceil_i(rr->cx - half);
+                fill_end = floor_i(rr->cx + half);
+            }
+        }
+        aa_row(eglib, y, px.x0, px.x1, fill_start, fill_end, round_rect_cover, rr);
+    }
+}
+
+void eglib_FillRoundRectAA(eglib_t *eglib, float x0, float y0, float x1, float y1, float r, float stroke) {
+    const aa_round_rect_t rr = { (x0 + x1) * 0.5f, (y0 + y1) * 0.5f, (x1 - x0) * 0.5f - r, (y1 - y0) * 0.5f - r, r, stroke, EGLIB_DRAW_ALL };
+    fill_round_rect(eglib, &rr, x0, y0, x1, y1);
+}
+
+void eglib_FillRingAA(eglib_t *eglib, float cx, float cy, float r_in, float r_out, uint8_t option) {
+    const aa_round_rect_t ring = { cx, cy, 0.f, 0.f, r_out, r_out - r_in, option };
+    fill_round_rect(eglib, &ring, cx - r_out - 1, cy - r_out - 1, cx + r_out + 1, cy + r_out + 1);
+}
+
 void eglib_DrawTetragon(eglib_t *eglib, int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t x2, int16_t y2, int16_t x3, int16_t y3)
 {
   pg_struct eglib_pg;
@@ -956,7 +1174,7 @@ static void draw_arc(
   if(radius < 1)
     return;
 
-  angle_step = degrees_to_radians((2.0 * M_PI * radius) / 360.0);
+  angle_step = 0.5f / radius; // half a pixel along the arc
   start_angle = degrees_to_radians(start_angle - 90);
   end_angle = degrees_to_radians(end_angle - 90);
 
@@ -993,7 +1211,7 @@ static coordinate_t get_arc_pixel_count(
   if(radius < 1)
     return 0;
 
-  angle_step = degrees_to_radians((2.0 * M_PI * radius) / 360.0);
+  angle_step = 0.5f / radius; // half a pixel along the arc
   start_angle = degrees_to_radians(start_angle - 90);
   end_angle = degrees_to_radians(end_angle - 90);
 
@@ -1091,6 +1309,13 @@ static inline bool get_bit(const uint8_t *data, uint16_t bit) {
 
 static inline bool get_bit2( const struct glyph_t *g, uint16_t x, uint16_t y) {
 	return get_bit( g->data, y*g->width + x );
+}
+
+// coverage 0..15 of a 4 bit glyph pixel, high nibble first
+static inline uint8_t get_nibble(const struct glyph_t *g, uint16_t x, uint16_t y) {
+    const uint32_t i = y * g->width + x;
+    const uint8_t byte = g->data[i >> 1];
+    return (i & 1) ? (byte & 0x0f) : (byte >> 4);
 }
 /*
 * Disc and Circle functions
@@ -1340,7 +1565,7 @@ struct font_t {
 void eglib_DrawGlyph(eglib_t* eglib, coordinate_t x, coordinate_t y, const struct glyph_t* glyph) {
     if (glyph == NULL)
         return;
-    uint8_t* buffer = eglib->drawing.buffer;
+    uint8_t* buffer = eglib->frame_buffer;
     int16_t ascent = eglib->drawing.font->ascent;
     int16_t descent = eglib->drawing.font->descent;
     int16_t ascheight = ascent - descent;
@@ -1413,30 +1638,40 @@ void eglib_DrawGlyph(eglib_t* eglib, coordinate_t x, coordinate_t y, const struc
         return;  // glyph is off clip area
     }
 
+    if (width <= 0 || height <= 0)
+        return;
     // the minimal bounding box is now defined by startcol, startrow, width and height
     // ESP_LOGI("eglib_DrawGlyph 1.5", "startcol:%d startrow:%d width:%d height:%d", startcol, startrow, width, height );
 
+    uint8_t fg[EGLIB_PIXEL_BYTES], bg[EGLIB_PIXEL_BYTES];
+    eglib_PackPixel(fg, eglib->drawing.color_index[0]);
+    eglib_PackPixel(bg, eglib->drawing.color_index[1]);
+    const uint16_t fg16 = (fg[0] << 8) | fg[1];
+    const bool aa4 = eglib->drawing.font->bits_per_pixel == 4;
+    const bool buffered = eglib->do_buffer;
+    const coordinate_t glyph_width = glyph->width, glyph_height = glyph->height;
     int pos3 = 0;
     for (coordinate_t v1 = startrow; v1 < (height + startrow); v1++) {
         int16_t screen_y = y + alignment + v1;
         coordinate_t v = v1 - head;  // glyph access coordinate
-        if (eglib->do_buffer) {
-            // calc offset into partial frame buffer
-            buffer = eglib->drawing.buffer +
-                     ((screen_y - eglib->drawing.clip_ymin) * (eglib->drawing.frame_width) * 3)  // y offset
-                     + ((x + startcol - eglib->drawing.clip_xmin) * 3);                                                   // x offset
+        if (buffered) {
+            buffer = buffer_at(eglib, x + startcol, screen_y);
             pos3 = 0;
         }
         for (coordinate_t u1 = startcol; u1 < (width + startcol); u1++) {
             int16_t u = u1 - left;  // glyph access coordinate
-            if (!eglib->do_buffer)
-                *(color_t*)(buffer + pos3) = eglib->drawing.color_index[1];  // preinitialize with background
-            if ((u < glyph->width) && (v < glyph->height) && u >= 0 && v >= 0) {
-                if (get_bit2(glyph, u, v)) {
-                    *(color_t*)(buffer + pos3) = eglib->drawing.color_index[0];
+            if (!buffered)
+                eglib_CopyPixel(buffer + pos3, bg);  // preinitialize with background
+            if ((u < glyph_width) && (v < glyph_height) && u >= 0 && v >= 0) {
+                if (aa4) {
+                    // blended over the buffer, or over the background just written without buffering
+                    put_alpha(buffer + pos3, fg16, (get_nibble(glyph, u, v) * 32 + 7) / 15);
+                }
+                else if (get_bit2(glyph, u, v)) {
+                    eglib_CopyPixel(buffer + pos3, fg);
                 }
             }
-            pos3 += 3;
+            pos3 += EGLIB_PIXEL_BYTES;
         }
         // line[width] = 0;
         // ESP_LOGI("Bitmap","L-%02d: %s", v1, line);   // debug bitmap

@@ -13,7 +13,7 @@
 #define EGLIB_DRAW_LOWER_RIGHT  0x08
 #define EGLIB_DRAW_ALL (EGLIB_DRAW_UPPER_RIGHT|EGLIB_DRAW_UPPER_LEFT|EGLIB_DRAW_LOWER_RIGHT|EGLIB_DRAW_LOWER_LEFT)
 
-#define EGLIG_CLIP_STACK_SIZE 4
+#define EGLIG_CLIP_STACK_SIZE 6
 
 // font origin
 // bottom - draw as usual, y is bottom line and aligning with the left/bottom reference point of the glyphs
@@ -34,7 +34,8 @@ typedef struct s_drawing{
     const struct font_t *font;
     bool filled_mode;
     e_font_origin font_origin;
-    uint8_t *buffer;
+    coordinate_t buffer_x;
+    coordinate_t buffer_y;
     uint16_t frame_width;
     union {
         struct {
@@ -45,8 +46,7 @@ typedef struct s_drawing{
         };
         clip_region_t current;
     };
-    clip_region_t clip_stack[EGLIG_CLIP_STACK_SIZE]; // four level clip region stack
-    uint8_t *clip_buffer[EGLIG_CLIP_STACK_SIZE];
+    clip_region_t clip_stack[EGLIG_CLIP_STACK_SIZE];
     uint8_t clip_level;
 } drawing_t;
 
@@ -382,6 +382,33 @@ void eglib_DrawFilledTriangle(
 	coordinate_t x2, coordinate_t y2,
 	coordinate_t x3, coordinate_t y3
 );
+
+#define EGLIB_AA_MAX_VERTICES 8
+
+/**
+ * Fill a convex polygon at sub-pixel vertices with color from index 0, its edge pixels blended by coverage
+ * into the buffer. Edge i runs from vertex i to i+1 and moves inwards by inset[i] pixels, inset may be NULL.
+ * Like the other anti-aliased fills it draws only while buffering.
+ */
+void eglib_FillConvexPolygonAA(eglib_t *eglib, const float *xs, const float *ys, int n, const float *inset);
+
+/**
+ * Fill a disc at a sub-pixel center and radius with color from index 0, its rim blended by coverage into
+ * the buffer.
+ */
+void eglib_FillDiscAA(eglib_t *eglib, float cx, float cy, float r);
+
+/**
+ * Fill a rounded rectangle between the outer edges x0..x1, y0..y1 with corner radius r and color from index 0,
+ * blended by coverage into the buffer; a stroke > 0 draws only its outline of that width.
+ */
+void eglib_FillRoundRectAA(eglib_t *eglib, float x0, float y0, float x1, float y1, float r, float stroke);
+
+/**
+ * Fill a ring between the radii r_in and r_out around a sub-pixel center in the quadrants of option
+ * (EGLIB_DRAW_UPPER_RIGHT, ...), color from index 0, both rims blended by coverage into the buffer.
+ */
+void eglib_FillRingAA(eglib_t *eglib, float cx, float cy, float r_in, float r_out, uint8_t option);
 
 /**
  * Draw (filled) Tetragon for coordinates (`x0`, `y0`), (`x1`, `y1`), (`x2`, `y2`) and (`x3`, `y3`)
@@ -915,6 +942,8 @@ struct font_t {
 	int16_t descent;
 	/** The distance that must be placed between two lines of text. */
 	uint16_t line_space;
+	/** Bits per glyph pixel: 0 or 1 for plain glyphs, 4 for anti-aliased ones (coverage 0..15). */
+	uint8_t bits_per_pixel;
 	/** Array of glyph unicode blocks. */
 	const struct glyph_unicode_block_t *unicode_blocks[FONT_MAX_UNICODE_BLOCKS];
 	/** Number of ``unicode_blocks``. */

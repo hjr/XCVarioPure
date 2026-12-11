@@ -128,12 +128,19 @@ public:
 	inline void drawVLine(int16_t x, int16_t y, int16_t len)  { eglib_DrawVLine(eglib, x, y, len); }
 	inline void drawPixel(int16_t x, int16_t y)  { eglib_DrawPixel(eglib, x, y); }
 	inline void drawPixelColor(int16_t x, int16_t y, ucg_color_t color)  { eglib_DrawPixelColor(eglib, x, y, to_color(color)); }
-	inline void drawRBox(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r)  { eglib_DrawRoundBox(eglib, x, y, w, h, r); }
-	inline void drawRFrame(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r)  { eglib_DrawRoundFrame(eglib, x, y, w, h, r); }
-	inline void drawTriangle(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t x2, int16_t y2)  { eglib_DrawFilledTriangle(eglib, x0, y0, x1, y1, x2, y2); }
+	// while buffering these shapes are anti-aliased, as large as their integer versions
+	void drawRBox(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r);
+	void drawRFrame(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r);
+	void drawTriangle(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t x2, int16_t y2);
+	void drawDisc(int16_t x, int16_t y, int16_t radius, uint8_t options);
+	// anti-aliased shapes at sub-pixel positions, drawn only while buffering
+	inline void fillPolygonAA(const float *xs, const float *ys, int n, const float *inset = nullptr) { eglib_FillConvexPolygonAA(eglib, xs, ys, n, inset); }
+	inline void fillDiscAA(float x, float y, float r) { eglib_FillDiscAA(eglib, x, y, r); }
+	inline void fillRoundRectAA(float x0, float y0, float x1, float y1, float r, float stroke = 0.f) { eglib_FillRoundRectAA(eglib, x0, y0, x1, y1, r, stroke); }
+	inline void fillRingAA(float x, float y, float r_in, float r_out, uint8_t option = EGLIB_DRAW_ALL) { eglib_FillRingAA(eglib, x, y, r_in, r_out, option); }
+	void fillTriangleAA(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t x2, int16_t y2, const float *inset);
 	inline void drawTetragon(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t x2, int16_t y2, int16_t x3, int16_t y3)  { eglib_DrawTetragon(eglib, x0, y0, x1, y1, x2, y2, x3, y3); }
 	inline void drawCircle(int16_t x, int16_t y, int16_t radius, uint8_t options=EGLIB_DRAW_ALL){ eglib_DrawCircle(eglib, x, y, radius, options); }
-	inline void drawDisc(int16_t x, int16_t y, int16_t radius, uint8_t options){	eglib_DrawDisc(eglib, x, y, radius, options);	}
 
 	// Text Printing
 	size_t write(uint8_t c);
@@ -151,6 +158,8 @@ public:
 
 	// Font related
 	void setFont(const uint8_t *f, bool filled=false );
+	// the height of the text box a font draws, from the top of its ascent to the bottom of its descent
+	static int16_t fontBoxHeight(const uint8_t *f);
 	void setFontMode( uint8_t is_transparent ) {};  // no concept for transparent fonts in eglib, as it appears
 	inline void setFontPosBottom() { eglib_setFontOrigin( eglib, FONT_BOTTOM ); }
 	inline void setFontPosCenter() { eglib_setFontOrigin( eglib, FONT_MIDDLE ); }
@@ -168,10 +177,11 @@ public:
 	inline void setClipRange( int16_t x, int16_t y, int16_t w, int16_t h ) { eglib_setClipRange(eglib, x, y, w, h ); }
 
 	// partial frame buffer add-on
-	void startBuffering( int16_t x, int16_t y, int16_t w, int16_t h );
+	bool startBuffering( int16_t x, int16_t y, int16_t w, int16_t h );
     void finishBuffering();
 
 private:
+	static const struct font_t *fontOf(const uint8_t *f);
 	inline void advanceCursor( size_t delta );
 	size_t printNumber(unsigned long n, uint8_t base);
 

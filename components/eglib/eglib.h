@@ -7,7 +7,39 @@ extern "C" {
 #include "eglib/types.h"
 #include "eglib/drawing.h"
 
+#include <string.h>
+
 #define EGLIB_FRAMEBUFFER_SIZE 14000
+#define EGLIB_PIXEL_BYTES 2
+
+// RGB565 with the high byte first, as the ILI9341 takes it in 16 bit mode
+static inline void eglib_PackPixel(uint8_t *p, color_t c) {
+    p[0] = (c.r & 0xf8) | (c.g >> 5);
+    p[1] = ((c.g & 0x1c) << 3) | (c.b >> 3);
+}
+
+static inline void eglib_CopyPixel(uint8_t *dst, const uint8_t *src) {
+    dst[0] = src[0];
+    dst[1] = src[1];
+}
+
+// n pixels of one color in a row, copied in doubling blocks
+static inline void eglib_FillPixels(uint8_t *p, color_t c, int n) {
+    if (n <= 0) {
+        return;
+    }
+    eglib_PackPixel(p, c);
+    if (n <= 8) {
+        for (int i = 1; i < n; i++)
+            eglib_CopyPixel(p + i * EGLIB_PIXEL_BYTES, p);
+        return;
+    }
+    for (int done = 1; done < n; ) {
+        const int k = done < n - done ? done : n - done;
+        memcpy(p + done * EGLIB_PIXEL_BYTES, p, k * EGLIB_PIXEL_BYTES);
+        done += k;
+    }
+}
 
 /**
  * These functions initialize :c:type:`eglib_t` and control sleep status of
