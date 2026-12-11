@@ -182,13 +182,15 @@ void UiEventLoop(void *arg)
         // the rotary rests: draw the pending help of the setup menu
 #ifdef DEBUG_AND_TEST
         int64_t th = esp_timer_get_time();
-        if ( SetupMenu::helpIdle() ) {
+#endif
+        if ( SetupMenu::helpIdle() ) { // draw the pending help of the setup menu
+#ifdef DEBUG_AND_TEST
             ESP_LOGI(FNAME, "UI: %d rot calls (+%d merged), rot max %d us, help %d us",
                 rot_calls, rot_merged, (int)rot_max_us, (int)(esp_timer_get_time() - th));
             rot_calls = rot_merged = 0;
             rot_max_us = 0;
-        }
 #endif
+        }
 
         if (uxTaskGetStackHighWaterMark(NULL) < 512) {
             ESP_LOGW(FNAME, "Warning UiEventLoop stack low: %d bytes", uxTaskGetStackHighWaterMark(NULL));
