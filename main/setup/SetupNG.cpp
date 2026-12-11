@@ -633,6 +633,7 @@ SetupNG<kmh_t>       	max_circle_wind_delta_speed("CIMDELS", 5.0, USER_RST, SYNC
 SetupNG<float>       	circle_wind_lowpass("CI_WINDLOW", 5, USER_RST, SYNC_NONE, PERSISTENT, nullptr, quantity_t::QUANT_NONE, LIMITS(1, 10, 1));
 SetupNG<int> 			can_speed( "CANSPEED", CAN_SPEED_1MBIT, USER_RST, SYNC_NONE, PERSISTENT, nullptr, quantity_t::QUANT_NONE, LIMITS(CAN_SPEED_250KBIT, CAN_SPEED_1MBIT, 1));
 SetupNG<int> 			menu_long_press("MENU_LONG", 0, USER_RST );
+SetupNG<int> 			menu_rollover("MENU_ROLL", 0, USER_RST );
 SetupNG<int> 			screen_gmeter("SCR_GMET", SCREEN_OFF, FACTORY_RST);
 SetupNG<int> 			screen_horizon("SCR_HORIZ", SCREEN_OFF, FACTORY_RST);
 SetupNG<int> 			thermal_assist("SCR_CA", 1, FACTORY_RST); // 0: off, 1: top-ref, 2: side-ref

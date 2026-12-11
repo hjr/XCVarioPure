@@ -436,11 +436,23 @@ void SetupMenu::rot(int count)
 {
     // ESP_LOGI(FNAME,"select %d: %d/%d", count, highlight, _childs.size() );
     unHighlight(getHighlightRow());
-    highlight = modulo(highlight + 1 + count, _childs.size() + 1) - 1;
+    // positions -1 (the title, back) .. n-1, either wrapping around or stopping at the ends
+    const int n = _childs.size();
+    const bool roll = menu_rollover.get();
+    auto step = [n, roll](int h, int d) {
+        return roll ? modulo(h + 1 + d, n + 1) - 1 : std::clamp(h + d, -1, n - 1);
+    };
+    const int prev = highlight;
+    highlight = step(highlight, count);
     // skip section headers in the turning direction
     const int dir = (count < 0) ? -1 : 1;
-    for (int n = 0; highlight >= 0 && _childs[highlight]->isHeader() && n <= (int)_childs.size(); n++) {
-        highlight = modulo(highlight + 1 + dir, _childs.size() + 1) - 1;
+    for (int k = 0; highlight >= 0 && _childs[highlight]->isHeader() && k <= n; k++) {
+        const int h = step(highlight, dir);
+        if ( h == highlight ) {
+            highlight = prev; // a header at the very end, stay where we were
+            break;
+        }
+        highlight = h;
     }
     if ( adjustWindow() ) {
         drawEntries(); // scroll, includes the scroll marks

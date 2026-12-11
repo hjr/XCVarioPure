@@ -867,6 +867,12 @@ static void system_menu_create_hardware_rotary(SetupMenu *top) {
 	sact->setHelp("Activate setup menu either by short or long button press");
 	sact->addEntry("Short Press");
 	sact->addEntry("Long Press");
+
+	SetupMenuSelect *roll = new SetupMenuSelect("Menu Roll-over", RST_NONE, nullptr, &menu_rollover);
+	top->addEntry(roll);
+	roll->setHelp("Wraps around past the first or last setup menu entry");
+	roll->addEntry("Disable");
+	roll->addEntry("Enable");
 }
 
 static void system_menu_create_hardware(SetupMenu *top) { // dynamic!
