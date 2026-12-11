@@ -28,8 +28,6 @@
 
 #include "sdkconfig.h"
 
-// #define MPU_Test 1
-
 // since idf 5.x the use of I2Cbus library is disencouraged
 #include <driver/i2c_master.h>
 
@@ -69,7 +67,7 @@ class MPU
     esp_err_t reset();
     esp_err_t setSleep(bool enable);
     esp_err_t testConnection();
-    esp_err_t selfTest(selftest_t* result);
+    esp_err_t selfTest(selftest_t* result, selftest_report_t* report = nullptr);
     esp_err_t resetSignalPath();
     uint8_t whoAmI();
     bool getSleep();
@@ -230,10 +228,6 @@ class MPU
     //! \}
 
  protected:
-    esp_err_t accelSelfTest(raw_axes_t& regularBias, raw_axes_t& selfTestBias, uint8_t* result);
-    esp_err_t gyroSelfTest(raw_axes_t& regularBias, raw_axes_t& selfTestBias, uint8_t* result);
-    esp_err_t getBiases(accel_fs_t accelFS, gyro_fs_t gyroFS, raw_axes_t* accelBias, raw_axes_t* gyroBias,
-                        bool selftest);
     raw_axes_t readAccelOffsetRegister();
 
     i2c_master_dev_handle_t _dev; /*!< Communication handle, I2C*/

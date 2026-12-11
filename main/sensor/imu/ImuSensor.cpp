@@ -104,10 +104,25 @@ bool MpuImu::probe(i2c_master_bus_handle_t bus) {
         return true;
     }
 
-    ESP_LOGI(FNAME, "MPU not found, I2C error: %s", esp_err_to_name(err));
+    ESP_LOGI(FNAME, "MPU not found");
     _MPUdev.setDev(NULL);
     i2c_master_bus_rm_device(dev);
     return false;
+}
+
+std::string MpuImu::selfTest() {
+    mpud::selftest_t result;
+    if (_MPUdev.selfTest(&result) != ESP_OK) {
+        return "I2C";
+    }
+    std::string fail;
+    if (result & mpud::SELF_TEST_ACCEL_FAIL) {
+        fail = "accel";
+    }
+    if (result & mpud::SELF_TEST_GYRO_FAIL) {
+        fail += fail.empty() ? "gyro" : "+gyro";
+    }
+    return fail;
 }
 
 bool MpuImu::setup() {

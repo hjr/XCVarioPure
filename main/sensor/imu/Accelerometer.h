@@ -26,7 +26,6 @@ public:
     const char *name() const override;
     bool probe() override { return false; } // probe is done in MpuImu
     bool setup() override { return false; } // setup is done in MpuImu
-    vector_f selftest() const;
     bool doRead(vector_f& val) override;
     void postProcess() override;
     bool detectRest();

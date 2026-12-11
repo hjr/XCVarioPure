@@ -635,21 +635,16 @@ void system_startup(void *args){
             // ok a MPU got probed already (after CAN bus self test we know the HW rev)
             // add AHRS to my caps
             XcvCaps::addToMine(XcvCaps::AHRS_CAP);
-            float accelGnorm = .0f;
             vTaskDelay(pdMS_TO_TICKS(20));
             ESP_LOGI(FNAME, "MPU setup");
-            if (imuSensor->setup()) {
-                vector_f accelG = accSensor->selftest();
-                accelGnorm = accelG.get_norm();
-            }
-            char imu_g_str[10];
-            sprintf(imu_g_str, "%.2f", accelGnorm);
-            logged_tests += "IMU " + std::string(imuSensor->name()) + " (" + std::string(imu_g_str) + "g): ";
-            if (accelGnorm > 0.8 && accelGnorm < 1.2) {
+            // hardware self-test with internal stimulus, independent of attitude and motion
+            std::string imu_fail = imuSensor->setup() ? imuSensor->selfTest() : std::string("setup");
+            logged_tests += "IMU " + std::string(imuSensor->name()) + ": ";
+            if (imu_fail.empty()) {
                 logged_tests += passed_text;
             } else {
-                logged_tests += failed_text;
-                ESP_LOGE(FNAME, "MPU g avg: %.2f", accelGnorm);
+                logged_tests += "FAILED (" + imu_fail + ")\n";
+                ESP_LOGE(FNAME, "IMU self-test failed: %s", imu_fail.c_str());
                 selftestPassed = false;
             }
         }

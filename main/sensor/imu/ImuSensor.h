@@ -18,6 +18,7 @@
 #include <driver/i2c_master.h>
 
 #include <cstdint>
+#include <string>
 
 class Accelerometer;
 class Gyroscope;
@@ -34,6 +35,8 @@ public:
     const char *name() const;
     bool probe(i2c_master_bus_handle_t bus);
     bool setup();
+    // hardware self-test, valid also when not at rest; returns the failing parts, or empty on pass
+    std::string selfTest();
     bool hasHeatCtlr() const { return _pictrl != nullptr; }
     float getTemperature() const { return _MPUdev.getTemperature(); }
     ImuType getImuType() const { return _who_typ; }
