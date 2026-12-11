@@ -745,7 +745,7 @@ void system_startup(void *args){
 
             ESP_LOGI(FNAME, "Both absolute pressure sensor TESTs SUCCEEDED, now test deltas");
             logged_tests += "TE/Baro TempD. <4'C: ";
-            if ((abs(ba_t - te_t) > 400.0) && !airborne.get()) {  // each sensor has deviations, and new PCB has more heat sources
+            if ((abs(ba_t - te_t) > 4.0) && !airborne.get()) {  // each sensor has deviations, and new PCB has more heat sources
                 selftestPassed = false;
                 MBOX->pushMessage(1, "TE/Baro Temp: Unequal");
                 logged_tests += failed_text;
