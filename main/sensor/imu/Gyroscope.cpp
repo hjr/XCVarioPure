@@ -111,7 +111,7 @@ bool Gyroscope::detectRest() {
     // ESP_LOGI(FNAME, "rest detection: gyrVar=(%f, %f, %f) processed=(%f, %f, %f)", gyrVar.x, gyrVar.y, gyrVar.z, _processed.x, _processed.y, _processed.z);
     
     bool cond1 = gyrVar.get_norm2() < GYRO_THRESHOLD2;
-    if ( cond1 && _processed.get_norm2() < GYRO_THRESHOLD2 * 4.f) {
+    if ( cond1 && _processed.get_norm2() < GYRO_REST_RATE2) {
          // min. 1.5–3 sec below threshold → consider as rest
         _restTimer += getDutyCycleMS();
         if ( _restTimer > 3000) {

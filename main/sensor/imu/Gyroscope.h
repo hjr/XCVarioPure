@@ -26,6 +26,10 @@ public:
 
     static constexpr float GYRO_THRESHOLD = Units::deg_to_rad(0.2f); // thresholds (VQF-typical)
     static constexpr float GYRO_THRESHOLD2 = GYRO_THRESHOLD * GYRO_THRESHOLD; // squared for variance comparison
+    // max. bias corrected rate still accepted as rest; generous on purpose, so a not yet learned bias
+    // does not block its own estimation. Steadiness is decided by the variance check.
+    static constexpr float GYRO_REST_RATE = Units::deg_to_rad(4.8f);
+    static constexpr float GYRO_REST_RATE2 = GYRO_REST_RATE * GYRO_REST_RATE;
     static constexpr int GYRO_REST_DURATION_MS = 30000; // 30 seconds
 
     const char *name() const override;
