@@ -26,34 +26,29 @@ Battery::Battery(int16_t cx, int16_t cy) :
     _bbox = { Point(_ref.x-36, _ref.y-19), Point(55, 18) };
 }
 
-void Battery::blank()
-{
-    MYUCG->setColor(COLOR_BLACK);
-    MYUCG->drawBox(_bbox.origin.x, _bbox.origin.y, _bbox.size.x, _bbox.size.y);
-    _dirty = true;
-}
-
-
+// below the red level the battery flashes, every other call shows it
 void Battery::draw(float volt)
 {
-    if (volt < bat_red_volt.get() && !_dirty) {
-        blank();
-        return;
-    }
+    const bool blank = volt < bat_red_volt.get() && !_blank;
     int chargev = fast_iroundf(volt * 10.f);
-    if (_charge == chargev && !_dirty) {
+    if ( blank == _blank && _charge == chargev ) {
         return;
     }
+    _blank = blank;
     _charge = chargev;
-    _dirty = false;
-    float chargef = chargev / 10.0f;
+    invalidate();
+}
+
+void Battery::paint(const BoundingBox &area) const
+{
+    if ( _blank || _charge < 0 ) {
+        return;
+    }
+    float chargef = _charge / 10.0f;
 
     int chargep = (int)((chargef - bat_low_volt.get())*100)/( bat_full_volt.get() - bat_low_volt.get());
     ESP_LOGI(FNAME,"Charge: %d , Volt: %.1f V, Delta %.1f V", chargep, chargef, (bat_full_volt.get() - bat_low_volt.get()) );
 
-    // MYUCG->setColor(COLOR_HEADER);
-    // MYUCG->drawFrame(_ref.x-36,_ref.y-20, 56, 19);
-    MYUCG->startBuffering(_bbox.origin.x, _bbox.origin.y, _bbox.size.x, _bbox.size.y);
     chargep = std::clamp(chargep, 0, 100);
     char buf[32];
     char unit;
@@ -65,9 +60,9 @@ void Battery::draw(float volt)
         float v_yellow = bat_yellow_volt.get();
         if (v_yellow < v_red)
             v_yellow = v_red;
-        if (volt >= v_yellow) {
+        if (chargef >= v_yellow) {
             MYUCG->setColor(DARK_GREY);  // gray = moderate to full 
-        } else if (volt >= v_red) {
+        } else if (chargef >= v_red) {
             MYUCG->setColor(COLOR_YELLOW); // yellow = critical to moderate
         } else {
             MYUCG->setColor(COLOR_RED);    // red = empty to critical
@@ -95,5 +90,4 @@ void Battery::draw(float volt)
     MYUCG->setFont(ucg_font_fub11_hr);
     MYUCG->setColor(COLOR_HEADER);
     MYUCG->print(unit);
-    MYUCG->finishBuffering();
 }

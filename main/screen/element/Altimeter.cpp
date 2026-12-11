@@ -17,6 +17,7 @@
 #include "logdefnone.h"
 
 #include <cstdio>
+#include <cstring>
 #include <algorithm>
 
 extern AdaptUGC *MYUCG;
@@ -36,17 +37,42 @@ Altimeter::Altimeter(int16_t cx, int16_t cy, bool big) :
     _char_width = MYUCG->getStrWidth("2");
     _char_height = MYUCG->getFontAscent() - MYUCG->getFontDescent() - ((_aattr&ATTR_SMALL) ? 2 : 4);
     _unit = _unit_drawn = (alt_unit_t)alt_unit.get();
+    _bbox = valueBox().unite(unitBox());
 }
 
-void Altimeter::drawUnit()
+BoundingBox Altimeter::valueBox() const
+{
+    if ( _aattr & ATTR_SMALL ) {
+        return BoundingBox(_ref.x - 7 * _char_width, _ref.y - _char_height * 1.2f, 7 * _char_width + 1, _char_height * 1.2f + 2);
+    }
+    return BoundingBox(_ref.x - 7 * _char_width, _ref.y - _char_height * 1.4f, 7 * _char_width + 1, _char_height * 1.9f + 1);
+}
+
+BoundingBox Altimeter::rollBox() const
+{
+    BoundingBox box = valueBox();
+    box.origin.x = _ref.x - 3 * _char_width;
+    box.size.x = 3 * _char_width + 1;
+    return box;
+}
+
+BoundingBox Altimeter::unitBox() const
+{
+    const int16_t h = AdaptUGC::fontBoxHeight(ucg_font_fub11_hr);
+    if ( _aattr & ATTR_SMALL ) {
+        return BoundingBox::ofText(_ref.x + 2, _ref.y, 30, h).unite(BoundingBox::ofText(1, _ref.y - _char_height - 2, 45, h));
+    }
+    return BoundingBox::ofText(_ref.x + 4, _ref.y + 3 - 16, 60, h).unite(BoundingBox::ofText(_ref.x + 4, _ref.y + 3 + 16, 60, h));
+}
+
+void Altimeter::paintUnit() const
 {
     // 'm', 'ft', ..
-    char s[16];
     MYUCG->setFont(ucg_font_fub11_hr, false);
+    MYUCG->setFontPosBottom();
     MYUCG->setColor( COLOR_HEADER );
     MYUCG->setPrintPos(_ref.x + ((_aattr&ATTR_SMALL) ? 3 : 5), _ref.y+ ((_aattr&ATTR_SMALL) ? 0 : 3+16));
-    sprintf(s, "%s  ", AU[(int)_unit_drawn]->getName());
-    MYUCG->print(s); // e.g. 'm', 'ft' ..
+    MYUCG->print(AU[(int)_unit_drawn]->getName()); // e.g. 'm', 'ft' ..
 
     // QNH, QFE
     if ( ! (_aattr & ATTR_SMALL) ) {
@@ -56,13 +82,13 @@ void Altimeter::drawUnit()
     }
     const char *dmode = "";
     if (_isa_alt) {
-        dmode = "STD ";
+        dmode = "STD";
     }
     else if (alt_display_mode.get() == MODE_QFE) {
-        dmode = "QFE ";
+        dmode = "QFE";
     }
     else if (alt_display_mode.get() == MODE_QNH) {
-        dmode = "QNH ";
+        dmode = "QNH";
     }
     MYUCG->print(dmode);
 
@@ -71,15 +97,16 @@ void Altimeter::drawUnit()
     }
 
     // QNH number
+    char s[16];
     pascal_t qnh = QNH.get();
     if( _isa_alt ) {
         qnh = Units::P0;
     }
     qnh = PressureUnit->apply(qnh);
     if( qnh_unit.get() == QNH_INHG )
-        sprintf(s, "%.2f ", qnh);
+        sprintf(s, "%.2f", qnh);
     else
-        sprintf(s, "%d ", fast_iroundf_positive(qnh));
+        sprintf(s, "%d", fast_iroundf_positive(qnh));
     MYUCG->setPrintPos(_ref.x+5, _ref.y+3-16);
     MYUCG->setColor(COLOR_WGREY);
     MYUCG->print(s);
@@ -93,8 +120,8 @@ void Altimeter::draw(meter_t alt_input)
 {
     // ESP_LOGI(FNAME,"draw alt %f", altitude);
 
-    if ( ((alt_unit_t)alt_unit.get() == alt_unit_t::ALT_UNIT_FL) 
-        || ((fl_auto_transition.get() == 1) 
+    if ( ((alt_unit_t)alt_unit.get() == alt_unit_t::ALT_UNIT_FL)
+        || ((fl_auto_transition.get() == 1)
             && ((int)Units::pipe(alt_input, Units::flightlevel) + int(_isa_alt) > transition_alt.get())) ) {
         // FL, always standard or above transition altitude
         _isa_alt = true; // -> show alitude in FL
@@ -133,7 +160,7 @@ void Altimeter::draw(meter_t alt_input)
     {
         _unit_drawn = unitalt;
         _dirty = true;  // need to draw all figures
-        drawUnit();
+        damage(unitBox());
     }
     altitude = _isa_alt ? Units::flightlevel.apply(altitude) : AltUnit->apply(altitude);
     ESP_LOGI(FNAME,"A3 %f", altitude);
@@ -152,121 +179,136 @@ void Altimeter::draw(meter_t alt_input)
 
     //////////////////////
     // finally the dirty criterion
-    if (alt == _alt_prev && !_dirty) { return; }
+    if (_has_value && alt == _alt_prev && !_dirty) { return; }
     _alt_prev = alt;
 
-    // a rounded altitude as base for the display
-    alt = fast_iroundf(altitude);
-    char s[32]; // plain altimeter as a string
-    sprintf(s, "  %03d", alt); // need the string with at least three digits !!
-    // FL now also displayed fancy with low quant looks good to allow switching with no artefacts
-    if (used_quant != _last_quant)
-    { // cleanup artefacts from higher digits
-        _last_quant = used_quant;
-        MYUCG->setColor(COLOR_BLACK);
-        if ( !(_aattr & ATTR_SMALL) ) {
-            MYUCG->drawBox(_ref.x - 2 * _char_width, _ref.y - _char_height * 1.5, 2 * _char_width, _char_height * 2);
-        }
+    char lead[sizeof(_lead_prev)];
+    split(altitude, used_quant, lead);
+    if ( !_has_value || _dirty || !used_quant || used_quant != _used_quant || std::strcmp(lead, _lead_prev) != 0 ) {
+        damage(valueBox());
     }
+    else {
+        damage(rollBox());
+    }
+    std::strcpy(_lead_prev, lead);
+    _altitude = altitude;
+    _used_quant = used_quant;
+    _has_value = true;
+    _dirty = false;
+}
+
+// the leading digits that do not roll, returns the number of rolling digits behind
+int Altimeter::split(float altitude, int used_quant, char *lead) const
+{
+    sprintf(lead, "%03d", fast_iroundf(altitude)); // need the string with at least three digits !!
+    if ( !used_quant ) {
+        return 0;
+    }
+    int len = std::strlen(lead);
+    int nr_rolling_digits = (used_quant > 9) ? 2 : 1; // maximum two rolling last digits
+    meter_t alt_f = std::abs(altitude);
+    int alt = (int)(alt_f);
+    alt = ((alt + used_quant / 2) / used_quant) * used_quant;
+    int mod = (nr_rolling_digits == 2) ? 100 : 10;
+    int alt_leadpart = alt / (mod * 10);
+    lead[len - nr_rolling_digits] = '\0';
+    len -= nr_rolling_digits;
+    int rollover = ((int)(alt_f) % mod) / (mod / 10);
+    if ((rollover < 1 && alt_leadpart != 0) || (rollover > 8))
+    {
+        // the leading digit rolls as well
+        nr_rolling_digits++;
+        lead[len - 1] = '\0';
+    }
+    return nr_rolling_digits;
+}
+
+void Altimeter::paint(const BoundingBox &area) const
+{
+    if ( unitBox().intersects(area) ) {
+        paintUnit();
+    }
+    if ( _has_value && valueBox().intersects(area) ) {
+        paintValue();
+    }
+}
+
+void Altimeter::paintValue() const
+{
+    const float altitude = _altitude;
+    const int used_quant = _used_quant;
     if ( _aattr & ATTR_SMALL ) {
         MYUCG->setFont(ucg_font_fub20_hn, true);
     } else {
         MYUCG->setFont(ucg_font_fub25_hf, true);
     }
     MYUCG->setColor(COLOR_WGREY);
-    
+
+    char s[32];
+    const int nr_digits = split(altitude, used_quant, s);
     if (!used_quant)
     {
         // Plain plot of altitude for m and ft
-        sprintf(s, "  %d", alt);
+        sprintf(s, "%d", fast_iroundf(altitude));
         MYUCG->setPrintPos(_ref.x - MYUCG->getStrWidth(s), _ref.y);
         MYUCG->print(s);
+        return;
     }
-    else
+
+    // Modifications on altitude string when quantization is set
+    // for meter and feet
+    int nr_rolling_digits = (used_quant > 9) ? 2 : 1; // maximum two rolling last digits
+    if ( _aattr & ATTR_SMALL ) {
+        MYUCG->setClipRange(_ref.x - 4*_char_width, _ref.y - _char_height*1.1, 4*_char_width, _char_height*1.1);
+    }
+
+    // Quantized altitude, strip and save sign
+    meter_t alt_f = std::abs(altitude);           // float altitude w/o sign
+    int sign = std::signbit(altitude) ? -1 : 1; // interger sign of the altitude
+    int alt = (int)(alt_f);                         // to integer truncated altitude
+    alt = ((alt + used_quant / 2) / used_quant) * used_quant;
+    meter_t fraction = (alt_f + used_quant / 2 - alt) / used_quant;
+    int mod = (nr_rolling_digits == 2) ? 100 : 10; // mod = pow10(nr_rolling_digits);
+
+    // move last used_quant digit(s)
+    int base = mod / 10;
+    int lastdigit = alt % mod;
+    int16_t m = sign * ((1.f - fraction) * _char_height - _char_height / 2); // to pixel offest
+    int16_t xp = _ref.x - nr_rolling_digits * _char_width;
+    if (!(_aattr&ATTR_SMALL)) MYUCG->setClipRange(xp, _ref.y - _char_height * 1.35, _char_width * nr_rolling_digits - 1, _char_height * 1.8); // space to get 2 digits displayed uncut
+    MYUCG->setPrintPos(xp, _ref.y - m - _char_height);
+    char tmp[32];
+    sprintf(tmp, "%0*u", nr_rolling_digits, abs((lastdigit + (sign * used_quant)) % mod));
+    MYUCG->print(tmp); // one above
+    MYUCG->setPrintPos(xp, _ref.y - m);
+    sprintf(tmp, "%0*u", nr_rolling_digits, lastdigit);
+    MYUCG->print(tmp);
+    MYUCG->setPrintPos(xp, _ref.y - m + _char_height);
+    sprintf(tmp, "%0*u", nr_rolling_digits, abs((lastdigit + mod - (sign * used_quant)) % mod));
+    MYUCG->print(tmp); // one below
+    if (!(_aattr&ATTR_SMALL)) MYUCG->undoClipRange();
+
+    // Roll leading digit independant of quant setting in 2 * (mod/10) range
+    if (nr_digits > nr_rolling_digits)
     {
-        // Modifications on altitude string when quantization is set
-        // for meter and feet
-        int len = std::strlen(s);
-        int nr_rolling_digits = (used_quant > 9) ? 2 : 1; // maximum two rolling last digits
+        int lead_quant = 2 * base; // eg. 2 for Q=1 and Q=5
+        // Re-Quantized leading altitude part
+        fraction = (float)((int)((alt_f + base) * 10) % (mod * 10)) / (lead_quant * 10);
+        int16_t m = sign * fraction * _char_height; // to pixel offest
+        int lead_digit = ((alt + lead_quant) / mod) % 10;
+        xp -= _char_width;   // one to the left
 
-        if ( _aattr & ATTR_SMALL ) {
-            // MYUCG->drawFrame(_ref.x - 4*_char_width -1, _ref.y - _char_height*1.1 -1, 4*_char_width +1, _char_height*1.1 +1); // checker box
-            MYUCG->setClipRange(_ref.x - 4*_char_width, _ref.y - _char_height*1.1, 4*_char_width, _char_height*1.1);
-        }
-
-        // Quantized altitude, strip and save sign
-        meter_t alt_f = std::abs(altitude);           // float altitude w/o sign
-        int sign = std::signbit(altitude) ? -1 : 1; // interger sign of the altitude
-        alt = (int)(alt_f);                         // to integer truncated altitude
-        alt = ((alt + used_quant / 2) / used_quant) * used_quant;
-        meter_t fraction = (alt_f + used_quant / 2 - alt) / used_quant;
-        int mod = (nr_rolling_digits == 2) ? 100 : 10; // mod = pow10(nr_rolling_digits);
-        int alt_leadpart = alt / (mod * 10);           // left remaining part of altitude
-        s[len - nr_rolling_digits] = '\0';
-        len -= nr_rolling_digits; // chop nr_rolling_digits digits
-        if (std::abs(fraction - fraction_prev) > 0.01 || _dirty)
-        {
-            // move last used_quant digit(s)
-            int base = mod / 10;
-            int lastdigit = alt % mod;
-            int16_t m = sign * ((1.f - fraction) * _char_height - _char_height / 2); // to pixel offest
-            // ESP_LOGI(FNAME,"Last %f/%d: %f m%d .%d", altitude, alt, fraction, m, lastdigit);
-            int16_t xp = _ref.x - nr_rolling_digits * _char_width;
-            // MYUCG->drawFrame(xp-1, _ref.y - _char_height* 1.35 -1, _char_width*nr_rolling_digits, _char_height*1.8 +1); // checker box
-            if (!(_aattr&ATTR_SMALL)) MYUCG->setClipRange(xp, _ref.y - _char_height * 1.35, _char_width * nr_rolling_digits - 1, _char_height * 1.8); // space to get 2 digits displayed uncut
-            MYUCG->setPrintPos(xp, _ref.y - m - _char_height);
-            char tmp[32];
-            sprintf(tmp, "%0*u", nr_rolling_digits, abs((lastdigit + (sign * used_quant)) % mod));
-            // ESP_LOGI(FNAME,"tmp0 %s ld: %d", tmp, (lastdigit+(sign*used_quant))%mod );
-            MYUCG->print(tmp); // one above
-            MYUCG->setPrintPos(xp, _ref.y - m);
-            sprintf(tmp, "%0*u", nr_rolling_digits, lastdigit);
-            // ESP_LOGI(FNAME,"tmp1 %s ld: %d", tmp, lastdigit );
-            MYUCG->print(tmp);
-            MYUCG->setPrintPos(xp, _ref.y - m + _char_height);
-            // ESP_LOGI(FNAME,"Last %f/%d: %f m%d .%d ldc:%d mod:%d", altitude, alt, fraction, m, lastdigit, ((lastdigit+mod-(sign*used_quant))%mod), mod );
-            sprintf(tmp, "%0*u", nr_rolling_digits, abs((lastdigit + mod - (sign * used_quant)) % mod));
-            // ESP_LOGI(FNAME,"tmp2 %s ld: %d rd:%d s:%d aq:%d las:%d ", tmp, (lastdigit-(sign*used_quant))%mod, nr_rolling_digits, sign, used_quant, lastdigit );
-            MYUCG->print(tmp); // one below
-            fraction_prev = fraction;
-            if (!(_aattr&ATTR_SMALL)) MYUCG->undoClipRange();
-
-            // Roll leading digit independant of quant setting in 2 * (mod/10) range
-            int lead_quant = 2 * base; // eg. 2 for Q=1 and Q=5
-            int rollover = ((int)(alt_f) % mod) / base;
-            if ((rollover < 1 && alt_leadpart != 0) || (rollover > 8))
-            { // [9.1,..,0.9]: roll-over needs clarification on leading digit
-                // Re-Quantized leading altitude part
-                fraction = (float)((int)((alt_f + base) * 10) % (mod * 10)) / (lead_quant * 10);
-                int16_t m = sign * fraction * _char_height; // to pixel offest
-                int lead_digit = ((alt + lead_quant) / mod) % 10;
-                // ESP_LOGI(FNAME,"Lead %f/%d: %f - %f m%d %d.", altitude, alt_leadpart, fraction, m, lead_digit);
-                nr_rolling_digits++; // one less digit remains to print
-                xp -= _char_width;   // one to the left
-                s[len - 1] = '\0';
-                len--; // chop another digits
-
-                // MYUCG->drawFrame(xp-1, _ref.y - _char_height-1, _char_width+1, _char_height+1);
-                if (!(_aattr&ATTR_SMALL)) MYUCG->setClipRange(xp, _ref.y - _char_height, _char_width - 1, _char_height - 1);
-                MYUCG->setPrintPos(xp, _ref.y + m - _char_height);
-                MYUCG->print(lead_digit); // one above
-                MYUCG->setPrintPos(xp, _ref.y + m);
-                MYUCG->print((lead_digit + 9) % 10);
-                if (!(_aattr&ATTR_SMALL)) MYUCG->undoClipRange();
-                ESP_LOGI(FNAME,"ld4: %d, len %d", (lead_digit+9)%10, len );
-            }
-        }
-        MYUCG->setPrintPos(_ref.x - MYUCG->getStrWidth(s) - nr_rolling_digits * _char_width, _ref.y);
-        if (strcmp(altpart_prev_s, s) != 0 || _dirty)
-        {
-            MYUCG->print(s);
-            // ESP_LOGI(FNAME,"s5: %s", s );
-            strcpy(altpart_prev_s, s);
-        }
-
-        if ( _aattr & ATTR_SMALL ) {
-            MYUCG->undoClipRange();
-        }
+        if (!(_aattr&ATTR_SMALL)) MYUCG->setClipRange(xp, _ref.y - _char_height, _char_width - 1, _char_height - 1);
+        MYUCG->setPrintPos(xp, _ref.y + m - _char_height);
+        MYUCG->print(lead_digit); // one above
+        MYUCG->setPrintPos(xp, _ref.y + m);
+        MYUCG->print((lead_digit + 9) % 10);
+        if (!(_aattr&ATTR_SMALL)) MYUCG->undoClipRange();
     }
-    _dirty = false;
+    MYUCG->setPrintPos(_ref.x - MYUCG->getStrWidth(s) - nr_digits * _char_width, _ref.y);
+    MYUCG->print(s);
+
+    if ( _aattr & ATTR_SMALL ) {
+        MYUCG->undoClipRange();
+    }
 }

@@ -65,6 +65,12 @@ FlapsBox::FlapsBox(Flap* flap, int16_t cx, int16_t cy, bool vertical) :
     MYUCG->setFont(ucg_font_fub11_hr);
     _LFH = MYUCG->getFontAscent() - MYUCG->getFontDescent() + 4;
     ESP_LOGI(FNAME, "FlapsBox label height %d, a%d d%d", _LFH, MYUCG->getFontAscent(), MYUCG->getFontDescent());
+    _bbox = BoundingBox(_ref.x - 5, _ref.y - BOX_LENGTH/2 - BOX_CORNER, BOX_WIDTH + 6, BOX_LENGTH + 2 * BOX_CORNER + 1);
+}
+
+BoundingBox FlapsBox::bandBox() const
+{
+    return BoundingBox(_ref.x, _ref.y - BOX_LENGTH / 2, BOX_WIDTH + 1, BOX_LENGTH + 1);
 }
 
 // void FlapsBox::setLength(int16_t length)
@@ -73,21 +79,33 @@ FlapsBox::FlapsBox(Flap* flap, int16_t cx, int16_t cy, bool vertical) :
 //     ESP_LOGI(FNAME, "setLength %d, PIX_PER_MPS %.3f", BOX_LENGTH, PIX_PER_MPS);
 // }
 
-void FlapsBox::drawLabels(FBoxStateHash cs)
+void FlapsBox::paint(const BoundingBox &area) const
+{
+    MYUCG->setColor(DARK_DGREY);
+    MYUCG->drawRBox(_ref.x, _ref.y - BOX_LENGTH/2 - BOX_CORNER, BOX_WIDTH, 2 * BOX_CORNER, BOX_CORNER);
+    MYUCG->drawRBox(_ref.x, _ref.y + BOX_LENGTH/2 - BOX_CORNER, BOX_WIDTH, 2 * BOX_CORNER, BOX_CORNER);
+
+    MYUCG->setColor(COLOR_WHITE);
+    MYUCG->setClipRange(_ref.x - 5, _ref.y - BOX_WIDTH/2, 6, BOX_WIDTH + 1);
+    MYUCG->drawRFrame(_ref.x - 5, _ref.y - BOX_WIDTH/2, 10, BOX_WIDTH, 4);
+    MYUCG->undoClipRange();
+
+    drawLabels(_state);
+}
+
+void FlapsBox::drawLabels(FBoxStateHash cs) const
 {
     ESP_LOGI(FNAME, "draw wkf=%.1f, %d", cs.wkidx10/10.f, cs.center_pix);
-    int16_t boxx = _ref.x;
-    int16_t boxy = _ref.y - BOX_LENGTH / 2;
-    int16_t boxw = BOX_WIDTH;
-    int16_t boxh = BOX_LENGTH;
+    const BoundingBox band = bandBox();
+    MYUCG->setClipRange(band.origin.x, band.origin.y, band.size.x, band.size.y);
 
     // background speed band
-    MYUCG->setColor(1, DARK_DGREY);
-    MYUCG->startBuffering(boxx, boxy, boxw+1, boxh+1);
+    MYUCG->setColor(DARK_DGREY);
+    MYUCG->drawBox(band.origin.x, band.origin.y, band.size.x, band.size.y);
     int16_t green_top =  _ref.y + cs.center_pix - BOX_WIDTH/2;
-    if ( green_top < _ref.y + boxh ) { // the green part
+    if ( green_top < band.bottom() ) { // the green part
         MYUCG->setColor(COLOR_DGREEN);
-        MYUCG->drawBox(boxx, green_top, boxw+1, BOX_WIDTH);
+        MYUCG->drawBox(band.origin.x, green_top, band.size.x, BOX_WIDTH);
     }
     MYUCG->setColor(1, COLOR_BLACK);
 
@@ -112,26 +130,15 @@ void FlapsBox::drawLabels(FBoxStateHash cs)
 
     // box frame
     MYUCG->setColor(COLOR_WHITE);
-    MYUCG->drawHLine(boxx, _ref.y - 14, boxw);
-    MYUCG->drawHLine(boxx, _ref.y + 14, boxw);
-    MYUCG->finishBuffering();
+    MYUCG->drawHLine(band.origin.x, _ref.y - 14, BOX_WIDTH);
+    MYUCG->drawHLine(band.origin.x, _ref.y + 14, BOX_WIDTH);
+    MYUCG->undoClipRange();
 }
 
 // currently called ca. every 0,3sec, 
 // but only redraws when the position changes enough to change the state hash
 void FlapsBox::draw(mps_t ias)
 {
-    if ( _dirty ) {
-        MYUCG->setColor(DARK_DGREY);
-        MYUCG->drawRBox(_ref.x, _ref.y - BOX_LENGTH/2 - BOX_CORNER, BOX_WIDTH, 2 * BOX_CORNER, BOX_CORNER);
-        MYUCG->drawRBox(_ref.x, _ref.y + BOX_LENGTH/2 - BOX_CORNER, BOX_WIDTH, 2 * BOX_CORNER, BOX_CORNER);
-
-        MYUCG->setColor(COLOR_WHITE);
-        MYUCG->setClipRange(_ref.x - 5, _ref.y - BOX_WIDTH/2, 6, BOX_WIDTH + 1);
-        MYUCG->drawRFrame(_ref.x - 5, _ref.y - BOX_WIDTH/2, 10, BOX_WIDTH, 4);
-        MYUCG->undoClipRange();
-    }
-
     float curr_fp;
     bool have_sens = Flap::sensAvailable();
     float flap_ideal = _flap->getOptimum(ias);
@@ -169,9 +176,9 @@ void FlapsBox::draw(mps_t ias)
     maxv -= ias;
     // the three variables that define the box state
     FBoxStateHash current_state( curr_fp, band_offset);
-    if ( current_state != _state || _dirty ) {
+    if ( current_state != _state ) {
         ESP_LOGI(FNAME,"wkf:%.1f bo:%d minv:%.1f maxv:%.1f ias:%.1f", current_state.getWk(), band_offset, minv, maxv, ias);
-        drawLabels(current_state);
+        damage(bandBox());
     }
 
     // Check on logging
@@ -183,7 +190,6 @@ void FlapsBox::draw(mps_t ias)
     }
 
     _state = current_state;
-    _dirty = false;
 
     if ( flapbox_enable.get() == (uint8_t)flap_box_conf::FLAP_BOX_VIS ) {
         return; // only show the indicator, do not play sounds

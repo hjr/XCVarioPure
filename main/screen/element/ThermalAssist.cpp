@@ -98,6 +98,7 @@ void ThermalAssist::remove()
 }
 
 ThermalAssist::ThermalAssist(PolarGauge &g) :
+    ScreenElement(g._ref.x, g._ref.y),
     _gauge(g),
     _glider_on_top(true),
     _confidence(LowPassFilterT<float>::alphaFromTau(2.0, 0.1f)),
@@ -107,79 +108,44 @@ ThermalAssist::ThermalAssist(PolarGauge &g) :
     _roll_rate(LowPassFilterT<float>::alphaFromTau(0.3f, 0.1f))
 {
     _glider_on_top = thermal_assist.get() != 2;
+    _shown_on_top = _glider_on_top;
     _th_norm.reset(std::max(1.f, MC.get()));
     _lead_s.reset(LEAD_INIT);
+    const int16_t r = _gauge._radius + MAX_DISK_RAD + 2;
+    _bbox = BoundingBox::around(_ref, r);
 }
 
 // display slot (0 = glider position) to the drawing direction on the gauge [CA_STEP]
 int ThermalAssist::slotDir(int i) const {
-    if (!_glider_on_top) {
-        if (_cdir == (uint8_t)circdir_t::circlRight) {
+    if (!_shown_on_top) {
+        if (_shown_cdir == (uint8_t)circdir_t::circlRight) {
             return (i + CA_NUM_DIRS / 4) % CA_NUM_DIRS;  // move reference to the left
-        } else if (_cdir == (uint8_t)circdir_t::circlLeft) {
+        } else if (_shown_cdir == (uint8_t)circdir_t::circlLeft) {
             return (i + 3 * CA_NUM_DIRS / 4) % CA_NUM_DIRS;  // move reference to the right
         }
     }
     return i;
 }
 
-// th_strength normalized to 0 .. 1
-// cg_level: the thermal's center of gravity points to this spot, with a CG offset level 0..1
-//           (white and small .. red and filling the spot), < 0 for no mark
-void ThermalAssist::drawThermal(float th_strength, int idir, float cg_level) {
-    // the quadrant of the previous (clockwise neighbor) disc reaching into this disc's box,
-    // indexed by this disc's quadrant: lower right, lower left, upper right, upper left
-    static const uint8_t hem_flag[4] = {UCG_DRAW_UPPER_RIGHT, UCG_DRAW_LOWER_RIGHT, UCG_DRAW_UPPER_LEFT, UCG_DRAW_LOWER_LEFT};
-    // ESP_LOGI(FNAME,"drawThermal, th_strength: %.1f, idir: %d", th_strength, idir);
-    if (idir >= CA_NUM_DIRS || idir < 0) {
-        ESP_LOGE(FNAME, "index out of range: %d", idir);
-        return;
-    }
-    int ddir = slotDir(idir);
+bool ThermalAssist::Spot::operator!=(const Spot &o) const
+{
+    return radius != o.radius || color.r != o.color.r || color.g != o.color.g || color.b != o.color.b
+        || cg_radius != o.cg_radius || cg_color.r != o.cg_color.r || cg_color.g != o.cg_color.g || cg_color.b != o.cg_color.b;
+}
+
+Point ThermalAssist::spotCenter(int i) const
+{
+    const int ddir = slotDir(i);
     // slot 0 on top, counting counter clockwise (slot i was flown at heading - i*CA_STEP, screen y grows downwards),
     // so the spots move against the glider's flight direction in both circling directions
-    Point center = {(int16_t)(-fast_sin_rad(ddir * CA_STEP) * _gauge._radius), (int16_t)(-fast_cos_rad(ddir * CA_STEP) * _gauge._radius)};
-    uint8_t hem = (center.y < 0) ? 2 : 0;
-    hem |= (center.x < 0);
-    center += _gauge._ref;
+    return Point(_gauge._ref.x - (int16_t)(fast_sin_rad(ddir * CA_STEP) * _gauge._radius),
+        _gauge._ref.y - (int16_t)(fast_cos_rad(ddir * CA_STEP) * _gauge._radius));
+}
 
-    // a green thermal spot that brightens with increasing thermal strength (up to 10%)
-    ucg_color_t col = { COLOR_GREEN };
-    col.fadeTo(col, th_strength * 1.2f);
-    // ESP_LOGI(FNAME,"drawThermal, th: %.1f, ths: %.3f, color: %d,%d,%d", th.strength, th_strength, col.color[0], col.color[1], col.color[2]);
-    MYUCG->setColor(col.color[0], col.color[1], col.color[2]);
-    if (idir != 0) {
-        MYUCG->startBuffering(center.x-MAX_DISK_RAD, center.y-MAX_DISK_RAD, 2*MAX_DISK_RAD+1, 2*MAX_DISK_RAD);
-        // MYUCG->drawFrame(center.x-MAX_DISK_RAD, center.y-MAX_DISK_RAD, 2*MAX_DISK_RAD, 2*MAX_DISK_RAD-1);
-        int16_t radius = std::clamp((int16_t)fast_iroundf_positive(th_strength * MAX_DISK_RAD), (int16_t)1, MAX_DISK_RAD);
-        MYUCG->drawDisc(center.x, center.y, radius, UCG_DRAW_ALL);
-        if ( cg_level >= 0.f ) {
-            // piggy-back the CG mark, the buffered box wipes it again with the next redraw
-            // grows with the CG offset up to the full spot size, dominating the green spot,
-            // and turns from white to red
-            int16_t cg_rad = CG_MIN_DISK_RAD + fast_iroundf_positive(cg_level * (MAX_DISK_RAD - CG_MIN_DISK_RAD));
-            const ucg_color_t white = { COLOR_WHITE }; // runtime display variant
-            const ucg_color_t red = { COLOR_RED };
-            ucg_color_t mc;
-            for (int k = 0; k < 3; k++) {
-                mc.color[k] = (uint8_t)(white.color[k] + (red.color[k] - white.color[k]) * cg_level);
-            }
-            MYUCG->setColor(mc.color[0], mc.color[1], mc.color[2]);
-            MYUCG->drawDisc(center.x, center.y, cg_rad, UCG_DRAW_ALL);
-        }
-        if ( _last_radius > 5 ) {
-            // fill potential bbox overlap with the previous disc
-            MYUCG->drawDisc(_last_center.x, _last_center.y, _last_radius, hem_flag[hem]);
-        }
-        _last_radius = radius;
-        MYUCG->finishBuffering();
-    }
-    else {
-        // draw glider icon here
-        drawGlider(center);
-        _last_radius = 0;
-    }
-    _last_center = center;
+BoundingBox ThermalAssist::spotBox(int i) const
+{
+    const Point c = spotCenter(i);
+    return BoundingBox::around(c, MAX_DISK_RAD + 1);
 }
 
 //  x Cxy + (A,-W)
@@ -192,32 +158,20 @@ void ThermalAssist::drawThermal(float th_strength, int idir, float cg_level) {
 //  .  .
 //  x Cxy + (A,W)
 //
-void ThermalAssist::drawGlider(Point center) {
+void ThermalAssist::drawGlider(Point center) const {
     constexpr int16_t A = -3;
     constexpr int16_t B = 3;
     constexpr int16_t W = 8;
     static const int16_t triangle[3][6] = { { A, -W, A, W, B, 0}, {-A, -W, -B, 0, -A, W}, {-W, B, W, B, 0, A} }; // left, right, tail
 
     // select triangle for circling direction
+    const int16_t *trptr = triangle[2];
+    if (_shown_on_top) {
+        trptr = (_shown_cdir == (uint8_t)circdir_t::circlRight) ? triangle[0] : triangle[1];
+    }
     MYUCG->setColor(COLOR_WHITE);
-    int16_t *trptr = (int16_t*)triangle[2];
-    if (_glider_on_top) {
-        MYUCG->startBuffering(center.x-B, center.y-W, 2*B+1, 2*W+1);
-        // MYUCG->drawFrame(cx-B, cy-W, 2*B, 2*W);
-        if ( _cdir == (uint8_t)circdir_t::circlRight )
-            trptr = (int16_t*)triangle[0];
-        else {
-            trptr = (int16_t*)triangle[1];
-        }
-    } else {
-        MYUCG->startBuffering(center.x-W, center.y-B, 2*W+1, 2*B+1);
-        // MYUCG->drawFrame(cx-W, cy-B, 2*W, 2*B);
-    }
-    if ( _confidence.get() > 0.7f ) {
-        MYUCG->setColor(COLOR_WHITE);
-        MYUCG->drawTriangle(center.x + trptr[0], center.y + trptr[1], center.x + trptr[2], center.y + trptr[3], center.x + trptr[4], center.y + trptr[5]);
-    }
-    MYUCG->finishBuffering();
+    // the corners reach the edge of the spot box already, so the edges stay on them
+    MYUCG->fillTriangleAA(center.x + trptr[0], center.y + trptr[1], center.x + trptr[2], center.y + trptr[3], center.x + trptr[4], center.y + trptr[5], nullptr);
 }
 
 // int ThermalAssist::maxClimbIndex() {
@@ -313,13 +267,13 @@ float ThermalAssist::getTop8Norm() const {
     return sum / TOP_N;
 }
 
-void ThermalAssist::draw() {
+void ThermalAssist::update() {
     // calculate a thermals norm
     float th_top = std::min(getTop8Norm(), MC.get() + 2.f); // max. norm according to MC
     float th_min = std::max(th_top - 3.0f, .0f);
     _th_norm.filter(std::max(th_top - th_min, 1.f));
 
-    // ESP_LOGI(FNAME,"TA draw, peak norm: %.2f, %.2f, %.2f", th_min, th_top, _th_norm.get());
+    // ESP_LOGI(FNAME,"TA update, peak norm: %.2f, %.2f, %.2f", th_min, th_top, _th_norm.get());
     float ths[CA_NUM_DIRS];
     normStrengths(ths);
     // the spot the thermal CG points to, while circling
@@ -328,8 +282,61 @@ void ThermalAssist::draw() {
         calcThermalCG(ths, cg);
     }
 
+    Spot spots[CA_NUM_DIRS];
+    spots[0].radius = (_confidence.get() > 0.7f) ? 1 : 0;
+    for (int i = 1; i < CA_NUM_DIRS; i++) {
+        // a green thermal spot that brightens with increasing thermal strength (up to 10%)
+        ucg_color_t col = { COLOR_GREEN };
+        col.fadeTo(col, ths[i] * 1.2f);
+        spots[i].color = col;
+        spots[i].radius = std::clamp((int16_t)fast_iroundf_positive(ths[i] * MAX_DISK_RAD), (int16_t)1, MAX_DISK_RAD);
+        if (i == cg.slot) {
+            // the CG mark grows with the CG offset up to the full spot size, dominating the green spot,
+            // and turns from white to red
+            spots[i].cg_radius = CG_MIN_DISK_RAD + fast_iroundf_positive(cg.level * (MAX_DISK_RAD - CG_MIN_DISK_RAD));
+            const ucg_color_t white = { COLOR_WHITE }; // runtime display variant
+            const ucg_color_t red = { COLOR_RED };
+            for (int k = 0; k < 3; k++) {
+                spots[i].cg_color.color[k] = (uint8_t)(white.color[k] + (red.color[k] - white.color[k]) * cg.level);
+            }
+        }
+    }
+
+    if (_cdir != _shown_cdir || _glider_on_top != _shown_on_top) {
+        invalidate();
+        _shown_cdir = _cdir;
+        _shown_on_top = _glider_on_top;
+    }
     for (int i = 0; i < CA_NUM_DIRS; i++) {
-        drawThermal(ths[i], i, (i == cg.slot) ? cg.level : -1.f);
+        if (spots[i] != _spots[i]) {
+            _spots[i] = spots[i];
+            damage(spotBox(i));
+        }
+    }
+}
+
+void ThermalAssist::paint(const BoundingBox &area) const
+{
+    for (int i = 0; i < CA_NUM_DIRS; i++) {
+        if (!spotBox(i).intersects(area)) {
+            continue;
+        }
+        const Point c = spotCenter(i);
+        if (i == 0) {
+            if (_spots[0].radius) {
+                drawGlider(c);
+            }
+        }
+        else {
+            const ucg_color_t &col = _spots[i].color;
+            MYUCG->setColor(col.color[0], col.color[1], col.color[2]);
+            MYUCG->drawDisc(c.x, c.y, _spots[i].radius, UCG_DRAW_ALL);
+            if (_spots[i].cg_radius) {
+                const ucg_color_t &mc = _spots[i].cg_color;
+                MYUCG->setColor(mc.color[0], mc.color[1], mc.color[2]);
+                MYUCG->drawDisc(c.x, c.y, _spots[i].cg_radius, UCG_DRAW_ALL);
+            }
+        }
     }
 }
 

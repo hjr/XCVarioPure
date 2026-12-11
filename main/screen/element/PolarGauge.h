@@ -10,16 +10,54 @@
 
 #include "ScreenElement.h"
 #include "LargeFigure.h"
+#include "AdaptUGC.h"
 #include "wind/Wind.h"
 #include "math/Trigonometry.h"
 #include "math/Units.h"
 
 #include <algorithm>
+#include <vector>
 
 class ArrowIndicator;
 class WindIndicator;
 class ThermalAssist;
+class Compositor;
+class PolarGauge;
 
+
+// a colored bow along the scale, from zero up to a value
+class GaugeBow : public ScreenElement
+{
+public:
+    GaugeBow(const PolarGauge &g, int16_t width, int16_t offset, int16_t cidx);
+    void set(int16_t idx);
+    void paint(const BoundingBox &area) const override;
+
+private:
+    BoundingBox arcBox(int16_t from, int16_t to) const;
+
+    const PolarGauge &_gauge;
+    const int16_t _width;
+    const int16_t _offset;
+    const int16_t _cidx;
+    int16_t _idx = 0;
+};
+
+// a disc on the outer side of the scale, marking a value
+class GaugeMark : public ScreenElement
+{
+public:
+    explicit GaugeMark(const PolarGauge &g);
+    void set(float val, ucg_color_t color);
+    void rescale() { set(_value, _color); }
+    void paint(const BoundingBox &area) const override;
+
+private:
+    const PolarGauge &_gauge;
+    float _value = 0.f;
+    Point _center;
+    ucg_color_t _color;
+};
 
 // map gauge values to gauge scale angles
 class GaugeFunc
@@ -40,13 +78,15 @@ protected:
     bool _log = false; // is the function logarithmic
 };
 
-// a polar gauge
+// a polar gauge, painting its scale or compass rose, and owning the indicators that go with it
 class PolarGauge : public ScreenElement
 {
     friend class ArrowIndicator;
     friend class WindIndicator;
     friend class LargeFigure;
     friend class ThermalAssist;
+    friend class GaugeBow;
+    friend class GaugeMark;
 
 public:
     using GaugeFlavor = enum : uint8_t { PURE, XCVPRO, GLOAD, COMPASS};
@@ -54,37 +94,51 @@ public:
     PolarGauge(int16_t refx, int16_t refy, int16_t scale_end, int16_t radius, GaugeFlavor flavor);
     ~PolarGauge();
     void enableWindIndicator(bool avg, bool live);
-    void forceAllRedraw();
+    void registerScale(Compositor &c);
+    void registerIndicators(Compositor &c);
     void setRange(float pos_range, float center_at, bool log);
     float getMRange() const { return _mrange; }
-    int16_t getDist05() const { return _dist05; }
     void setUnit(float uf) { _unit_fac = uf; }
     void setFigOffset(int16_t ox, int16_t oy);
-    void setFigExtras(bool show) { if ( _figure ) _figure->showExtras(show); }
+    void setFigExtras(bool show);
     void setFlavor(GaugeFlavor flavor) { _flavor = flavor; }
 
     using ScreenElement::draw;
     void draw(float a);
     void drawIndicator(float a);
     void drawPolarSink(mps_t a);
+    void showPolarSink(bool show);
     void drawAvgClimb();
     void drawFigure(float a);
+    void updateFigureLabel();
     void drawWind(WindData s, WindData i);
     using BowColorIdx = enum { GREEN, BLUE, ORANGE, RED };
-    void drawScale(float from = -1000., float to = -1000.);
-    void drawScaleBottom();
-    void drawRose(int16_t at = -1000) const;
-    void clearGauge();
-    void forceRedrawMode();
+    void paint(const BoundingBox &area) const override;
 
   private:
-    void colorRange(float from, float to) const;
+    struct ScaleLine {
+        float x[4];
+        float y[4];
+        BoundingBox box;
+        int16_t cidx;
+    };
+    struct ScaleLabel {
+        Point pos;
+        BoundingBox box;
+        char text[6];
+    };
+    void buildScale();
+    void drawScale(const BoundingBox &area) const;
+    void drawRose() const;
+    void colorRange(float from, float to, const BoundingBox &area) const;
 
   private:
     // indicator and attributes
     ArrowIndicator *_arrow = nullptr;
     WindIndicator *_wind_avg = nullptr;
     WindIndicator *_wind_live = nullptr;
+    GaugeBow *_polar_sink = nullptr;
+    GaugeMark *_climb_mark = nullptr;
     GaugeFlavor _flavor = PURE;
     float _scale_max = 1.57f; // half scale extend in rad
     int16_t _radius = 50; // pixel
@@ -92,14 +146,11 @@ public:
     float _range = 5.; // max positive value of the scale
     float _mrange = -5.; // resulting from range and zero_at, assuming an always symetric scale
     int16_t _dist05;
+    std::vector<ScaleLine> _scale_lines;
+    std::vector<ScaleLabel> _scale_labels;
     static constexpr const float IDX_SCALE = 360.f/My_PIf; // cut the scale range into discrete 0.5deg steps [rad]
     float _unit_fac = 1.f; // scale  from SI units to the gauge units
-    int16_t _old_idx = 360; // discretized previous index value
-    int16_t _old_bow_idx = 0;
-    int16_t _old_polar_sink = 0;
     mps_t _prev_climb = -1.f;
-    float _avg_climb = -1.f; // in vertical speed units
-    ucg_color_t _avg_climb_color;
 
     // gauge value as average or figures
     LargeFigure *_figure = nullptr;
@@ -122,10 +173,10 @@ public:
 
     // gauge helpers
     inline float clipValue(float a) const { return std::clamp(a, _mrange, _range); };
-    void drawDisc(float val) const;
-    void drawOneScaleLine(float a, int16_t l2, int16_t w, int16_t cidx) const;
-    void drawBow(int16_t idx, int16_t &old, int16_t w, int16_t off, int16_t cidx = 0) const;
-    void drawOneLabel(float val, int16_t labl) const;
-    void drawDirLabel(int16_t deg2, const char *labl) const;
+    Point discCenter(float val) const;
+    BoundingBox placeCorners(float si, float co, const float *along, const float *across, int n, float *xs, float *ys) const;
+    ScaleLine scaleLine(float a, int16_t l1_off, int16_t w, int16_t cidx) const;
+    void drawBow(int16_t idx, int16_t old, int16_t w, int16_t off, int16_t cidx, const BoundingBox &area) const;
+    ScaleLabel scaleLabel(float val, int16_t labl) const;
     void drawOneDot(int16_t a, int16_t size, int16_t cidx) const;
 };

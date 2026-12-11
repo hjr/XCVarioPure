@@ -21,7 +21,9 @@
 #include "screen/element/FlapsBox.h"
 #include "screen/element/Connection.h"
 #include "screen/element/ThermalAssist.h"
+#include "screen/element/LoadPeaks.h"
 #include "screen/MessageBox.h"
+#include "screen/Compositor.h"
 
 #include "sensor/imu/Accelerometer.h"
 #include "sensor/VarioFilter.h"
@@ -72,6 +74,8 @@ CruiseStatus* IpsDisplay::VCSTATgauge = nullptr;
 FlapsBox*   IpsDisplay::FLAPSgauge = nullptr;
 Temperature* IpsDisplay::OATgauge = nullptr;
 Connection* IpsDisplay::CONNgauge = nullptr;
+LoadPeaks*  IpsDisplay::LOADpeaks = nullptr;
+Compositor* IpsDisplay::compositor = nullptr;
 
 int16_t DISPLAY_H;
 int16_t DISPLAY_W;
@@ -95,7 +99,7 @@ Point IpsDisplay::screen_edge[4];
 
 static union {
     struct {
-        uint8_t bottom_dirty       : 1;
+        uint8_t qnh_dirty          : 1;
         uint8_t mode_dirty         : 1;
         uint8_t flp_speed_msg_shown : 1;
     };
@@ -172,9 +176,6 @@ void BoundingBox::add(const Point *pts, int n) {
 void BoundingBox::enlarge(int16_t val) {
     origin -= val;
     size += 2 * val;
-}
-void BoundingBox::move(Point delta) {
-    origin += delta;
 }
 bool BoundingBox::isIn(Point p) const {
     return p.x >= origin.x && p.x < (origin.x+size.x) && p.y >= origin.y && p.y < (origin.y+size.y);
@@ -380,6 +381,25 @@ static void initRefs()
     }
 }
 
+// the wind gauge shows a live (instant) wind, only the external one
+static bool instantWindShown()
+{
+    return wind_enable.get() == WA_EXTERNAL;
+}
+
+class UgcCanvas : public Canvas
+{
+public:
+    bool begin(const BoundingBox &tile) override {
+        IpsDisplay::ucg->setColor(1, COLOR_BLACK);
+        return IpsDisplay::ucg->startBuffering(tile.origin.x, tile.origin.y, tile.size.x, tile.size.y);
+    }
+    void end() override {
+        IpsDisplay::ucg->finishBuffering();
+    }
+};
+static UgcCanvas ugc_canvas;
+
 ////////////////////////////
 // IpsDisplay implementation
 IpsDisplay::IpsDisplay( AdaptUGC *aucg ) {
@@ -391,6 +411,7 @@ IpsDisplay::IpsDisplay( AdaptUGC *aucg ) {
     screen_edge[1] = {DISPLAY_W, 0};
     screen_edge[2] = {DISPLAY_W, DISPLAY_H};
     screen_edge[3] = {0, DISPLAY_H};
+    compositor = new Compositor(ugc_canvas, BoundingBox(0, 0, DISPLAY_W, DISPLAY_H), EGLIB_FRAMEBUFFER_SIZE / EGLIB_PIXEL_BYTES);
 
     setGlobalColors();
     initRefs();
@@ -462,9 +483,19 @@ void IpsDisplay::writeText( int line, std::string &text ){
 
 void IpsDisplay::clear(){
 	// ESP_LOGI(FNAME,"display clear()");
+	compositor->clear();
 	ucg->setColor( COLOR_BLACK );
 	ucg->drawBox( 0,0,DISPLAY_W,DISPLAY_H );
 	screens_init = INIT_DISPLAY_NULL;
+}
+
+// another screen takes over the display
+void IpsDisplay::releaseScreen()
+{
+    if ( ! compositor->isEmpty() ) {
+        compositor->clear();
+        screens_init &= ~(INIT_DISPLAY_RETRO | INIT_DISPLAY_GLOAD);
+    }
 }
 
 void IpsDisplay::setupDisplay() {
@@ -551,9 +582,6 @@ void IpsDisplay::initDisplay() {
 
     ucg->setFontPosBottom();
 
-    MAINgauge->drawScale();
-    MAINgauge->forceAllRedraw();
-
     if (!WNDgauge) {
         // create it always, because also the center aid is using it
         WNDgauge = new PolarGauge(AMIDX + AVGOFFX, AMIDY, 360, 
@@ -639,12 +667,24 @@ void IpsDisplay::initDisplay() {
         }
     }
 
-    // Unit's
-    if (TOPgauge) {
-        TOPgauge->drawUnit();
-    }
-
+    MAINgauge->updateFigureLabel();
     redrawValues();
+
+    MAINgauge->registerScale(*compositor);
+    WNDgauge->registerScale(*compositor);
+    if (thrmAssist) {
+        compositor->add(thrmAssist);
+    }
+    WNDgauge->registerIndicators(*compositor);
+    ScreenElement *flat[] = { S2FBARgauge, FLAPSgauge, MCgauge, BATgauge, ALTgauge, WNDicon, TOPgauge };
+    for (ScreenElement *e : flat) {
+        if (e) {
+            compositor->add(e);
+        }
+    }
+    MAINgauge->registerIndicators(*compositor);
+    compositor->add(MBOX);
+    compositor->invalidateAll();
 }
 
 void IpsDisplay::redrawValues()
@@ -682,51 +722,22 @@ void IpsDisplay::redrawValues()
     tick = 0; // enforce progressive elements
 }
 
-void IpsDisplay::setBottomDirty()
-{
-    flags.bottom_dirty = true;
-}
 void IpsDisplay::setCruiseChanged()
 {
     flags.mode_dirty = true;
 }
 void IpsDisplay::setQnhChanged() {
-    if ( ALTgauge ) {
-        ALTgauge->forceRedraw();
-    }
+    flags.qnh_dirty = true;
 }
 
 
 //////////////////////////////////////////////
 // The load display
 
-static float old_gmax = 100;
-static float old_gmin = -100;
-static float old_ias_max = -1;
-
-void IpsDisplay::drawLoadDisplayTexts(){
-	ucg->setFont(ucg_font_fub11_hr, true);
-	const char *text = "Peak G-Loads";
-	int16_t text_width = ucg->getStrWidth( text );
-	ucg->setPrintPos(DISPLAY_W-10-text_width, LOAD_MPG_POS);
-	ucg->setColor( COLOR_HEADER_LIGHT );
-	ucg->print( text );
-	text = "Peak IAS";
-	text_width = ucg->getStrWidth( text );
-	ucg->setPrintPos(DISPLAY_W-10-text_width, LOAD_MIAS_POS);
-	ucg->print( text );
-}
-
 void IpsDisplay::initLoadDisplay(){
 	clear();
 	ESP_LOGI(FNAME,"initLoadDisplay()");
-	ucg->setColor( COLOR_HEADER );
-	ucg->setFont(ucg_font_fub11_hr);
-	ucg->setPrintPos(20,20);
-	ucg->print("G-Force");
-	drawLoadDisplayTexts();
 	int max_gscale = gload_pos_limit.get() + 2;
-	int min_gscale = gload_neg_limit.get() - 2;
 	if ( ! MAINgauge ) { // shared with
         int16_t scale_geometry = gflags.isPro ? 90 : 128;
 		MAINgauge = new PolarGauge(AMIDX, AMIDY, scale_geometry, 
@@ -738,12 +749,15 @@ void IpsDisplay::initLoadDisplay(){
     MAINgauge->setFigExtras(false);
 	MAINgauge->setUnit(1.);
 	MAINgauge->setRange(max_gscale, 1.f, false);
-	MAINgauge->drawScale();
-	MAINgauge->forceAllRedraw();
-	old_gmax = 100;
-	old_gmin = -100;
-	old_ias_max = -1;
-	flags.bottom_dirty = false;
+    if ( ! LOADpeaks ) {
+        LOADpeaks = new LoadPeaks(DISPLAY_W-10, LOAD_MPG_POS, LOAD_MIAS_POS);
+    }
+
+    MAINgauge->registerScale(*compositor);
+    compositor->add(LOADpeaks);
+    MAINgauge->registerIndicators(*compositor);
+    compositor->add(MBOX);
+    compositor->invalidateAll();
 	ESP_LOGI(FNAME,"initLoadDisplay end");
 }
 
@@ -765,46 +779,9 @@ void IpsDisplay::drawLoadDisplay( float loadFactor ){
 	}
 
 	// Min/Max values
-	if( old_gmax != gload_pos_max.get() || old_gmin != gload_neg_max.get() || !(tick%10) ) {
-		if( gload_pos_max.get() < gload_pos_limit.get() && gload_neg_max.get() > gload_neg_limit.get()) {
-			ucg->setColor( COLOR_LGREY );
-		}
-		else {
-			ucg->setColor( COLOR_RED );
-		}
+	LOADpeaks->set(gload_pos_max.get(), gload_neg_max.get(), airspeed_max.get());
 
-		ucg->setFont(ucg_font_fub14_hr, true);
-		char buf[60];
-		sprintf( buf, "  %+1.1f / %+1.1f g", gload_pos_max.get(), gload_neg_max.get() );
-		int16_t text_width = ucg->getStrWidth( buf );
-		ucg->setPrintPos(DISPLAY_W-10-text_width, LOAD_MPG_POS+24);
-		ucg->print(buf);
-		old_gmax = gload_pos_max.get();
-		old_gmin = gload_neg_max.get();
-	}
-	if( old_ias_max != airspeed_max.get() || !(tick%10)){
-		if( airspeed_max.get() < v_max.get() ) {
-			ucg->setColor( COLOR_LGREY );
-		} else {
-			ucg->setColor( COLOR_RED );
-		}
-		
-		ucg->setFont(ucg_font_fub14_hr, true);
-		char buf[60];
-		snprintf( buf, sizeof(buf), "  %3d %s", fast_iroundf_positive(SpeedUnit->apply(airspeed_max.get())), SpeedUnit->getName() );
-		int16_t text_width = ucg->getStrWidth( buf );
-		ucg->setPrintPos(DISPLAY_W-10-text_width, LOAD_MIAS_POS+24);
-		ucg->print(buf);
-		old_ias_max = airspeed_max.get();
-	}
-
-	if( !(tick%10)){
-		drawLoadDisplayTexts();
-	}
-	if ( flags.bottom_dirty ) {
-		flags.bottom_dirty = false;
-		initLoadDisplay();
-	}
+	compositor->flush();
 }
 
 
@@ -813,14 +790,29 @@ void IpsDisplay::drawDisplay(){
 	if( !(screens_init & INIT_DISPLAY_RETRO) ){
 		initDisplay();
 		screens_init |= INIT_DISPLAY_RETRO;
-        return; // split the first draw into two calls
 	}
 
-    if ( tick == 0 ) {
-        // draw progressive elements
-        if ( TOPgauge ) {
-            TOPgauge->drawUnit();
+    if ( flags.qnh_dirty ) {
+        flags.qnh_dirty = false;
+        if ( ALTgauge ) {
+            ALTgauge->forceRedraw();
         }
+    }
+    const bool mode_changed = flags.mode_dirty;
+    if ( mode_changed ) {
+        flags.mode_dirty = false;
+        MAINgauge->updateFigureLabel();
+        if ( S2FBARgauge ) {
+            S2FBARgauge->forceRedraw();
+        }
+        if (VCSTATgauge) {
+            VCSTATgauge->draw();
+        }
+    }
+
+    if ( tick == 0 && TOPgauge ) {
+        // show progressive elements
+        TOPgauge->showMode(true);
     }
 	tick++;
 
@@ -830,11 +822,10 @@ void IpsDisplay::drawDisplay(){
     }
 
     // S2F bar
-    if ( (!(tick % 11) || flags.mode_dirty) && S2FBARgauge ) {
+    if ( (!(tick % 11) || mode_changed) && S2FBARgauge ) {
         // static float s=0; // check the bar code
         // s2fd = sin(s) * 42.;
         // s+=0.04;
-        if ( flags.mode_dirty ) S2FBARgauge->forceRedraw();
         S2FBARgauge->draw(Speed2Fly.getDelta(), CRMOD.getCMode());
     }
 
@@ -860,10 +851,15 @@ void IpsDisplay::drawDisplay(){
         ALTgauge->draw(altitude.get());
     }
 
-    // Wind & center aid
+    // Wind & center aid, the center aid replaces the compass rose while circling
+    const bool assist = thrmAssist && !CRMOD.getCMode();
+    if (thrmAssist) {
+        thrmAssist->setVisible(assist);
+    }
+    WNDgauge->setVisible(instantWindShown() && !assist);
     if (!(tick % 5)) {
-        if (thrmAssist && !CRMOD.getCMode()) {
-            thrmAssist->draw();
+        if (assist) {
+            thrmAssist->update();
         }
 
         WindData swind, iwind;
@@ -878,7 +874,7 @@ void IpsDisplay::drawDisplay(){
             iwind.raw = ext_inst_wind.get();
             swind.raw = ext_syn_wind.get();
         }
-        if (wind_enable.get() == WA_EXTERNAL && WNDgauge) {
+        if (instantWindShown()) {
             // static int idir=0;
             // static int ival=5;
             // the wind simulator to check the wind indicator
@@ -900,7 +896,9 @@ void IpsDisplay::drawDisplay(){
 
     // Vario indicator
     MAINgauge->draw(te_vario.get());
-    if (gflags.isPro && CRMOD.isGross()) {
+    const bool polar_sink = gflags.isPro && CRMOD.isGross();
+    MAINgauge->showPolarSink(polar_sink);
+    if (polar_sink) {
         MAINgauge->drawPolarSink(varioSensor->getPolarSink());
     }
 
@@ -934,24 +932,6 @@ void IpsDisplay::drawDisplay(){
         }
     }
 
-    // Cruise mode or circling
-    if( flags.mode_dirty ) {
-        // todo causes a little hick-up on the vario indicator
-        if (VCSTATgauge) {
-            VCSTATgauge->draw();
-        } else {
-            MAINgauge->forceRedrawMode();
-        }
-
-        if (thermal_assist.get()) {
-            WNDgauge->clearGauge();
-            if (CRMOD.getCMode() && wind_enable.get() == WA_EXTERNAL) {
-                WNDgauge->drawRose();
-            }
-        }
-        flags.mode_dirty = false;
-    }
-
     // Medium Climb Indicator
     if (!(tick % 4)) {
         // static float s = 0; // check the diamond
@@ -967,26 +947,8 @@ void IpsDisplay::drawDisplay(){
             TOPgauge->clearProgressive();
         }
     }
-    if (flags.bottom_dirty) {
-        ESP_LOGI(FNAME, "redraw scale bottom");
-        flags.bottom_dirty = false;
-        MAINgauge->drawScaleBottom();
-        MAINgauge->forceAllRedraw();
-        if (MCgauge)
-        {
-            MCgauge->forceRedraw();
-        }
-        if ( BATgauge ) {
-            BATgauge->forceRedraw();
-        }
-        if ( ALTgauge && ! gflags.isPro ) {
-            ALTgauge->forceRedraw();
-        }
-        if ( WNDicon ) {
-            WNDicon->forceRedraw();
-        }
-    }
-    // ESP_LOGI(FNAME,"IpsDisplay::drawDisplay  TE=%0.1f  x0:%d y0:%d x2:%d y2:%d", te, x0, y0, x2,y2 );
+
+    compositor->flush();
 }
 
 

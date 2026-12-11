@@ -28,11 +28,17 @@ S2FBar::S2FBar(int16_t cx, int16_t cy, int16_t width, int16_t gap) :
     _gap_half(gap/2),
     _step(stepFromWidth(width))
 {
-    _bbox = { Point(_ref.x - _width_half - 2, _ref.y - _gap_half - 4 * _step), Point(2 * _width_half + 2, 2 * _gap_half + 8 * _step) };
+    updateBounds();
+}
+
+void S2FBar::updateBounds()
+{
+    const int16_t half_height = std::max<int16_t>(_gap_half + 4 * _step + 4, SYMBOL_SIZE + 6);
+    setBounds(BoundingBox(_ref.x - _width_half - 2, _ref.y - half_height, 2 * _width_half + 5, 2 * half_height + 1));
 }
 
 
-void S2FBar::drawArrow(int16_t x, int16_t y, int16_t level)
+void S2FBar::drawArrow(int16_t x, int16_t y, int16_t level) const
 {
     constexpr int16_t gap = 2;
     int16_t height = _step;
@@ -59,7 +65,7 @@ void S2FBar::drawArrow(int16_t x, int16_t y, int16_t level)
     MYUCG->drawTriangle(x, y + l * (_step + gap), x + _width_half, y + l * gap, x, y + l * (_step + gap) + height);
 }
 
-void S2FBar::drawBlock(int16_t level)
+void S2FBar::drawBlock(int16_t level) const
 {
     if ( level == 0 ) {
         MYUCG->setColor(COLOR_DGREEN);
@@ -70,12 +76,11 @@ void S2FBar::drawBlock(int16_t level)
     MYUCG->drawRBox(_ref.x - _width_half + 3, _ref.y - _gap_half + 1, 2 * _width_half - 6, 2 * _gap_half - 3, 2);
 }
 
-void S2FBar::drawCircle(int16_t score)
+void S2FBar::drawCircle(int16_t score) const
 {
     // draw circle
     MYUCG->setColor(COLOR_S2F_ARROW);
-    MYUCG->drawCircle(_ref.x, _ref.y + 4, SYMBOL_SIZE, UCG_DRAW_UPPER_RIGHT | UCG_DRAW_LOWER_RIGHT | UCG_DRAW_LOWER_LEFT);
-    MYUCG->drawCircle(_ref.x, _ref.y + 4, SYMBOL_SIZE - 1, UCG_DRAW_UPPER_RIGHT | UCG_DRAW_LOWER_RIGHT | UCG_DRAW_LOWER_LEFT);
+    MYUCG->fillRingAA(_ref.x, _ref.y + 4, SYMBOL_SIZE - 1.5f, SYMBOL_SIZE + .5f, UCG_DRAW_UPPER_RIGHT | UCG_DRAW_LOWER_RIGHT | UCG_DRAW_LOWER_LEFT);
     int tipx = _ref.x - SYMBOL_SIZE;
     constexpr const int16_t S2FTS = SYMBOL_SIZE/2;
     MYUCG->drawTriangle(tipx - S2FTS +2, _ref.y + 4 + S2FTS +1, tipx + S2FTS+2, _ref.y + 4 + S2FTS -2, tipx, _ref.y + 4);
@@ -96,7 +101,7 @@ void S2FBar::drawCircle(int16_t score)
 // bars dice up 10 km/h steps
 void S2FBar::draw(mps_t s2fd, bool cruise)
 {
-    ESP_LOGI(FNAME,"S2FBar::draw cruise: %d, d%d", cruise, _dirty);
+    ESP_LOGI(FNAME,"S2FBar::draw cruise: %d", cruise);
     Hash current = _prev_hash;
     if ( cruise ) {
         // dice up into 10 kmh steps, map to -4..+4, 0 means no speed up/down
@@ -109,27 +114,24 @@ void S2FBar::draw(mps_t s2fd, bool cruise)
         current._cruise_mode = 0;
     }
 
-    if ( current._raw == _prev_hash._raw && !_dirty ) {
+    if ( current._raw == _prev_hash._raw ) {
         return;
     }
+    _prev_hash._raw = current._raw;
+    invalidate();
+}
 
-    MYUCG->startBuffering(_bbox.origin.x, _bbox.origin.y, _bbox.size.x +1, _bbox.size.y +1);
-    // MYUCG->setColor(COLOR_WHITE);
-    // MYUCG->drawFrame(_bbox.origin.x, _bbox.origin.y, _bbox.size.x + 1, _bbox.size.y + 1);
-
-    if ( cruise ) {
-        // ESP_LOGI(FNAME,"s2fbar %d %d", s2fd, level);
-        ESP_LOGI(FNAME,"S2FBar::draw s2fd: %.1f level: %d prev: %d", s2fd, current._s2f_level, _prev_hash._s2f_level);
-
+void S2FBar::paint(const BoundingBox &area) const
+{
+    const Hash &current = _prev_hash;
+    if ( current._cruise_mode ) {
         int16_t inc = (current._s2f_level > 0) ? 1 : -1;
         for (int16_t i = 0; i != current._s2f_level + inc; i += inc) {
             if (i != 0 || ((std::abs(i) == 3) && std::abs(current._s2f_level) != 3))
             {
                 drawArrow(_ref.x, _ref.y + (i > 0 ? 1 : -1) * _gap_half, i);
-                // ESP_LOGI(FNAME,"s2fbar draw %d,%d", i, (i*inc < 0)?0:inc);
             }
         }
-
 
         // Fill the gap with a block, color it if the speed is close to the target
         drawBlock(current._s2f_level);
@@ -137,11 +139,4 @@ void S2FBar::draw(mps_t s2fd, bool cruise)
     else {
         drawCircle(current._score);
     }
-    MYUCG->finishBuffering();
-
-    _prev_hash._raw = current._raw;
-    
-    _dirty = false;
 }
-
-

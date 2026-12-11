@@ -30,14 +30,21 @@ class WindIcon : public ScreenElement
     // API
     using ScreenElement::draw;
     void draw(WindData w);
+    void paint(const BoundingBox &area) const override;
 
   private:
+    Point iconCenter() const { return Point(_ref.x - _radius - 3, _ref.y - _radius); }
+    BoundingBox iconBox() const;
+    BoundingBox textBox() const { return BoundingBox(_ref.x, _ref.y - 26, 95, 30); }
+    BoundingBox headBox() const;
     void drawIcon(int16_t deg2) const;
     void drawStatic() const;
     void drawDirection() const;
 
   private: // attributes
     WindData _wind; // current wind data
+    int16_t _wdir_deg2 = 360; // the direction shown
+    bool _headref = false;
     int16_t _radius; // radius of the wind icon
     Point _arrow[4];
 };

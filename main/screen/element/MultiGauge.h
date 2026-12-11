@@ -26,14 +26,21 @@ public:
     // API
     void setDisplay(MultiDisplay d);
     void draw() override;
-    void drawUnit() const;
-    void clearProgressive() override;
+    void showMode(bool show);
+    void clearProgressive() override { showMode(false); }
+    void paint(const BoundingBox &area) const override;
 
     // attributes
 private:
     void update_nvs();
+    BoundingBox valueBox() const;
+    BoundingBox unitBox() const;
+    BoundingBox modeBox() const;
+    void paintUnit() const;
     MultiDisplay _display;
     bool _large;
+    bool _show_mode = true;
     SetupNG<float> *_nvsvar = nullptr;
     int val_prev = -1;
+    char _text[16] = "";
 };

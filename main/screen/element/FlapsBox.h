@@ -49,9 +49,11 @@ public:
     // void setLength(int16_t length);
     using ScreenElement::draw;
     void draw(mps_t ias);
+    void paint(const BoundingBox &area) const override;
 
 private:
-    void drawLabels(FBoxStateHash cs);
+    BoundingBox bandBox() const;
+    void drawLabels(FBoxStateHash cs) const;
 
 private: // attributes
     Flap* _flap;

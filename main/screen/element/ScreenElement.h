@@ -9,32 +9,46 @@
 #pragma once
 
 #include "IpsDisplay.h"
-#include "AdaptUGC.h"
 
 #include <cstdint>
 
+class Compositor;
+
+// A screen element registered with a compositor paints its current state on request, it never erases.
+// Any change of what it shows is reported as damage of its area, so the compositor repaints the area.
 class ScreenElement
 {
+    friend class Compositor;
+
 public:
     ScreenElement() = delete;
     constexpr ScreenElement(int16_t refx, int16_t refy) : _ref(refx, refy) {}
-    virtual ~ScreenElement() = default;
+    virtual ~ScreenElement();
     void setRef(Point r);
     inline void setRef(int16_t x, int16_t y) { setRef(Point(x, y)); }
     const BoundingBox& getBoundingBox() const { return _bbox; }
-    void forceRedraw() { _dirty = true; }
-    // virtual void update(const UiEvent&) {}
+    void setBounds(const BoundingBox &b);
+    // the old and the new area are repainted, also when the area stays
+    void redrawAt(const BoundingBox &b);
+    void damage(const BoundingBox &area) const;
+    void invalidate() const { damage(_bbox); }
+    void forceRedraw() { _dirty = true; invalidate(); }
+    void setVisible(bool v);
+    bool isVisible() const { return _visible; }
+    bool isAttached() const { return _compositor != nullptr; }
+
+    virtual void paint(const BoundingBox &area) const {}
+    virtual void attached(bool on) {}
     virtual void draw() {};
     virtual void draw(float a) { } // default implementation ignores the value
-    virtual void drawBG() {};
-    virtual void clearBG() {};
-    // virtual void drawStatic() { draw(); }
-    // virtual void clearStatic() { clearBG(); }
-    // virtual void drawProgressive(float a) { draw(a); }
     virtual void clearProgressive() {}
 
 public:
     Point _ref;
     bool _dirty = true;
     BoundingBox _bbox;
+
+private:
+    Compositor *_compositor = nullptr;
+    bool _visible = true;
 };

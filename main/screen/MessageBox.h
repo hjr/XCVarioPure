@@ -11,6 +11,7 @@
 #include "driver/time/ClockIntf.h"
 #include "driver/gpio/ESPRotary.h"
 #include "smp/Mutex.h"
+#include "element/ScreenElement.h"
 
 #include <deque>
 #include <cstdint>
@@ -19,7 +20,7 @@
 
 // print text into the bottom line of the screen
 // move the message, so that it is readable as a whole
-// clip the message line from the current screen
+// on a screen of the compositor it is the top layer, on any other screen it clips the message line from the screen
 //
 // alarm levels are 1, 2, 3, 4
 // 1: queued, stays for 10 seconds visible, blue line on top
@@ -44,7 +45,7 @@ struct ScreenMsg {
 };
 
 
-class MessageBox final : public Clock_I, public RotaryReceiver
+class MessageBox final : public ScreenElement, public Clock_I, public RotaryReceiver
 {
     using MessagePtr = std::unique_ptr<ScreenMsg>;
 
@@ -58,7 +59,9 @@ public:
     uint8_t pushMessage(int alert_level, const char* msg, int to = 0, bool confirm = false);
     void popMessage(uint8_t id = 0);
     void keepMessage(uint8_t id, int to = 0);
-    bool draw();
+    void draw();
+    void paint(const BoundingBox &area) const override;
+    void attached(bool on) override;
     int16_t getBoxHeight() const { return MSG_BOX_HEIGHT; }
     int16_t getBoxWidth() const;
     int16_t getCharWidth(char c) const;
@@ -80,7 +83,11 @@ private:
     // helper
     MessageBox();
     bool nextMsg();
-    void removeMsg();
+    void show(bool whole);
+    void hide();
+    void clearBox() const;
+    void paintText() const;
+    void clip(bool on);
 
 private:
     MessagePtr current = nullptr;
@@ -91,6 +98,8 @@ private:
     int _nr_scroll = 0;
     int _msg_to = 0;
     bool _active = false;
+    bool _flash_red = false;
+    bool _clipped = false;
 };
 
 // exposed pointer to the message box

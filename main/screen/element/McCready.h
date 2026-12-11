@@ -17,11 +17,12 @@
 class McCready : public ScreenElement
 {
 public:
-    McCready(int16_t cx, int16_t cy) : ScreenElement(cx, cy) {}
+    McCready(int16_t cx, int16_t cy);
     // API
-    void setLarge(bool l) { _large = l; _x_offset = l ? 10 : 0; }
+    void setLarge(bool l);
     using ScreenElement::draw;
     void draw(mps_t mc);
+    void paint(const BoundingBox &area) const override;
 
     // attributes
 private:

@@ -55,6 +55,18 @@ jobs:
         git status
         git describe --tags --dirty || echo "describe failed"
 
+    - name: Display compositor tests
+      shell: bash
+      run: |
+        docker run --rm \
+          -v ${{ github.workspace }}:/project \
+          -w /project \
+          espressif/idf:release-v5.4 \
+          bash -c ". \$IDF_PATH/export.sh > /dev/null && \
+            cmake -S tools/display_test -B build_display_test && \
+            cmake --build build_display_test -j && \
+            ctest --test-dir build_display_test --output-on-failure"
+
     - name: Build
       shell: bash
       run: |
