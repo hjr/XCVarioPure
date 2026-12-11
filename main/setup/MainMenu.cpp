@@ -896,7 +896,7 @@ static void system_menu_create_hardware(SetupMenu *top) { // dynamic!
             top->addEntry(velocity);
         }
 
-        if (accSensor) { // could be a client
+        if (imuSensor && gflags.expert) { // not on a client
             SetupMenu* ahrs = new SetupMenu("IMU & AHRS", system_menu_create_hardware_imu);
             top->addEntry(ahrs);
         }

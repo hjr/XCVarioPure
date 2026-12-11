@@ -505,45 +505,40 @@ void system_menu_create_hardware_ahrs_parameter(SetupMenu *top) {
 }
 
 void system_menu_create_hardware_imu(SetupMenu *top) {
-    if ( imuSensor ) {
+
 #ifdef DEBUG_AND_TEST
-        SetupMenuSelect* imu_calib_collect = new SetupMenuSelect("IMU Reference", RST_NONE, imu_calib);
-        imu_calib_collect->setHelp("Calibrate IMU to glider reference. Run the procedure by selecting Start.");
-        imu_calib_collect->addEntry("Cancel", 0);
-        if (!airborne.get()) {
-            imu_calib_collect->addEntry("Start Calib.", 1);
-        }
-        imu_calib_collect->addEntry("Reset", 2);
-        top->addEntry(imu_calib_collect);
+    SetupMenuSelect* imu_calib_collect = new SetupMenuSelect("IMU Reference", RST_NONE, imu_calib);
+    imu_calib_collect->setHelp("Calibrate IMU to glider reference. Run the procedure by selecting Start.");
+    imu_calib_collect->addEntry("Cancel", 0);
+    if (!airborne.get()) {
+        imu_calib_collect->addEntry("Start Calib.", 1);
+    }
+    imu_calib_collect->addEntry("Reset", 2);
+    top->addEntry(imu_calib_collect);
 #endif
 
-        if ( gflags.expert ) {
-            SetupMenuSelect* gyro_reset = new SetupMenuSelect("Gyro Zero", RST_NONE, imu_calib);
-            gyro_reset->setHelp("Reset gyro bias to zero");
-            gyro_reset->addEntry("Cancel", 0);
-            gyro_reset->addEntry("Gyro Reset", 4);
-            top->addEntry(gyro_reset);
+    SetupMenuSelect* gyro_reset = new SetupMenuSelect("Gyro Zero", RST_NONE, imu_calib);
+    gyro_reset->setHelp("Reset gyro bias to zero");
+    gyro_reset->addEntry("Cancel", 0);
+    gyro_reset->addEntry("Gyro Reset", 4);
+    top->addEntry(gyro_reset);
 
-            SetupMenuDisplay* imus = new SetupMenuDisplay("Imu Status", imu_status_action);
-            top->addEntry(imus);
-        }
+    SetupMenuDisplay* imus = new SetupMenuDisplay("Imu Status", imu_status_action);
+    top->addEntry(imus);
 
-        if ( imuSensor->hasHeatCtlr() ) {
-            SetupMenuValFloat* tcontrol = new SetupMenuValFloat("Temp Control", "°C", nullptr, &mpu_temperature, RST_NONE, false);
-            tcontrol->setPrecision(0);
-            tcontrol->setHelp("Target temperature of AHRS sensor temp-controler");
-            top->addEntry(tcontrol);
-        }
-    }
+    if ( imuSensor->hasHeatCtlr() ) {
+        SetupMenuValFloat* tcontrol = new SetupMenuValFloat("Temp Control", "°C", nullptr, &mpu_temperature, RST_NONE, false);
+        tcontrol->setPrecision(0);
+        tcontrol->setHelp("Target temperature of AHRS sensor temp-controler");
+        top->addEntry(tcontrol);
+   }
 
     // the optional AHRS NMEA sentences moved to the Navi device menu (SubMenuDevices.cpp)
 
 #ifdef DEBUG_AND_TEST
-    if ( imuSensor ) {
-        SetupMenu *ahrspa = new SetupMenu("Parameters", system_menu_create_hardware_ahrs_parameter);
-        ahrspa->setHelp("AHRS constants such as gyro trust and filtering");
-        top->addEntry(ahrspa);
-    }
+    SetupMenu *ahrspa = new SetupMenu("Parameters", system_menu_create_hardware_ahrs_parameter);
+    ahrspa->setHelp("AHRS constants such as gyro trust and filtering");
+    top->addEntry(ahrspa);
 #endif
 }
 
