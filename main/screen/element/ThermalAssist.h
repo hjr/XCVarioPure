@@ -8,7 +8,9 @@
 
 #pragma once
 
+#include "ScreenElement.h"
 #include "IpsDisplay.h"
+#include "AdaptUGC.h"
 #include "sensor/Filters.h"
 #include "math/Units.h"
 
@@ -34,20 +36,30 @@ struct Thermal {
     float getStrength() const;
 };
 
-class ThermalAssist {
+class ThermalAssist : public ScreenElement {
     friend Thermal;
 public:
     static ThermalAssist *create(PolarGauge &g);
     static void remove();
     void checkHeading(rad_t vheading, rad_t omega, rad_t bank); // 10Hz ticker
-    void draw();
+    void update();
     void setGliderOnTop(bool onTop) { _glider_on_top = onTop; }
+    void paint(const BoundingBox &area) const override;
 
 private:
+    struct Spot {
+        int16_t radius = 0;     // of a thermal disc, or 1 for the glider shown
+        ucg_color_t color;
+        int16_t cg_radius = 0;  // the thermal CG mark on top, 0 for none
+        ucg_color_t cg_color;
+        bool operator!=(const Spot &o) const;
+    };
+
     ThermalAssist(PolarGauge &g);
     int slotDir(int i) const;
-    void drawThermal(float th_strength, int idir, float cg_level = -1.f);
-    void drawGlider(Point center);
+    Point spotCenter(int i) const;
+    BoundingBox spotBox(int i) const;
+    void drawGlider(Point center) const;
     // int maxClimbIndex();
     bool calcThermalCG(const float ths[], ThermalCG &cg) const;
     void normStrengths(float ths[]) const;
@@ -81,9 +93,10 @@ private:
     float    _shift_target = 0.f;    // wanted center shift [m]
     rad_t    _turned = 0.f;          // holdoff: turned angle since last maneuver
     bool     _roll_onset = false;
-    // pixel clean bit bubbles
-    Point _last_center;
-    int16_t _last_radius = 0;
+    // what is shown, spot 0 is the glider
+    Spot _spots[CA_NUM_DIRS];
+    uint8_t _shown_cdir = 0;
+    bool _shown_on_top = true;
 };
 
 extern ThermalAssist  *thrmAssist;

@@ -44,6 +44,7 @@ void MessageBox::createMessageBox()
 }
 
 MessageBox::MessageBox() :
+    ScreenElement(0, 0),
     Clock_I(CLOCK_DIVIDER),
     RotaryReceiver()
 {
@@ -126,14 +127,6 @@ void MessageBox::keepMessage(uint8_t id, int to)
 // returns true in case a message is now on the display
 bool MessageBox::nextMsg()
 {
-    const int16_t dheight = MYUCG->getDisplayHeight();
-    const int16_t dwidth = MYUCG->getDisplayWidth();
-    // clear message area
-    if ( current ) {
-        MYUCG->undoClipRange();
-    }
-    removeMsg();
-
     {
         // make this block atomic
         std::lock_guard<SemaphoreMutex> lock(_list_mutex);
@@ -142,75 +135,137 @@ bool MessageBox::nextMsg()
             _msg_list.pop_front();
         }
         else {
-            // All done
             current = nullptr;
-            return false;
         }
+    }
+    if ( ! current ) {
+        // All done
+        hide();
+        return false;
     }
     if ( current->wantsConfirmation() ) {
         attach(); // observe rotary for confirmation
         current->text += ", please confirm";
     }
 
-    // prepare screen with a colored line on top
+    const int16_t dwidth = MYUCG->getDisplayWidth();
+    MYUCG->setFont(ucg_font_fub14_hr, true);
+    const int16_t w = MYUCG->getStrWidth(current->text.c_str());
+    _print_pos = 1;
+    if  ( current->alert_level == 4 && w < dwidth ) {
+        _print_pos = (dwidth - w) / 2; // center text
+    }
+    _flash_red = false;
+
+    // set time counter
+    _start_scroll = 0;
+    _nr_scroll = std::max(w - dwidth +2, 0);
+    _msg_to = (current->_time_out > 0) ? current->_time_out :  current->alert_level * 10; // x 10 sec
+    _msg_to *= (1000/(CLOCK_DIVIDER*Clock::TICK_ATOM)); // convert to ticks
+
+    show(true);
+    return true;
+}
+
+void MessageBox::clip(bool on)
+{
+    if ( on && !_clipped ) {
+        MYUCG->setClipRange(0, 0, MYUCG->getDisplayWidth(), MYUCG->getDisplayHeight() - MSG_BOX_HEIGHT);
+    }
+    else if ( !on && _clipped ) {
+        MYUCG->undoClipRange();
+    }
+    _clipped = on;
+}
+
+// on a screen of its own: whole clears the box first, else the opaque text overwrites the previous one
+void MessageBox::show(bool whole)
+{
+    if ( isAttached() ) {
+        invalidate();
+        return;
+    }
+    clip(false);
+    if ( whole ) {
+        clearBox();
+    }
+    paintText();
+    clip(true);
+}
+
+void MessageBox::hide()
+{
+    if ( isAttached() ) {
+        invalidate();
+        return;
+    }
+    clip(false);
+    clearBox();
+}
+
+void MessageBox::clearBox() const
+{
+    MYUCG->setColor(COLOR_BLACK);
+    MYUCG->drawBox(0, MYUCG->getDisplayHeight() - MSG_BOX_HEIGHT, MYUCG->getDisplayWidth(), MSG_BOX_HEIGHT);
+}
+
+void MessageBox::paintText() const
+{
+    const int16_t dheight = MYUCG->getDisplayHeight();
     if ( current->alert_level == 1 || current->alert_level >= 5 ) {
         MYUCG->setColor(COLOR_BLUE);
     }
     else if ( current->alert_level == 2 ) {
         MYUCG->setColor(COLOR_WARN);
     }
-    else if ( current->alert_level >= 3 ) {
+    else {
         MYUCG->setColor(COLOR_RED);
     }
-    MYUCG->drawHLine(0, dheight - MSG_BOX_HEIGHT, dwidth);
+    MYUCG->drawHLine(0, dheight - MSG_BOX_HEIGHT, MYUCG->getDisplayWidth());
+
     MYUCG->setFont(ucg_font_fub14_hr, true);
-    _print_pos = 1;
-    if  ( current->alert_level == 4 ) {
-        // center text
-        int16_t w = MYUCG->getStrWidth(current->text.c_str());
-        if ( w < dwidth ) {
-            _print_pos = (dwidth - w) / 2;
-        }
-    }
-    MYUCG->setPrintPos(_print_pos, dheight-2);
-    MYUCG->setColor(COLOR_WHITE);
     MYUCG->setFontPosBottom();
-
+    MYUCG->setPrintPos(_print_pos, dheight-2);
+    if ( _flash_red ) {
+        MYUCG->setColor(COLOR_RED);
+    }
+    else {
+        MYUCG->setColor(COLOR_WHITE);
+    }
     MYUCG->print(current->text.c_str());
-
-    // Exclude the message area for the rest of the system
-    MYUCG->setClipRange(0, 0, dwidth, dheight - MSG_BOX_HEIGHT);
-
-    // set time counter
-    _start_scroll = 0;
-    _nr_scroll = std::max(MYUCG->getStrWidth(current->text.c_str()) - dwidth +2, 0);
-    _msg_to = (current->_time_out > 0) ? current->_time_out :  current->alert_level * 10; // x 10 sec
-    _msg_to *= (1000/(CLOCK_DIVIDER*Clock::TICK_ATOM)); // convert to ticks
-
-    return true;
 }
 
-void MessageBox::removeMsg()
+void MessageBox::paint(const BoundingBox &area) const
 {
-    MYUCG->setColor(COLOR_BLACK);
-    MYUCG->drawBox(0, MYUCG->getDisplayHeight() - MSG_BOX_HEIGHT, MYUCG->getDisplayWidth(), MSG_BOX_HEIGHT);
-    MYUCG->setColor(COLOR_WHITE);
+    if ( ! current ) {
+        return;
+    }
+    clearBox();
+    paintText();
+}
+
+void MessageBox::attached(bool on)
+{
+    if ( on ) {
+        clip(false);
+        const int16_t dheight = MYUCG->getDisplayHeight();
+        setBounds(BoundingBox(0, dheight - MSG_BOX_HEIGHT, MYUCG->getDisplayWidth(), MSG_BOX_HEIGHT));
+    }
+    else if ( current ) {
+        show(true);
+    }
 }
 
 // drive and draw the message box
 // only call when there are messages queued
-// returns true when the message box has finished
-bool MessageBox::draw()
+void MessageBox::draw()
 {
-    const int16_t dheight = MYUCG->getDisplayHeight();
-    const int16_t dwidth = MYUCG->getDisplayWidth();
-
     ESP_LOGI(FNAME, "draw message");
     if ( _msg_to <= 0 ) {
         if ( ! nextMsg() ) {
             Clock::stop(this);
             ESP_LOGI(FNAME, "message tick stopped");
-            return true;
+            return;
         }
     }
 
@@ -224,34 +279,14 @@ bool MessageBox::draw()
         if (_start_scroll > (2000/(CLOCK_DIVIDER*Clock::TICK_ATOM)) && _nr_scroll > 0) {
             _nr_scroll--;
             _print_pos--;
-            MYUCG->undoClipRange();
-            MYUCG->setFont(ucg_font_fub14_hr, true);
-            MYUCG->setColor(COLOR_WHITE);
-            MYUCG->setFontPosBottom();
-            MYUCG->setPrintPos(_print_pos, dheight-2);
-            MYUCG->print(current->text.c_str());
-            MYUCG->setClipRange(0, 0, dwidth, dheight - MSG_BOX_HEIGHT);
+            show(false);
         }
     }
-    else {
+    else if ( (_start_scroll % 2) == 0 ) {
         // flash the message
-        if ( (_start_scroll % 2) == 0 ) {
-            MYUCG->undoClipRange();
-            if ( _start_scroll & 0x2) {
-                MYUCG->setColor(COLOR_RED);
-            }
-            else {
-                MYUCG->setColor(COLOR_WHITE);
-            }
-            MYUCG->setFont(ucg_font_fub14_hr, true);
-            MYUCG->setFontPosBottom();
-            MYUCG->setPrintPos(_print_pos, dheight-2);
-            MYUCG->print(current->text.c_str());
-            MYUCG->setClipRange(0, 0, dwidth, dheight - MSG_BOX_HEIGHT);
-            MYUCG->setColor(COLOR_WHITE);
-        }
+        _flash_red = _start_scroll & 0x2;
+        show(false);
     }
-    return false;
 }
 
 int16_t MessageBox::getBoxWidth() const

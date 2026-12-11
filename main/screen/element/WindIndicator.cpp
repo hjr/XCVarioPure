@@ -10,7 +10,6 @@
 
 #include "math/Floats.h"
 #include "PolarGauge.h"
-#include "LargeFigure.h"
 #include "Colors.h"
 #include "AdaptUGC.h"
 #include "setup/SetupNG.h"
@@ -25,22 +24,13 @@ int16_t WindIndicator::_cwidth = 0;
 
 
 WindIndicator::WindIndicator(PolarGauge &g, bool live) :
+    ScreenElement(g._ref.x, g._ref.y),
     _gauge(g),
     _live(live)
 {
     MYUCG->setFont(ucg_font_fub14_hr);
     _cheight = MYUCG->getFontAscent() - MYUCG->getFontDescent();
     _cwidth = MYUCG->getStrWidth("0");
-    ESP_LOGI(FNAME, "asc %d %d", MYUCG->getFontAscent(), MYUCG->getFontDescent());
-    ESP_LOGI(FNAME, "sw %d", _cwidth);
-
-    constexpr int16_t W = 38;
-    constexpr int16_t I = 18;
-    _indgeom[0] = { 0, 90 };
-    _indgeom[1] = { W/2, 25};
-    _indgeom[2] = { I/2, 0};
-    _indgeom[3] = { -I/2, 0};
-    _indgeom[4] = { -W/2, 25};
 
     if ( _live ) {
         _color = { COLOR_ORANGE};
@@ -50,107 +40,132 @@ WindIndicator::WindIndicator(PolarGauge &g, bool live) :
     }
 }
 
-// Check if changed
-// -> clear, and take over new values (but not draw)
-bool WindIndicator::changed(WindData w)
+// a new wind, the direction relative to the gauge, northwind as 0°
+void WindIndicator::set(WindData w)
 {
-    if (w != _wind) {
-        drawWind(true);
-        _gauge.drawRose(_wind.getDeg());
-        _wind = w;
-        ESP_LOGI(FNAME, "Wind (%d,%.2f)", _wind.getDeg(), _wind.getVal());
-        if ( !_wind.isValid() ) {
-            return false;
-        }
-        return true;
+    if (w == _wind) {
+        return;
     }
-    return false;
-}
-
-// direction [°], northwind as 0°; strength [any]
-// wval < 0 just removes the
-bool WindIndicator::draw(WindData w)
-{
     ESP_LOGI(FNAME, "Wind (%d,%.2f)", w.getDeg(), w.getVal());
-    if (w != _wind) {
-        drawWind(true);
-        _gauge.drawRose(_wind.getDeg());
-        _wind = w;
-        if ( !_wind.isValid() ) {
-            return false;
-        }
-        drawWind(false);
-        return true;
+    if (_wind.isValid()) {
+        damageShown(geometry());
     }
-    return false;
+    _wind = w;
+    if (!_wind.isValid()) {
+        _bbox = BoundingBox();
+        return;
+    }
+    const Geometry g = geometry();
+    _bbox = textBox(g).unite(tipBox(g));
+    damageShown(g);
 }
 
+// the number and the tip lie on opposite sides of the gauge, the area between them is left alone
+void WindIndicator::damageShown(const Geometry &g) const
+{
+    damage(textBox(g));
+    damage(tipBox(g));
+}
 
 // 0° reference on top of the compass rose
-void WindIndicator::drawWind(bool erase)
+WindIndicator::Geometry WindIndicator::geometry() const
 {
-    ESP_LOGI(FNAME, "wind deg:%d, v:%.1f ", _wind.getDeg(), _wind.getVal());
-    float si = -fast_sin_idx(_wind.getDeg2());
-    float co = fast_cos_idx(_wind.getDeg2());
+    const float si = -fast_sin_idx(_wind.getDeg2());
+    const float co = fast_cos_idx(_wind.getDeg2());
+    // every point rounded once from its exact position, so the tip stays symmetric at any angle
+    auto x_at = [&](float along, float across) { return _gauge._ref.x + si * along + co * across; };
+    auto y_at = [&](float along, float across) { return _gauge._ref.y + co * along - si * across; };
+    auto at = [&](float along, float across) { return Point(fast_iroundf(x_at(along, across)), fast_iroundf(y_at(along, across))); };
 
-    int16_t x0 = si * (_gauge._radius-6);
-    int16_t y0 = co * (_gauge._radius-6);
-    int16_t x1 = x0 / 4;
-    int16_t y1 = y0 / 4;
-    if (erase) {
+    Geometry g;
+    const float r = _gauge._radius - 6;
+    g.value = fast_iroundf(_wind.getVal() * _gauge._unit_fac);
+    g.text_width = _cwidth * count_digits(g.value);
+    g.text = at(-r * 1.125f, 0);
+    g.text.x -= g.text_width / 2;
+    const float end = r * 1.25f;
+    if (_live) {
+        const float tip_end = _gauge._radius + 17;
+        const float len = r * 0.55f;
+        const float base = tip_end - len;
+        const float half = 11.f;
+        const float along[3] = {base, base, tip_end};
+        const float across[3] = {half, -half, 0};
+        for (int i = 0; i < 3; i++) {
+            g.live_x[i] = x_at(along[i], across[i]);
+            g.live_y[i] = y_at(along[i], across[i]);
+            g.tip[i] = at(along[i], across[i]);
+        }
+    }
+    else {
+        g.tip[0] = at(r, 1.f);
+        g.tip[1] = at(end, 1.f);
+        g.tip[2] = at(end, -1.f);
+        g.tip[3] = at(r, -1.f);
+    }
+    return g;
+}
+
+BoundingBox WindIndicator::textBox(const Geometry &g) const
+{
+    return BoundingBox(Point(g.text.x - 1, g.text.y - _cheight / 2 - 1), Point(g.text_width + 2, _cheight + 2));
+}
+
+BoundingBox WindIndicator::tipBox(const Geometry &g) const
+{
+    BoundingBox tip(g.tip[0], Point());
+    tip.add(g.tip + 1, _live ? 2 : 3);
+    tip.enlarge(2);
+    tip.size += 1;
+    return tip;
+}
+
+void WindIndicator::paint(const BoundingBox &area) const
+{
+    if (!_wind.isValid()) {
+        return;
+    }
+    const Geometry g = geometry();
+
+    // a number at where the wind is coming from, on a dark plate to stay readable over the thermal assist
+    const BoundingBox text = textBox(g);
+    if (text.intersects(area)) {
         MYUCG->setColor(COLOR_BLACK);
-    } else if (_wind.isDegraded()) {
+        MYUCG->fillRoundRectAA(text.origin.x - .5f, text.origin.y - .5f, text.right() - .5f, text.bottom() - .5f, 3.5f);
+    }
+    setWindColor();
+    if (text.intersects(area)) {
+        char buf[8];
+        sprintf(buf, "%d", g.value);
+        MYUCG->setFont(ucg_font_fub14_hr);
+        MYUCG->setFontPosCenter();
+        MYUCG->setPrintPos(g.text.x, g.text.y);
+        MYUCG->print(buf);
+        MYUCG->setFontPosBottom();
+    }
+    if (!tipBox(g).intersects(area)) {
+        return;
+    }
+
+    // a tip in direction the wind is blowing (180° other direction)
+    if (_live) {
+        // black along the slanted sides only, the base edge stays bare
+        static constexpr float outline[3] = {0.f, OUTLINE, OUTLINE};
+        MYUCG->setColor(COLOR_BLACK);
+        MYUCG->fillPolygonAA(g.live_x, g.live_y, 3);
+        setWindColor();
+        MYUCG->fillPolygonAA(g.live_x, g.live_y, 3, outline);
+    } else {
+        const Point *t = g.tip;
+        MYUCG->drawTetragon(t[0].x, t[0].y, t[1].x, t[1].y, t[2].x, t[2].y, t[3].x, t[3].y);
+    }
+}
+
+void WindIndicator::setWindColor() const
+{
+    if (_wind.isDegraded()) {
         MYUCG->setColor(COLOR_LGREY);
     } else {
         MYUCG->setColor(_color.color[0], _color.color[1], _color.color[2]);
     }
-    // a number at where the wind is coming from
-    int16_t value = fast_iroundf(_wind.getVal() * _gauge._unit_fac);
-    int16_t sw = _cwidth * count_digits(value);
-    int16_t xshift = sw / 2;
-    if (erase) {
-        MYUCG->drawBox(_gauge._ref.x - x0 - x1 / 2 - xshift, _gauge._ref.y - y0 - y1 / 2 - _cheight / 2, sw, _cheight);
-    } else {
-        char buf[8];
-        if (_wind.isValid()) {
-            sprintf(buf, "%d", value);
-        } else {
-            sprintf(buf, "oo");
-        }
-        MYUCG->setFont(ucg_font_fub14_hr);
-        MYUCG->setFontPosCenter();
-        MYUCG->setPrintPos(_gauge._ref.x - x0 - x1 / 2 - xshift, _gauge._ref.y - y0 - y1 / 2);
-        MYUCG->print(buf);
-        MYUCG->setFontPosBottom();
-    }
-
-    // a tip in direction the wind is blowing (180° other direction)
-    x0 += _gauge._ref.x;
-    y0 += _gauge._ref.y;
-    int16_t wx = fast_iroundf(si);
-    int16_t wy = fast_iroundf(co);
-    if (_live) {
-        int16_t bx = si * 4;
-        int16_t by = co * 4;
-        // ">" like arrow tip
-        MYUCG->drawLine(x0 + by, y0 - bx, x0 + x1, y0 + y1); // +(by,-bx)
-        MYUCG->drawLine(x0 + by + wy, y0 - bx - wx, x0 + x1 + wy, y0 + y1 - wx);
-        MYUCG->drawLine(x0 - by, y0 + bx, x0 + x1, y0 + y1); // +(-by,bx)
-        MYUCG->drawLine(x0 - by - wy, y0 + bx + wx, x0 + x1 - wy, y0 + y1 + wx);
-    } else {
-        // "-" like arrow tip
-        MYUCG->drawTetragon(x0 + wy, y0 - wx,
-            x0 + x1 + wy, y0 + y1 - wx, // +(wy,-wx)
-            x0 + x1 - wy, y0 + y1 + wx, // +(-wy,wx)
-            x0 - wy, y0 + wx);
-        // ESP_LOGI(FNAME, "x0, y0 (%d,%d)", x0, y0);
-    }
-}
-
-void WindIndicator::redrawBG()
-{
-    MYUCG->setColor(COLOR_MGREY);
-    IpsDisplay::drawPolygon(_arrow, 5);
-    // MYUCG->setColor(_color.color[0], _color.color[1], _color.color[2]);
-    // IpsDisplay::drawPolyFrame(_arrow, 5);
 }

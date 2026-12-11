@@ -13,6 +13,7 @@
 
 #include <string>
 #include <cstdint>
+#include <algorithm>
 
 typedef enum e_sreens { INIT_DISPLAY_NULL, INIT_DISPLAY_RETRO=1, INIT_DISPLAY_FLARM=2, INIT_DISPLAY_GLOAD=4, INIT_DISPLAY_HORIZON=8 } e_screens_t;
 extern int screens_init;
@@ -31,6 +32,8 @@ class CruiseStatus;
 class FlapsBox;
 class Quaternion;
 class Connection;
+class LoadPeaks;
+class Compositor;
 
 // Some geometry helper
 struct Point;
@@ -60,12 +63,40 @@ struct BoundingBox {
     Point size;
     constexpr BoundingBox() : origin(Point(0, 0)), size(Point(0, 0)) {}
     constexpr BoundingBox(Point org, Point siz) : origin(org), size(siz) {}
+    constexpr BoundingBox(int16_t x, int16_t y, int16_t w, int16_t h) : origin(Point(x, y)), size(Point(w, h)) {}
+    static constexpr BoundingBox around(Point c, int16_t r) { return BoundingBox(c.x - r, c.y - r, 2 * r + 1, 2 * r + 1); }
+    // text printed with the bottom font position at y, in a font of the given box height
+    static constexpr BoundingBox ofText(int16_t x, int16_t y, int16_t w, int16_t font_height) { return BoundingBox(x, y - font_height, w, font_height + 1); }
     constexpr void initialize(Point p) { origin = p; size =  Point(); }
     void add(Point p);
     void add(const Point *pts, int n);
     void enlarge(int16_t val);
-    void move(Point delta);
+    void move(Point delta) { origin += delta; }
     bool isIn(Point p) const;
+    constexpr int16_t right() const { return origin.x + size.x; }
+    constexpr int16_t bottom() const { return origin.y + size.y; }
+    constexpr bool isEmpty() const { return size.x <= 0 || size.y <= 0; }
+    constexpr int area() const { return isEmpty() ? 0 : size.x * size.y; }
+    constexpr bool intersects(const BoundingBox &b) const {
+        return !isEmpty() && !b.isEmpty() && origin.x < b.right() && b.origin.x < right()
+            && origin.y < b.bottom() && b.origin.y < bottom();
+    }
+    constexpr BoundingBox intersection(const BoundingBox &b) const {
+        const int16_t x = std::max(origin.x, b.origin.x);
+        const int16_t y = std::max(origin.y, b.origin.y);
+        return BoundingBox(x, y, std::max<int16_t>(std::min(right(), b.right()) - x, 0),
+            std::max<int16_t>(std::min(bottom(), b.bottom()) - y, 0));
+    }
+    constexpr BoundingBox unite(const BoundingBox &b) const {
+        if (isEmpty()) { return b; }
+        if (b.isEmpty()) { return *this; }
+        const int16_t x = std::min(origin.x, b.origin.x);
+        const int16_t y = std::min(origin.y, b.origin.y);
+        return BoundingBox(x, y, std::max(right(), b.right()) - x, std::max(bottom(), b.bottom()) - y);
+    }
+    constexpr bool operator==(const BoundingBox &b) const {
+        return origin.x == b.origin.x && origin.y == b.origin.y && size.x == b.size.x && size.y == b.size.y;
+    }
 };
 
 // Hesse form of a 2d straight line: Normal x Pxy + d = 0
@@ -105,13 +136,12 @@ public:
     static void drawPolyFrame(Point *pts, int n);
 
 	static void drawLoadDisplay( float loadFactor );
-	static void drawLoadDisplayTexts();
 	static void initDisplay();
     static void showProgressive() { if ( tick > PROGRESSIVE_TO ) tick = 0; } // show progressive elements for some time, then clear them
 	static void clear();   // erase whole display
+	static void releaseScreen();
 	static void redrawValues();
     // the following may be called from any context (!)
-	static void setBottomDirty();
 	static void setCruiseChanged();
     static void setQnhChanged();
 
@@ -131,6 +161,8 @@ public:
     static FlapsBox *FLAPSgauge;
     static Temperature* OATgauge;
     static Connection* CONNgauge;
+    static LoadPeaks* LOADpeaks;
+    static Compositor *compositor;
 
     static constexpr int PROGRESSIVE_TO = 1000;
     static int tick;

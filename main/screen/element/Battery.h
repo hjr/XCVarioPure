@@ -17,10 +17,11 @@ public:
     Battery(int16_t cx, int16_t cy);
     // API
     using BatteryDisplay = enum { BAT_NONE, BAT_PERCENTAGE, BAT_VOLTAGE, BAT_VOLTAGE_BIG };
-    void blank();
     void draw(float volt);
+    void paint(const BoundingBox &area) const override;
 
     // attributes
 private:
     int _charge = -1;
+    bool _blank = false;
 };

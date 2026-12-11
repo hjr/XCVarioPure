@@ -30,10 +30,21 @@ WindIcon::WindIcon(int16_t cx, int16_t cy, int16_t radius) :
     _arrow[1] = Point(0, -10 * scale); // Fin center
     _arrow[2] = Point(-30 * scale, -35 * scale); // Fin left
     _arrow[3] = Point(+30 * scale, -35 * scale); // Fin right
+    _bbox = iconBox().unite(textBox()).unite(headBox());
+}
+
+BoundingBox WindIcon::iconBox() const
+{
+    const Point c = iconCenter();
+    return BoundingBox::around(c, _radius + 1);
+}
+
+BoundingBox WindIcon::headBox() const
+{
+    return BoundingBox(_ref.x - _radius - 35, _ref.y - 2 * _radius - 17, 66, 18);
 }
 
 // direction [°], northwind as 0°; strength [any]
-// wval < 0 just removes the
 void WindIcon::draw(WindData w)
 {
     bool headref = wind_reference.get() == static_cast<int>(WindReference::WR_HEADING);
@@ -43,58 +54,67 @@ void WindIcon::draw(WindData w)
         ESP_LOGI(FNAME, "heading %.1f", Units::rad_to_deg(heading));
         wdir_deg2 = w.relToHeading(heading);
     }
-    bool dir_changed = wdir_deg2 != _wind.getDeg2();
+    if ( ! w.isValid() ) {
+        wdir_deg2 = 360; // if invalid, point north
+    }
+    bool dir_changed = wdir_deg2 != _wdir_deg2 || headref != _headref;
     bool changed = w != _wind;
 
-    if ( !changed && !dir_changed && ! _dirty ) {
+    if ( !changed && !dir_changed ) {
+        return;
+    }
+    if ( dir_changed ) {
+        damage(iconBox());
+        damage(headBox());
+    }
+    if ( changed ) {
+        damage(textBox());
+        damage(headBox());
+    }
+    _wind = w;
+    _wdir_deg2 = wdir_deg2;
+    _headref = headref;
+}
+
+void WindIcon::paint(const BoundingBox &area) const
+{
+    if ( iconBox().intersects(area) ) {
+        drawIcon(_wdir_deg2);
+    }
+    if ( headBox().intersects(area) ) {
+        if ( _headref ) {
+            drawDirection();
+        }
+        else {
+            drawStatic();
+        }
+    }
+    if ( !textBox().intersects(area) ) {
         return;
     }
 
-    _wind = w;
-
-    if (dir_changed || _dirty) {
-        drawIcon(_wind.isValid() ? wdir_deg2 : 360); // if invalid, point north
-        if ( headref ) {
-            // direction on top
-            drawDirection();
-        }
+    // put the wind strength behind
+    int wstrength = fast_iroundf(SpeedUnit->apply(_wind.getVal()));
+    MYUCG->setColor(COLOR_WGREY);
+    MYUCG->setFont(ucg_font_fub20_hn, true);
+    char s[16] = {"--"};
+    if (_wind.isValid()) {
+        snprintf(s, sizeof(s), "%2d", wstrength);
     }
-
-    if (changed || _dirty) {
-        // put the wind strength behind
-        int wstrength = fast_iroundf(SpeedUnit->apply(w.getVal()));
-        ESP_LOGI(FNAME, "Wind (%d,%d)", w.getDeg(), wstrength);
-        MYUCG->setColor(COLOR_WGREY);
-        MYUCG->setFont(ucg_font_fub20_hn, true);
-        char s[16] = {"--"};
-        if (_wind.isValid()) {
-            snprintf(s, sizeof(s), "%2d", wstrength);
-        }
-        // MYUCG->drawFrame(_ref.x, _ref.y - 26, 40, 26);
-        MYUCG->startBuffering(_ref.x, _ref.y - 26, 40, 26); // avoid artefacts when s shrinks
-        MYUCG->setPrintPos(_ref.x, _ref.y + 3);
-        MYUCG->print(s);
-        MYUCG->finishBuffering();
-        int16_t str_width = MYUCG->getStrWidth(s);
-        MYUCG->setPrintPos(_ref.x + str_width, _ref.y);
-        // MYUCG->drawFrame(_ref.x + str_width, _ref.y - 16, 55, 16);
-        MYUCG->startBuffering(_ref.x + str_width, _ref.y - 16, 55, 16); // avoid artefacts when s shrinks
-        MYUCG->setFont(ucg_font_fub11_hr);
-        MYUCG->setColor( COLOR_HEADER );
-        MYUCG->print(SpeedUnit->getName());
-        MYUCG->finishBuffering();
-        if (_dirty) drawStatic();
-    }
-    _dirty = false;
+    MYUCG->setPrintPos(_ref.x, _ref.y + 3);
+    MYUCG->print(s);
+    int16_t str_width = MYUCG->getStrWidth(s);
+    MYUCG->setPrintPos(_ref.x + str_width, _ref.y);
+    MYUCG->setFont(ucg_font_fub11_hr);
+    MYUCG->setColor( COLOR_HEADER );
+    MYUCG->print(SpeedUnit->getName());
 }
 
 // 0° reference on top of the icon
 void WindIcon::drawIcon(int16_t deg2) const
 {
-    Point center = Point(_ref.x - _radius - 3, _ref.y - _radius);
+    Point center = iconCenter();
     MYUCG->setColor(COLOR_MARINE);
-
-    MYUCG->startBuffering(center.x - _radius, center.y - _radius, 2*_radius +1, 2*_radius +1);
     MYUCG->drawDisc(center.x, center.y, _radius, UCG_DRAW_ALL);
 
     // an arrow tip in direction the wind is blowing (180° other direction)
@@ -105,9 +125,11 @@ void WindIcon::drawIcon(int16_t deg2) const
         tmp[i] += center;
     }
     MYUCG->setColor(COLOR_WHITE);
-    MYUCG->drawTriangle(tmp[0].x, tmp[0].y, tmp[1].x, tmp[1].y, tmp[2].x, tmp[2].y);
-    MYUCG->drawTriangle(tmp[0].x, tmp[0].y, tmp[3].x, tmp[3].y, tmp[1].x, tmp[1].y);
-    MYUCG->finishBuffering();
+    // the halves overlap at their common edge 0-1, so it shows no seam
+    static constexpr float first[3] = {-.5f, 0.f, 0.f};
+    static constexpr float second[3] = {0.f, 0.f, -.5f};
+    MYUCG->fillTriangleAA(tmp[0].x, tmp[0].y, tmp[1].x, tmp[1].y, tmp[2].x, tmp[2].y, first);
+    MYUCG->fillTriangleAA(tmp[0].x, tmp[0].y, tmp[3].x, tmp[3].y, tmp[1].x, tmp[1].y, second);
 }
 
 void WindIcon::drawStatic() const
@@ -124,9 +146,9 @@ void WindIcon::drawDirection() const
 {
     MYUCG->setFont(ucg_font_fub11_hr, true);
     MYUCG->setColor(COLOR_WGREY);
-    char s[16] = {"  ---  "};
+    char s[16] = {"---"};
     if ( _wind.isValid() ) {
-       sprintf(s, " %03d' ", _wind.getDeg());
+       sprintf(s, "%03d'", _wind.getDeg());
     }
     MYUCG->setPrintPos(_ref.x - _radius - MYUCG->getStrWidth(s)/2 - 2, _ref.y - 2 * _radius - 1);
     MYUCG->print(s);

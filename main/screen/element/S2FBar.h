@@ -23,17 +23,18 @@ public:
     S2FBar(int16_t cx, int16_t cy, int16_t width, int16_t gap);
 
     // API
-    constexpr void setWidth(int16_t width) { _width_half=width/2; _step = stepFromWidth(width); }
-    constexpr void setGap(int16_t gap) { _gap_half=gap/2; }
+    void setWidth(int16_t width) { _width_half=width/2; _step = stepFromWidth(width); updateBounds(); }
+    void setGap(int16_t gap) { _gap_half=gap/2; updateBounds(); }
     using ScreenElement::draw;
     void draw(mps_t s2fd, bool cruise);
+    void paint(const BoundingBox &area) const override;
 
 private:
     constexpr int16_t stepFromWidth(int16_t width) { return (width+4)/8; }
-    // void drawSpeed(mps_t v);
-    void drawBlock(int16_t level);
-    void drawCircle(int16_t score);
-    void drawArrow(int16_t x, int16_t y, int16_t level);
+    void updateBounds();
+    void drawBlock(int16_t level) const;
+    void drawCircle(int16_t score) const;
+    void drawArrow(int16_t x, int16_t y, int16_t level) const;
 
 private: // attributes
     union Hash {

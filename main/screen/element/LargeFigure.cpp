@@ -16,8 +16,10 @@
 #include "setup/SetupNG.h"
 #include "logdefnone.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 
 extern AdaptUGC *MYUCG;
 
@@ -28,58 +30,53 @@ extern AdaptUGC *MYUCG;
 LargeFigure::LargeFigure(int16_t x, int16_t y) :
     ScreenElement(x, y)
 {
-    constexpr int16_t tmp = 33;
-    _bbox.origin = Point(_ref.x - tmp + 3-10, _ref.y + 2 - 36/2);
-    _bbox.size = Point( 2*tmp + 7, 36);
+    measureValueBox();
+    _bbox = fullBox();
+    updateLabel();
 }
 
-bool LargeFigure::changed(float v)
+int16_t LargeFigure::unitBottom() const
+{
+    return valueBox().bottom() + AdaptUGC::fontBoxHeight(ucg_font_fub11_hr) + 5;
+}
+
+BoundingBox LargeFigure::labelBox() const
+{
+    return BoundingBox::ofText(_ref.x - 45, labelBottom(), 90, AdaptUGC::fontBoxHeight(ucg_font_fub11_hr));
+}
+
+BoundingBox LargeFigure::unitBox() const
+{
+    return BoundingBox::ofText(_ref.x - 30, unitBottom(), 60, AdaptUGC::fontBoxHeight(ucg_font_fub11_hr));
+}
+
+BoundingBox LargeFigure::fullBox() const
+{
+    if ( ! _show_extras ) {
+        return valueBox();
+    }
+    return valueBox().unite(labelBox()).unite(unitBox());
+}
+
+void LargeFigure::showExtras(bool show)
+{
+    _show_extras = show;
+    setBounds(fullBox());
+}
+
+void LargeFigure::set(float v)
 {
     int16_t ival = fast_iroundf(v * 10); // integer value in steps of 10th
-    if (_value != ival || _dirty) {
-        return true;
+    if ( _has_value && _value == ival ) {
+        return;
     }
-    return false;
+    _value = ival;
+    _has_value = true;
+    damage(valueBox());
 }
 
-void LargeFigure::draw() {
-    char s[32];
-    MYUCG->setFont(ucg_font_fub35_hn);
-    MYUCG->setFontPosCenter();
-    MYUCG->setColor(COLOR_WHITE);
-    if ( std::abs(_value) < 100 ) {
-        sprintf(s, "% 2.1f", float(_value) / 10.0f);
-    }
-    else if ( std::abs(_value) < 1000 ) {
-        sprintf(s, "% 3d", _value / 10);
-    }
-    else {
-        sprintf(s, " oo");
-    }
-    int16_t tmp = MYUCG->getStrWidth(s+1)/2;
-    ESP_LOGI(FNAME, "draw large figure val %d, str '%s', len %d", _value, s, tmp);
-    int16_t signwidth = MYUCG->getCharWidth(s[0]);
-    MYUCG->setPrintPos(_ref.x - tmp + 2-signwidth, _ref.y + 2);
-    constexpr int16_t tmpmax = 33; // maximum width of the figure (like -8.8), used for buffering and clearing
-    MYUCG->startBuffering(_ref.x - tmpmax + 3-10, _ref.y + 2 - 36/2, 2*tmpmax + 7, 36);
-    MYUCG->print(s);
-    MYUCG->finishBuffering();
-
-    // MYUCG->drawFrame(_ref.x - tmp + 3-10, _ref.y + 2 - 36/2, 2*tmp + 7, 36);
-    // MYUCG->drawFrame(_ref.x - tmp + 3-signwidth, _ref.y + 2 - fh/2, 
-    //     2 * tmp + signwidth, fh);
-    MYUCG->setFontPosBottom();
-    // ESP_LOGI(FNAME, "draw large figure w%d, a%d,d%d", tmp, MYUCG->getFontAscent(), MYUCG->getFontDescent());
-}
-
-void LargeFigure::drawStatic() {
-    // remove old mode
-    MYUCG->setColor(COLOR_BLACK);
-    MYUCG->drawBox(_ref.x - 56/2, _ref.y - 36/2 - 20, 56, 12);
-
-    // draw mode
-    MYUCG->setFont(ucg_font_fub11_hr, true);
-    MYUCG->setColor(COLOR_HEADER);
+void LargeFigure::updateLabel()
+{
     const char *mode = ""; // omit default "gross"
     if ( CRMOD.getVMode() == CruiseMode::MODE_REL_NETTO) {
         mode = "s-net";
@@ -87,27 +84,91 @@ void LargeFigure::drawStatic() {
     else if ( CRMOD.getVMode() == CruiseMode::MODE_NORMAL_NETTO) {
         mode = " net ";
     }
-    int16_t str_width = MYUCG->getStrWidth(mode);
-    ESP_LOGI(FNAME, "stringlength %s: %d, font height: %d", mode, str_width, MYUCG->getFontAscent() - MYUCG->getFontDescent());
-    MYUCG->setPrintPos(_ref.x - str_width / 2, _bbox.origin.y -6);
-    MYUCG->print(mode);
-
-    // draw unit
-    str_width = MYUCG->getStrWidth(VarioUnit->getName());
-    MYUCG->setPrintPos(_ref.x - str_width / 2, _bbox.origin.y + _bbox.size.y + MYUCG->getFontLineSpace() +5);
-    MYUCG->print(VarioUnit->getName());
+    if ( std::strcmp(mode, _label) != 0 ) {
+        std::strcpy(_label, mode);
+        damage(labelBox());
+    }
+    if ( _unit != VarioUnit->getName() ) {
+        _unit = VarioUnit->getName();
+        damage(unitBox());
+    }
 }
 
-void LargeFigure::draw(float val) {
-    int16_t ival = fast_iroundf(val * 10); // integer value in steps of 10th
+void LargeFigure::paint(const BoundingBox &area) const
+{
+    if ( _has_value && valueBox().intersects(area) ) {
+        paintValue();
+    }
+    if ( _show_extras ) {
+        paintExtras(area);
+    }
+}
 
-    // only print if there is a change
-    if (_value != ival || _dirty) {
-        _value = ival;
-        draw();
-        if ( _dirty && _show_extras) {
-            drawStatic();
+void LargeFigure::valueText(char *s, int16_t value)
+{
+    if ( std::abs(value) < 100 ) {
+        sprintf(s, "% 2.1f", float(value) / 10.0f);
+    }
+    else if ( std::abs(value) < 1000 ) {
+        sprintf(s, "% 3d", value / 10);
+    }
+    else {
+        sprintf(s, " oo");
+    }
+}
+
+// the digits centered, the sign left of them; set the font before
+int16_t LargeFigure::textLeft(const char *s)
+{
+    return 2 - MYUCG->getStrWidth(s + 1) / 2 - MYUCG->getCharWidth(s[0]);
+}
+
+// the sign sticks out of a box around the digits, so the box spans the widest text of every value
+void LargeFigure::measureValueBox()
+{
+    MYUCG->setFont(ucg_font_fub35_hn);
+    int16_t left = 0, right = 0;
+    char s[32];
+    auto span = [&](int16_t value) {
+        valueText(s, value);
+        const int16_t l = textLeft(s);
+        left = std::min(left, l);
+        right = std::max<int16_t>(right, l + MYUCG->getStrWidth(s));
+    };
+    for (int16_t sign : {-1, 1}) {
+        for (int16_t d = 0; d <= 9; d++) {
+            span(sign * d * 11);
+            span(sign * d * 110);
         }
     }
-    _dirty = false;
+    span(1000);
+    _value_left = left - 1;
+    _value_width = right - left + 2;
+}
+
+void LargeFigure::paintValue() const
+{
+    char s[32];
+    MYUCG->setFont(ucg_font_fub35_hn);
+    MYUCG->setFontPosCenter();
+    MYUCG->setColor(COLOR_WHITE);
+    valueText(s, _value);
+    MYUCG->setPrintPos(_ref.x + textLeft(s), _ref.y + 2);
+    MYUCG->print(s);
+    MYUCG->setFontPosBottom();
+}
+
+void LargeFigure::paintExtras(const BoundingBox &area) const
+{
+    MYUCG->setFont(ucg_font_fub11_hr, true);
+    MYUCG->setFontPosBottom();
+    MYUCG->setColor(COLOR_HEADER);
+    if ( labelBox().intersects(area) ) {
+        MYUCG->setPrintPos(_ref.x - MYUCG->getStrWidth(_label) / 2, labelBottom());
+        MYUCG->print(_label);
+    }
+    if ( unitBox().intersects(area) ) {
+        MYUCG->setPrintPos(_ref.x - MYUCG->getStrWidth(_unit) / 2, unitBottom());
+        MYUCG->print(_unit);
+    }
 }

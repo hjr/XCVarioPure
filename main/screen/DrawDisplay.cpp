@@ -39,6 +39,16 @@ QueueHandle_t uiEventQueue = nullptr;
 bool ui_update_done = false;
 
 
+// the vario and the g-meter screen are drawn by the compositor of IpsDisplay
+static bool compositedScreen()
+{
+    if (MenuRoot->inSetup()) {
+        return false;
+    }
+    const int screen = MenuRoot->getActiveScreen();
+    return screen == SCREEN_VARIO || screen == SCREEN_GMETER;
+}
+
 void UiEventLoop(void *arg)
 {
     ESPRotary &knob = *static_cast<ESPRotary *>(arg);
@@ -133,10 +143,7 @@ void UiEventLoop(void *arg)
                     }
                 } else if (detail == ScreenEvent::MSG_BOX) {
                     MenuEntry::helpScreenDirty(); // the box may cover the help area
-                    if (MBOX->draw()) { // time triggered mbox update
-                        // mbox finish, time to refresh the bottom line of the screen
-                        Display->setBottomDirty();
-                    }
+                    MBOX->draw(); // time triggered mbox update
                 } else if ( detail == ScreenEvent::FLARM_ALARM ) {
                     if ( ! FLARMSCREEN ) {
                         ESP_LOGI(FNAME,"Flarm::alarmLevel: %d, flarm_warning.get() %d", Flarm::alarmLevel(), flarm_warning.get() );
@@ -176,6 +183,9 @@ void UiEventLoop(void *arg)
             }
             else {
                 // ESP_LOGI(FNAME, "Unknown event %x", event);
+            }
+            if (!compositedScreen()) {
+                Display->releaseScreen();
             }
         }
 

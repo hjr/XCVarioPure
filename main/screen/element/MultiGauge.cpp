@@ -31,12 +31,47 @@ MultiGauge::MultiGauge(int16_t cx, int16_t cy, MultiDisplay d, bool l) :
     _large(l)
 {
     update_nvs();
+    _bbox = valueBox().unite(unitBox()).unite(modeBox());
 }
 
 void MultiGauge::setDisplay(MultiDisplay d)
 {
+    if ( d != _display ) {
+        invalidate();
+    }
     _display = d;
     update_nvs();
+}
+
+BoundingBox MultiGauge::valueBox() const
+{
+    if ( _large ) {
+        return BoundingBox::ofText(_ref.x - 100, _ref.y, 101, AdaptUGC::fontBoxHeight(ucg_font_fub25_hn));
+    }
+    return BoundingBox::ofText(_ref.x - 80, _ref.y, 81, AdaptUGC::fontBoxHeight(ucg_font_fub20_hn));
+}
+
+BoundingBox MultiGauge::unitBox() const
+{
+    const int16_t h = AdaptUGC::fontBoxHeight(ucg_font_fub11_hr);
+    return BoundingBox::ofText(_ref.x + 2, _ref.y - (_large ? 3 : 12), 42, h);
+}
+
+BoundingBox MultiGauge::modeBox() const
+{
+    const int16_t h = AdaptUGC::fontBoxHeight(ucg_font_fub11_hr);
+    if ( _large ) {
+        return BoundingBox::ofText(_ref.x + 2, _ref.y - 17, 42, h);
+    }
+    return BoundingBox::ofText(1, _ref.y + 18, 42, h);
+}
+
+void MultiGauge::showMode(bool show)
+{
+    if ( show != _show_mode ) {
+        _show_mode = show;
+        damage(modeBox());
+    }
 }
 
 // accepts speed in kmh IAS/TAS, translates into configured unit
@@ -92,35 +127,43 @@ void MultiGauge::draw()
     if (val_prev == val && ! _dirty) { return; }
     ESP_LOGI(FNAME, "draw val %d (old: %d)", val, val_prev);
 
-    if ( _large ) {
-        MYUCG->setFont(ucg_font_fub25_hn, true);
-    } else {
-        MYUCG->setFont(ucg_font_fub20_hn, true);
-    }
-    MYUCG->setColor(COLOR_WGREY);
-
-    char s[32] = {"   ---"};
+    char str[sizeof(_text)] = {"---"};
     if (_nvsvar->getValid()) {
         if (precision > 0) {
-            sprintf(s, "  %.*f", precision, fval);
+            snprintf(str, sizeof(str), "%.*f", precision, fval);
         } else {
             // here we have only positive values
             if ( val >= 0 ) {
-                sprintf(s, "  %3d", val);
+                snprintf(str, sizeof(str), "%3d", val);
             }
         }
     } else {
         ESP_LOGI(FNAME, "nvs val not valid");
     }
-
-    MYUCG->setPrintPos(_ref.x - MYUCG->getStrWidth(s), _ref.y);
-    MYUCG->print(s);
+    if ( std::strcmp(str, _text) != 0 ) {
+        std::strcpy(_text, str);
+        damage(valueBox());
+    }
 
     val_prev = val;
     _dirty = false;
 }
 
-void MultiGauge::drawUnit() const
+void MultiGauge::paint(const BoundingBox &area) const
+{
+    if ( _large ) {
+        MYUCG->setFont(ucg_font_fub25_hn, true);
+    } else {
+        MYUCG->setFont(ucg_font_fub20_hn, true);
+    }
+    MYUCG->setFontPosBottom();
+    MYUCG->setColor(COLOR_WGREY);
+    MYUCG->setPrintPos(_ref.x - MYUCG->getStrWidth(_text), _ref.y);
+    MYUCG->print(_text);
+    paintUnit();
+}
+
+void MultiGauge::paintUnit() const
 {
     MYUCG->setFont(ucg_font_fub11_hr);
     MYUCG->setColor( COLOR_HEADER );
@@ -177,25 +220,16 @@ void MultiGauge::drawUnit() const
         MYUCG->setPrintPos(_ref.x+3,_ref.y-3);
         MYUCG->print(unit_str);
         MYUCG->setPrintPos(_ref.x+3,_ref.y-17);
-        MYUCG->print(mode_str);
     } else {
         MYUCG->setPrintPos(_ref.x+3,_ref.y-12);
         MYUCG->print(unit_str);
         MYUCG->setPrintPos(4, _ref.y + 18);
+    }
+    if ( _show_mode ) {
         MYUCG->print(mode_str);
     }
 }
 
-void MultiGauge::clearProgressive()
-{
-    // currently only used for the top gauge, which is the only one with progressive elements (wind and heading)
-    MYUCG->setColor(COLOR_BLACK);
-    if (_large) {
-        MYUCG->drawBox(_ref.x + 3, _ref.y - 17 - 16, 40, 14);
-    } else {
-        MYUCG->drawBox(1, _ref.y + 1, 40, 14);
-    }
-}
 
 void MultiGauge::update_nvs()
 {
