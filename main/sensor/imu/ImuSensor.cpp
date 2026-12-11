@@ -110,9 +110,9 @@ bool MpuImu::probe(i2c_master_bus_handle_t bus) {
     return false;
 }
 
-std::string MpuImu::selfTest() {
+std::string MpuImu::selfTest(mpud::selftest_report_t* report) {
     mpud::selftest_t result;
-    if (_MPUdev.selfTest(&result) != ESP_OK) {
+    if (_MPUdev.selfTest(&result, report) != ESP_OK) {
         return "I2C";
     }
     std::string fail;

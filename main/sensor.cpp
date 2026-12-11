@@ -77,6 +77,9 @@
 #include <esp_chip_info.h>
 #include <driver/gpio.h>
 
+#include "setup/MainMenu.h"
+#include <ft_log.h>
+
 #include <string>
 #include <cstdio>
 #include <cstring>
@@ -96,7 +99,7 @@ SerialLine *S1 = nullptr;
 SerialLine *S2 = nullptr;
 
 // boot log
-std::string logged_tests;
+SharedString logged_tests;
 
 uint8_t gyro_flash_savings=0;
 
@@ -104,6 +107,15 @@ global_flags gflags = {};
 
 const constexpr char passed_text[] = "PASSED\n";
 const constexpr char failed_text[] = "FAILED\n";
+
+// worst IMU self-test axis as percent of the factory reference (0 if the chip has no reference)
+static int ft_worst_ratio(const float r[3]) {
+    float worst = 1.f;
+    for (int i = 0; i < 3; i++) {
+        if (r[i] > 0.f && fabsf(r[i] - 1.f) > fabsf(worst - 1.f)) worst = r[i];
+    }
+    return (r[0] > 0.f || r[1] > 0.f || r[2] > 0.f) ? (int)lroundf(worst * 100.f) : 0;
+}
 const constexpr char notfound_text[] = "NOT FOUND\n";
 
 // 5 Hz call
@@ -503,6 +515,15 @@ void system_startup(void *args){
         return; // do not continue with normal boot, OTA menu will take over;
     }
 
+    // Factory mode: record the assembly assessment into the factory test log
+    if (normal_setup.get() == 0 && ft::begin()) {
+        char hw[20];
+        snprintf(hw, sizeof(hw), "XCV-%d", hardwareRevision.get() + 18);
+        ft::note("ID", SetupCommon::getDefaultID());
+        ft::note("HW", hw);
+        ft::note("FW", FW_VERSION);
+    }
+
     // Show configured glider polar
     bool glider_polar_configured = glider_type.get() != glider_type.getDefault() 
             || ! S2F::isPolarEqualTo(Speed2Fly.getMyGliderIdx());
@@ -527,6 +548,7 @@ void system_startup(void *args){
             logged_tests += "S2 ";
         }
     }
+    ft::set(ft::SERIAL, ser_test);
     if ( ser_test ) {
         logged_tests += passed_text;
     } else {
@@ -542,13 +564,17 @@ void system_startup(void *args){
         ESP_LOGI(FNAME, "NOW add/test CAN");
         CANbus::createCAN();
         logged_tests += "CAN Interface: ";
-        if (CAN->selfTest()) {
+        bool can_ok = CAN->selfTest();
+        ft::set(ft::CAN, can_ok);
+        if (can_ok) {
             logged_tests += passed_text;
         } else {
             MBOX->pushMessage(1, "CAN bus: Fail");
             logged_tests += failed_text;
             ESP_LOGE(FNAME, "Error: CAN Interface failed");
         }
+    } else {
+        ft::skip(ft::CAN); // no CAN on this hardware revision
     }
 
     // DEVMAN serialization, read in all configured devices.
@@ -638,7 +664,11 @@ void system_startup(void *args){
             vTaskDelay(pdMS_TO_TICKS(20));
             ESP_LOGI(FNAME, "MPU setup");
             // hardware self-test with internal stimulus, independent of attitude and motion
-            std::string imu_fail = imuSensor->setup() ? imuSensor->selfTest() : std::string("setup");
+            mpud::selftest_report_t imu_rep{};
+            std::string imu_fail = imuSensor->setup() ? imuSensor->selfTest(&imu_rep) : std::string("setup");
+            ft::note("IMU", imuSensor->name());
+            ft::set(ft::IMU_ACC, imu_fail.empty() || imu_fail == "gyro", ft_worst_ratio(imu_rep.accel_ratio));
+            ft::set(ft::IMU_GYRO, imu_fail.empty() || imu_fail == "accel", ft_worst_ratio(imu_rep.gyro_ratio));
             logged_tests += "IMU " + std::string(imuSensor->name()) + ": ";
             if (imu_fail.empty()) {
                 logged_tests += passed_text;
@@ -647,6 +677,10 @@ void system_startup(void *args){
                 ESP_LOGE(FNAME, "IMU self-test failed: %s", imu_fail.c_str());
                 selftestPassed = false;
             }
+        } else {
+            ft::skip(ft::IMU_ACC); // assembled without IMU
+            ft::skip(ft::IMU_GYRO);
+            ft::skip(ft::ACC_CALIB);
         }
 
         // Configure airspeed sensor
@@ -672,6 +706,8 @@ void system_startup(void *args){
             airborne.set(ias.get() > Speed2Fly.getStallSpeed());
 
             printf("Aispeed sensor current speed=%fkm/h stall speed=%fkm/h (%d)\n", Units::mps_to_kmh(ias.get()), Units::mps_to_kmh(Speed2Fly.getStallSpeed()), airborne.get());
+            ft::note("Airspeed", asSensor->name());
+            ft::set(ft::AS_SENSOR, as_ok || (ias.get() >= Units::kmh_to_mps(35)));
             if (!as_ok && (ias.get() < Units::kmh_to_mps(35)))
             {
                 MBOX->pushMessage(2, "AS Sensor: NEED ZERO");
@@ -687,6 +723,7 @@ void system_startup(void *args){
         {
             ESP_LOGE(FNAME, "Error initializing air speed pressure sensor, no working sensor found!");
             MBOX->pushMessage(2, "AS Sensor: NOT FOUND");
+            ft::set(ft::AS_SENSOR, false);
             logged_tests += notfound_text;
             selftestPassed = false;
         }
@@ -701,7 +738,10 @@ void system_startup(void *args){
         pascal_t ba_p, te_p;
         if (baroSensor) {
             logged_tests += std::string(baroSensor->name()) + ": ";
-            if (!baroSensor->selfTest(ba_t, ba_p)) {
+            ft::note("Static", baroSensor->name());
+            batest = baroSensor->selfTest(ba_t, ba_p);
+            ft::set(ft::BARO, batest);
+            if (!batest) {
                 ESP_LOGE(FNAME, "HW Error: Self test Barometric Pressure Sensor failed!");
                 MBOX->pushMessage(2, "Baro Sensor: NOT FOUND");
                 selftestPassed = false;
@@ -715,6 +755,7 @@ void system_startup(void *args){
         else {
             ESP_LOGE(FNAME, "Error with barometric pressure sensor, no working sensor found!");
             MBOX->pushMessage(2, "Baro Sensor: NOT FOUND");
+            ft::set(ft::BARO, false);
             logged_tests += notfound_text;
             selftestPassed = false;
         }
@@ -724,7 +765,10 @@ void system_startup(void *args){
         bool tetest = false;
         if (teSensor) {
             logged_tests += std::string(teSensor->name()) + ": ";
-            if (!teSensor->selfTest(te_t, te_p)) {
+            ft::note("TE", teSensor->name());
+            tetest = teSensor->selfTest(te_t, te_p);
+            ft::set(ft::TE, tetest);
+            if (!tetest) {
                 ESP_LOGE(FNAME, "HW Error: Self test TE Pressure Sensor failed!");
                 MBOX->pushMessage(2, "TE Sensor: NOT FOUND");
                 selftestPassed = false;
@@ -738,6 +782,7 @@ void system_startup(void *args){
         else {
             ESP_LOGE(FNAME, "Error with TE pressure sensor, no working sensor found!");
             MBOX->pushMessage(2, "TE Sensor: NOT FOUND");
+            ft::set(ft::TE, false);
             logged_tests += notfound_text;
             selftestPassed = false;
         }
@@ -745,7 +790,9 @@ void system_startup(void *args){
 
             ESP_LOGI(FNAME, "Both absolute pressure sensor TESTs SUCCEEDED, now test deltas");
             logged_tests += "TE/Baro TempD. <4'C: ";
-            if ((abs(ba_t - te_t) > 4.0) && !airborne.get()) {  // each sensor has deviations, and new PCB has more heat sources
+            bool temp_ok = !((abs(ba_t - te_t) > 4.0) && !airborne.get());  // each sensor has deviations, and new PCB has more heat sources
+            ft::set(ft::P_TEMP_D, temp_ok, lroundf(abs(ba_t - te_t) * 10.f));
+            if (!temp_ok) {
                 selftestPassed = false;
                 MBOX->pushMessage(1, "TE/Baro Temp: Unequal");
                 logged_tests += failed_text;
@@ -760,7 +807,9 @@ void system_startup(void *args){
             }
             logged_tests += "TE/Baro PressD. <2hPa: ";
             printf("AbsP sensor data test D: %f hPa\n", Units::pa_to_hpa(abs(ba_p - te_p)));
-            if ((abs(ba_p - te_p) > delta) && !airborne.get()) {
+            bool p_ok = !((abs(ba_p - te_p) > delta) && !airborne.get());
+            ft::set(ft::P_DELTA, p_ok, lroundf(abs(ba_p - te_p))); // Pa = 1/100 hPa
+            if (!p_ok) {
                 selftestPassed = false;
                 ESP_LOGE(FNAME, "Abs p sensors deviation delta > 2.5 hPa between Baro and TE sensor: %f", Units::pa_to_hpa(abs(ba_p - te_p)));
                 MBOX->pushMessage(1, "TE/Baro P: Unequal");
@@ -776,7 +825,9 @@ void system_startup(void *args){
         batSensor = new BatteryVoltage(); // created always, but only used on master XCV
         if ( batSensor ) {
             logged_tests += "Battery Voltage Sensor: ";
-            if (batSensor->setup()) {
+            bool bat_ok = batSensor->setup();
+            ft::set(ft::BAT_METER, bat_ok, lroundf(batSensor->get() * 100.f));
+            if (bat_ok) {
                 logged_tests += passed_text;
                 SensorRegistry::registerSensor(batSensor);
             }
@@ -827,6 +878,7 @@ void system_startup(void *args){
     if (audio_mute_gen.get() != AUDIO_OFF) {
         ESP_LOGI(FNAME, "Audio begin");
         logged_tests += "Audio & Poti test: ";
+        ft::set(ft::AUDIO, AUDIO->isUp() && AUDIO->isPotiUp(), AUDIO->isUp() ? 2 : 1); // code 1: amplifier, 2: poti
         if (AUDIO->isUp() && AUDIO->isPotiUp()) {
             logged_tests += passed_text;
         } else {
@@ -874,8 +926,10 @@ void system_startup(void *args){
     Speed2Fly.test();
 #endif
 
+    ft_record_factory_settings(); // and commit the boot results of the factory test, if recording
+
     ESP_LOGI(FNAME, "Firmware Version %s", FW_VERSION);
-    printf("\n\n%s", logged_tests.c_str());
+    printf("\n\n%s", logged_tests.str().c_str());
     if (!selftestPassed) {
         printf("\nSelftest failed, see above LOG for Problems\n\n");
         MBOX->pushMessage(2, "Selftest FAILED", ScreenMsg::CONFIRM);

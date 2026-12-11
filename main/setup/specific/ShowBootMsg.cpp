@@ -27,19 +27,20 @@ int show_boot_log(SetupMenuDisplay *p,int mode)
 
     MYUCG->setFont(ucg_font_fub11_tr);
 
+    const std::string log = logged_tests.str(); // snapshot, the startup task may still append
     const int LINE_HEIGHT = 20;
     int ln = 0;
     size_t start = 0;
-    while (start < logged_tests.size()) {
-        size_t end = logged_tests.find('\n', start);
+    while (start < log.size()) {
+        size_t end = log.find('\n', start);
         if (end == std::string::npos) {
-            end = logged_tests.size();
+            end = log.size();
         }
         ln += LINE_HEIGHT;
 
         if ( ln >= updateln ) {
             MYUCG->setPrintPos(0, ln);
-            MYUCG->print(logged_tests.substr(start, end - start).c_str());
+            MYUCG->print(log.substr(start, end - start).c_str());
         }
 
         start = end + 1;

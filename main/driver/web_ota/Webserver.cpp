@@ -8,6 +8,8 @@
 #include "version.h"
 #include "logdef.h"
 
+#include <ft_log.h>
+
 #include <esp_ota_ops.h>
 #include <cstdint>
 
@@ -125,7 +127,7 @@ void cWebserver::start()
 		
 	// Lets bump up the stack size (default was 4096)
 	config.stack_size = 8192;
-	config.max_uri_handlers = 10;
+	config.max_uri_handlers = 12;
 	
 	// Start the httpd server
 	ESP_LOGI(FNAME, "Starting http server on port: '%d'", config.server_port);
@@ -143,6 +145,7 @@ void cWebserver::start()
 		httpd_register_uri_handler(m_httpHandle, &POST_restore);
 		httpd_register_uri_handler(m_httpHandle, &DELETE_reset);
 	    httpd_register_uri_handler(m_httpHandle, &GET_coredump);
+		ft::registerHttp(m_httpHandle); // factory test report
 	}
     else
     {
@@ -201,9 +204,9 @@ esp_err_t GET_status_json_handler(httpd_req_t *req)
 {
   	ESP_LOGI(FNAME, "status.json Requested");
 
-	char jsonBuffer[200];
-    const char json[] = R"({"compile_time":"%s","compile_date":"%s","program_version":"%s","ota_status":"%d","coredump_available":"%d"})";
-	snprintf(jsonBuffer, 199, json, __TIME__, __DATE__, FW_VERSION, 0, coredump_available());
+	char jsonBuffer[256];
+    const char json[] = R"({"compile_time":"%s","compile_date":"%s","program_version":"%s","ota_status":"%d","coredump_available":"%d","ft_log":"%d"})";
+	snprintf(jsonBuffer, sizeof(jsonBuffer), json, __TIME__, __DATE__, FW_VERSION, 0, coredump_available(), ft::present());
 
 	httpd_resp_set_type(req, "application/json ");
 	httpd_resp_send(req, jsonBuffer, strlen(jsonBuffer));

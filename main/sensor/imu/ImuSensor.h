@@ -36,7 +36,7 @@ public:
     bool probe(i2c_master_bus_handle_t bus);
     bool setup();
     // hardware self-test, valid also when not at rest; returns the failing parts, or empty on pass
-    std::string selfTest();
+    std::string selfTest(mpud::selftest_report_t* report = nullptr);
     bool hasHeatCtlr() const { return _pictrl != nullptr; }
     float getTemperature() const { return _MPUdev.getTemperature(); }
     ImuType getImuType() const { return _who_typ; }
