@@ -536,15 +536,7 @@ void system_menu_create_hardware_imu(SetupMenu *top) {
         }
     }
 
-	SetupMenuSelect *rpyl = new SetupMenuSelect("AHRS RPYL", RST_NONE, nullptr, &ahrs_rpyl_nmea);
-	top->addEntry(rpyl);
-	rpyl->setHelp("Send LEVIL AHRS like $RPYL sentence for artifical horizon");
-	rpyl->mkEnable();
-
-	SetupMenuSelect * araw = new SetupMenuSelect( "AHRS RAW", RST_NONE , nullptr, &ahrs_raw_data );
-	top->addEntry( araw );
-	araw->setHelp( "Send RAW AHRS gyro and accelerator data in XCV,G..,A.. format");
-	araw->mkEnable();
+    // the optional AHRS NMEA sentences moved to the Navi device menu (SubMenuDevices.cpp)
 
 #ifdef DEBUG_AND_TEST
     if ( imuSensor ) {

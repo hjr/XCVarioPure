@@ -80,6 +80,23 @@ static void create_menu_gear_dev(SetupMenu *top)
     top->addEntry(logic);
 }
 
+// Navi: optional AHRS sentences, only sent to the navi, only with an AHRS on board
+static void create_menu_navi_dev(SetupMenu *top)
+{
+    if ( ! XcvCaps::haveCap(XcvCaps::AHRS_CAP) ) {
+        return;
+    }
+    SetupMenuSelect *rpyl = new SetupMenuSelect("AHRS RPYL", RST_NONE, nullptr, &ahrs_rpyl_nmea);
+    top->addEntry(rpyl);
+    rpyl->setHelp("Send LEVIL AHRS like $RPYL sentence for artifical horizon");
+    rpyl->mkEnable();
+
+    SetupMenuSelect *araw = new SetupMenuSelect("AHRS RAW", RST_NONE, nullptr, &ahrs_raw_data);
+    top->addEntry(araw);
+    araw->setHelp("Send RAW AHRS gyro and accelerator data in XCV,G..,A.. format");
+    araw->mkEnable();
+}
+
 static SetupMenu::SetupMenuCreator_t get_dev_menu_creator(DeviceId did)
 {
     if ( did == MAGLEG_DEV ) {
@@ -90,6 +107,9 @@ static SetupMenu::SetupMenuCreator_t get_dev_menu_creator(DeviceId did)
     }
     else if ( did == GEAR_SENS_DEV ) {
         return create_menu_gear_dev;
+    }
+    else if ( did == NAVI_DEV ) {
+        return create_menu_navi_dev;
     }
     return nullptr;
 }
