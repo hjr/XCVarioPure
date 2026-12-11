@@ -460,7 +460,8 @@ void SetupMenu::rot(int count)
 void SetupMenu::updateHelp()
 {
     MenuEntry* child = (highlight >= 0) ? _childs[highlight] : nullptr;
-    if (child && child->canInline() && child->hasHelp() ) {
+    // any focused entry with a help text shows it, submenus and full screen leafs included
+    if (child && child->hasHelp() ) {
         child->showHelp(true);
         _help_dirty = true;
     }
