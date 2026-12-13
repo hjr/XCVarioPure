@@ -148,6 +148,12 @@ void OnlineUpdateScreen::drawOffers()
     menuPrintLn(txt, line++);
     MYUCG->setColor(COLOR_WHITE);
 
+    int sel = offerOfRow(_sel);
+    if (sel >= 0 && !offers[sel].date.empty()) {
+        snprintf(txt, sizeof(txt), "  built %.10s", offers[sel].date.c_str());
+        menuPrintLn(txt, line++);
+    }
+
     // peripherals this firmware cannot install yet, just inform
     line++;
     for (const auto &o : offers) {
@@ -159,7 +165,6 @@ void OnlineUpdateScreen::drawOffers()
         menuPrintLn(" install via web upload", line++);
     }
 
-    int sel = offerOfRow(_sel);
     if (_confirm) {
         menuPrintLn("Downgrade! Press again", maxLines() - 1);
     } else if (sel >= 0 && offers[sel].kind == "mandatory") {
