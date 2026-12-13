@@ -132,6 +132,7 @@ HTTP 200 for every handled request, including "no update". Other HTTP codes mean
       "kind": "fix",
       "version": "2.2.2",
       "title": "Fix release",
+      "date": "2026-12-10",
       "notes_url": "https://xcvario.com/release/2-2-2",
       "url": "https://github.com/hjr/XCVarioPure/releases/download/2.2.2/xcvario_pur-2.2.2.bin",
       "size": 1534208,
@@ -153,6 +154,7 @@ HTTP 200 for every handled request, including "no update". Other HTTP codes mean
 | `offers[].kind` | `fix`, `feature`, `mandatory` (pre-selected and highlighted, but the pilot can still cancel), `downgrade` (only offered when the host explicitly decides so) |
 | `offers[].version` | Target version, a clean public release (§7). The device drops main-firmware offers with an odd minor version |
 | `offers[].title` | ≤ 20 chars, for the display list |
+| `offers[].date` | Build date of the image, `YYYY-MM-DD`, from its `esp_app_desc_t.date`. Shown for the selected offer. Optional, older servers do not send it |
 | `offers[].notes_url` | Release notes for humans. The device does not fetch it |
 | `offers[].url` | HTTPS URL of the raw application `.bin` of that component |
 | `offers[].size` | Exact byte size of the `.bin` |
@@ -226,7 +228,7 @@ Until then `install: false` is sent for MagSens, and its offers are informationa
 
 If `version` < running `fw`, the device only accepts the offer when `kind == "downgrade"` and the pilot confirms a second prompt. This applies to every component.
 
-Dev builds and prototypes (§7) are not handled by the online update. They never get an offer.
+Dev builds (§7) are handled like the release they are based on, so `2.1.3-154-gabc1234` gets the offers for 2.1.3. Prototypes without a valid release part never get an offer.
 
 ## 6. Trust model and signing
 
@@ -254,6 +256,7 @@ release = num *2( "." num )                    ; e.g. 2.1.13  or  7 (MagSens)
 - Versions are only compared within one `product`.
 - `2.1.13-4-gabc1234` (untagged commits after 2.1.13) counts as a **dev build** based on 2.1.13.
 - `-dirty` also marks a dev build.
+- For the transition table a dev build counts as its release part (2.1.13), the same as the device's own compare.
 - Offered `version`s are always clean releases (tags).
 - Release builds must be built from a clean tag, so that `FW_VERSION` = the tag. The CI workflow stamps tag builds with the plain tag.
 - **Odd minor versions (x.ODD.y) are internal and never public.** Only x.EVEN.y releases are offered. A device running an odd minor version still gets the public offers. The rule is enforced at four points:
@@ -278,6 +281,7 @@ The host answers `/check` only from the transition table. The device has no upda
 | `url` | GitHub release asset | The plugin downloads it once on save, reads product and version, and computes `size` and `sha256` |
 | `sig` | `MEUC…` | Pasted from the signing tool. The plugin checks it against key 1 on save |
 | `title`, `notes_url` | | |
+| `build_date` | `2026-12-10` | Read from the image on save. For older rows "Recheck" fills it in |
 | `enabled` | true | A disabled release is never offered |
 
 ### 8.2 Transitions
@@ -298,7 +302,7 @@ The host answers `/check` only from the transition table. The device has no upda
 
 1. Validate the request. Unknown main `product` or `hw_rev` → `unknown_device`. Skip unknown peripheral products.
 2. For each component, collect enabled rows of that `product` where:
-   - the component's `fw` is a clean release (dev builds match nothing) and lies in `from`, its `hw_rev` is in `hw_revs`, the rollout bucket matches, and `requires_main` (if set) is met by the main component's `fw`;
+   - the release part of the component's `fw` (dev builds included) lies in `from`, its `hw_rev` is in `hw_revs`, the rollout bucket matches, and `requires_main` (if set) is met by the main component's `fw`;
    - the target release is enabled, is a public release (§7), supports `hw_rev`, and has `size ≤ max_size` (when `max_size` is not null);
    - the request lists key 1 in `key_ids`.
 3. Drop targets equal to the component's running release.

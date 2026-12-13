@@ -625,6 +625,7 @@ void Client::runCheck()
         o.kind = json_str(it, "kind");
         o.version = json_str(it, "version");
         o.title = json_str(it, "title");
+        o.date = std::string(json_str(it, "date")).substr(0, 10);
         o.url = json_str(it, "url");
         o.size = (uint32_t)json_int(it, "size");
         o.key_id = json_int(it, "key_id");
