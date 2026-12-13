@@ -22,12 +22,13 @@ class BatteryVoltage final : public AnalogInput {
     bool doRead(volt_t& val) override;
     // specific API
     void setAdjust(float adj);
+    volt_t adjusted() const { return _lpf_volt.get() * _adjust_factor; } // damped reading with the current adjustment
     volt_t selfTest(); // settles the filter on the real reading and returns it
 
    private:
     LowPassFilterT<float> _lpf_volt;
     static const float _Multiplier;
-    float _adjust_factor;  // reverse mV after voltage divider 22K/1.2K to Volt
+    float _adjust_factor = 1.f;  // factory voltmeter adjustment, applied after the damping
 };
 
 extern BatteryVoltage *batSensor;

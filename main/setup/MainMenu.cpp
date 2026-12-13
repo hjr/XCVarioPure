@@ -319,7 +319,7 @@ int qnh_adj(SetupMenuValFloat* p) {
 int factv_adj(SetupMenuValFloat *p) {
 	ESP_LOGI(FNAME,"factv_adj");
 	batSensor->setAdjust(factory_volt_adjust.get());
-	float bat = batSensor->get();
+	float bat = batSensor->adjusted(); // damped reading, new adjustment applied right away
 	MYUCG->setFont(ucg_font_fub14_hr, true);
 	MYUCG->setPrintPos(1, 100);
 	MYUCG->setColor( COLOR_WHITE );

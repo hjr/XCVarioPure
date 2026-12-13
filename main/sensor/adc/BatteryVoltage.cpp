@@ -58,14 +58,15 @@ volt_t BatteryVoltage::selfTest() {
 }
 
 void BatteryVoltage::setAdjust(float adj){
-    _adjust_factor = _Multiplier * ((100.0 + adj) / 100.0);
+    _adjust_factor = (100.f + adj) / 100.f;
 }
 
 bool BatteryVoltage::doRead(volt_t& val) {
 
     if ( AnalogInput::doRead(val) ) {
-        ESP_LOGI(FNAME, "Battery reading: %.3f/%.3f", val, val * _adjust_factor);
-        val = _lpf_volt.filter(val * _adjust_factor);
+        ESP_LOGI(FNAME, "Battery reading: %.3f/%.3f", val, val * _Multiplier);
+        // damp the plain reading, apply the adjustment on the output: an adjustment change takes effect at once
+        val = _lpf_volt.filter(val * _Multiplier) * _adjust_factor;
         // only push changes beyond .1V difference to the blackboard
         // a way to avoid frequent updates for minor voltage changes
         // and non conform with the sensor base's usual behavior
