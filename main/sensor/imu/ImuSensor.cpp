@@ -35,8 +35,8 @@ struct PIController {
     const float Ki = 4.0/255;
     float I  = 0.0f;
 
-    float update(float set, float meas) {
-        float e = set - meas;
+    float update(celsius_t set, celsius_t meas) {
+        celsius_t e = set - meas;
         float u = Kp * e + I;
 
         // anti-windup and add integrator when not oversteerd and close
@@ -429,8 +429,8 @@ void MpuImu::initHeatCtrl() {
 }
 
 void MpuImu::temp_control() {
-    float mpu_target_temp = mpu_temperature.get();
-    float temp = _MPUdev.getTemperature();
+    celsius_t mpu_target_temp = mpu_temperature.get();
+    celsius_t temp = _MPUdev.getTemperature();
     _mpu_t_delta = temp - mpu_target_temp;
     unsigned pwm = (unsigned)(_pictrl->update(mpu_target_temp, temp) * 255.f);
     ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, pwm);

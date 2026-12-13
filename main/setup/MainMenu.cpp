@@ -54,6 +54,7 @@
 #include "logdef.h"
 
 #include <ft_log.h>
+#include "driver/audio/ESPAudio.h"
 
 #include "comm/DeviceMgr.h"
 #include "protocol/FlarmSim.h"
@@ -175,21 +176,25 @@ void ft_record_factory_settings() {
     if (!ft::active()) {
         return;
     }
+    ft::set(ft::VOLT_ADJ, factory_volt_adjust.get() != factory_volt_adjust.getDefault(),
+           fast_iroundf(factory_volt_adjust.get() * 100.f));
     if (asSensor) {
-        // the voltmeter adjustment is a required factory step on boards with airspeed sensor
-        ft::set(ft::VOLT_ADJ, factory_volt_adjust.get() != factory_volt_adjust.getDefault(),
-               lroundf(factory_volt_adjust.get() * 100.f));
         if (leak_test_loss.get() != 0.f) {
-            ft::check(ft::LEAK, lroundf(leak_test_loss.get() * 1000.f));
+            ft::check(ft::LEAK, fast_iroundf(leak_test_loss.get() * 1000.f));
         }
     } else {
-        ft::skip(ft::VOLT_ADJ);
-        ft::skip(ft::LEAK);
+        ft::skip(ft::LEAK); // slave unit without airspeed sensor: no pneumatic ports
     }
-    if (imuSensor) {
-        ft::set(ft::ACC_CALIB, !(accl_bias.get() == axes_i16_abi()));
-    } else {
-        ft::skip(ft::ACC_CALIB);
+    // accelerometer calibration is recorded by the calibration procedure (SubMenuImu),
+    // slave units (without airspeed sensor) do not need it
+    if (!asSensor) {
+        ft::skip(ft::ACC_RES);
+        ft::skip(ft::ACC_BIAS);
+        ft::skip(ft::ACC_REF);
+    }
+    if (batSensor) {
+        // record again, with the adjustment made in this session
+        ft::check(ft::BAT_METER, fast_iroundf(batSensor->selfTest() * 100.f));
     }
     ft::commit();
 }
@@ -210,6 +215,36 @@ int do_factory_test(SetupMenuSelect* p) {
             ft::set(ft::DISPLAY, operator_verdict());
             ft::commit();
             break;
+        case 6: { // listening check of amplifier and speaker
+            p->clear();
+            MYUCG->setFont(ucg_font_fub14_hr);
+            MYUCG->setColor(COLOR_WHITE);
+            if (audio_mute_gen.get() == AUDIO_OFF || !AUDIO->isUp()) {
+                MYUCG->setPrintPos(10, 60);
+                MYUCG->print(AUDIO->isUp() ? "Speaker is off," : "Audio not working");
+                MYUCG->setPrintPos(10, 90);
+                MYUCG->print(AUDIO->isUp() ? "enable it first" : "see boot log");
+                if (!AUDIO->isUp()) {
+                    ft::set(ft::AUDIO_OUT, false);
+                    ft::commit();
+                }
+                operator_verdict(); // any press continues
+                break;
+            }
+            MYUCG->setPrintPos(10, 60);
+            MYUCG->print("Check tone audible?");
+            MYUCG->setPrintPos(10, 95);
+            MYUCG->print("Short press: OK");
+            MYUCG->setPrintPos(10, 125);
+            MYUCG->print("Long press: defect");
+            // same sequence as the speaker on/off menu: bring the audio into its normal running state first,
+            // then the check sound at full volume (the speaker volume is restored when the sound ends)
+            AUDIO->applySetup();
+            AUDIO->startSound(AUDIO_CHECK_SOUND, false, 100);
+            ft::set(ft::AUDIO_OUT, operator_verdict());
+            ft::commit();
+            break;
+        }
         case 1:
             MenuRoot->pushTop(SensorTest::create());
             return 1; // signal the hijack
@@ -347,7 +382,7 @@ static int exitFactoryMenu(SetupMenuSelect* p){
             p->menuPrintLn("Bat. volt. adjust not done.", 9, 5);
             p->setSelect(0);
         }
-        else if ( imuSensor && (accbias == axes_i16_abi()) ) {
+        else if ( imuSensor && asSensor && (accbias == axes_i16_abi()) ) {
             // not done, show warning
             p->menuPrintLn("Accel. bias not done.", 9, 5);
             p->setSelect(0);
@@ -1132,6 +1167,7 @@ SetupMenu* SetupMenu::createFactorySetup() {
     SetupMenuSelect *test = new SetupMenuSelect("CheckIt", RST_NONE, do_factory_test);
     test->addEntry("Display", 0);
     test->addEntry("Sensors", 1);
+    test->addEntry("Audio", 6);
     if ( airspeed_sensor.get() == AirspeedSensor::ABPMRR || airspeed_sensor.get() == AirspeedSensor::TE4525 ) {
         test->addEntry("Select ABPMRR", 2);
         test->addEntry("Select TE4525", 3);
@@ -1143,15 +1179,19 @@ SetupMenu* SetupMenu::createFactorySetup() {
     if ( imuSensor ) {
     	SetupMenuSelect* bias_zero = new SetupMenuSelect("IMU Biases", RST_NONE, imu_calib);
     	bias_zero->addEntry("Cancel");
-    	bias_zero->addEntry("Acc Calib.", 3);
-    	bias_zero->addEntry("Acc Check", 6);
+    	if (asSensor) { // not needed on slave units (without airspeed sensor)
+    	    bias_zero->addEntry("Acc Calib.", 3);
+    	    bias_zero->addEntry("Acc Check", 6);
+    	}
     	bias_zero->addEntry("Gyro Reset", 4);
     	bias_zero->addEntry("Acc Reset", 5);
     	setup->addEntry(bias_zero);
     }
 
-    SetupMenuDisplay *leak = new LeakTest("Leak Test");
-    setup->addEntry(leak);
+    if (asSensor) { // slave units without airspeed sensor have no pneumatic ports
+        SetupMenuDisplay *leak = new LeakTest("Leak Test");
+        setup->addEntry(leak);
+    }
 
     SetupMenuSelect* fa = new SetupMenuSelect("Exit", RST_NONE, exitFactoryMenu);
     fa->addEntry("Cancel");

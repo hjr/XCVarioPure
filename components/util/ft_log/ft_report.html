@@ -26,7 +26,13 @@ td{border-bottom:1px solid var(--ln);padding:9px 8px;vertical-align:middle}
 .sign div{border-top:1px solid var(--ink);padding-top:4px;font-size:12px;color:var(--mut)}
 footer{margin-top:30px;padding-top:12px;border-top:1px solid var(--ln);color:var(--mut);font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:16px}
 button{font:inherit;padding:7px 14px;border:1px solid var(--ink);background:#fff;border-radius:6px;cursor:pointer}
-@media print{body{margin:0;max-width:none}button{display:none}tr{break-inside:avoid}}
+@page{size:A4;margin:12mm 14mm}
+@media print{body{margin:0;padding:0;max-width:none;font-size:12px;line-height:1.3}button{display:none}tr{break-inside:avoid}
+ header{padding-bottom:10px}h1{font-size:20px}.stamp{font-size:20px;padding:6px 12px}
+ .draft{margin:10px 0 0;padding:5px 10px}
+ dl{gap:6px 20px;margin:12px 0 14px}dd{font-size:11px}
+ th{padding:3px 6px}td{padding:3px 6px}.bar{min-width:120px}
+ .sum{margin:8px 0 0}.sign{margin-top:36px}footer{margin-top:16px;padding-top:8px;font-size:10px}}
 </style></head><body>
 <header><div><h1>Factory Test Report</h1><div class=sub id=hs></div></div><div id=st class=stamp></div></header>
 <p class=draft id=draft hidden>Draft: the factory procedure was not completed, results may still change.</p>
@@ -43,8 +49,8 @@ ST=['NOT RUN','PASS','FAIL','SKIP'],CL=['bad','ok','bad','skip'],c=[0,0,0,0],
 f=(v,s)=>(v/s).toFixed(Math.max(0,Math.round(Math.log10(s))));
 $('t').innerHTML=R.t.map(([n,u,s,v,lo,hi,st],i)=>{c[st]++;let val='–',lim='–',bar='';const run=st==1||st==2;
  if(s){if(run)val=f(v,s)+' '+u;
-  if(hi>lo){lim=f(lo,s)+' … '+f(hi,s)+' '+u;
-   if(run){const p=Math.max(0,Math.min(100,20+60*(v-lo)/(hi-lo)));bar=`<div class="bar ${CL[st]}"><i></i><b style="left:${p}%"></b></div>`}}}
+  if(hi>lo||lo){lim=f(lo,s)+' … '+f(hi,s)+' '+u;
+   if(run){const p=hi>lo?Math.max(0,Math.min(100,20+60*(v-lo)/(hi-lo))):v==lo?50:v<lo?0:100;bar=`<div class="bar ${CL[st]}"><i></i><b style="left:${p}%"></b></div>`}}}
  else if(st==2&&v)val='Code '+v;
  return `<tr><td class=m>${String(i+1).padStart(2,'0')}<td>${E(n)}<td class=n>${E(val)}<td class="n m">${E(lim)}<td>${bar}<td class="r ${CL[st]}">${ST[st]}`}).join('');
 const res=c[0]?'INCOMPLETE':c[2]?'FAIL':'PASS';

@@ -23,6 +23,7 @@ public:
     const char *name() const override;
     bool probe() override;
     void changeConfig() override;
+    bool readTemperature(celsius_t &t) override;
 
 protected:
     bool offsetPlausible(int32_t offset) override;
@@ -30,6 +31,4 @@ protected:
 
 private:
     uint8_t _is_abpmrr :1;
-    float getTemperature(); // returns temperature of last measurement
-    uint16_t t_dat; // 11 bit temperature data
 };

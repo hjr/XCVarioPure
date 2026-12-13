@@ -24,7 +24,8 @@ public:
     Poti() = delete;
     explicit Poti(void (*mcb)(), void (*ucb)());
     virtual ~Poti() {};
-    bool begin();
+    static constexpr uint16_t TEST_WIPER = 5; // default test value of selfTest(), a low volume
+    bool selfTest(int *readback = nullptr);  // write/read-back test, in: value to write, out: value read (-1: no answer)
     virtual bool probe(i2c_master_bus_handle_t bus) = 0;
     virtual e_poti_type getType() const = 0;
     bool tick() override;

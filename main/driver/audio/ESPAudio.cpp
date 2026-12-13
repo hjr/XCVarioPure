@@ -937,6 +937,14 @@ void Audio::updateTone(uint16_t param)
     }
 }
 
+const char *Audio::potiName() const
+{
+    if ( _poti ) {
+        return _poti->getType() == POTI_CAT5171 ? "CAT5171" : "MCP4018";
+    }
+    return "not found";
+}
+
 bool Audio::haveCAT5171() const
 {
     if ( _poti ) {
@@ -1006,20 +1014,23 @@ bool Audio::startAudio(int16_t ch)
 
     if ( ! _poti ) {
         ESP_LOGI(FNAME,"Find digital poti");
-        _poti = new MCP4018(mute, unmute);
-        if (_poti->probe(i2c_bus) && _poti->begin()) {
-            ESP_LOGI(FNAME, "MCP4018 digital Poti found");
-        } else {
-            ESP_LOGI(FNAME, "Try CAT5171 digital Poti");
-            delete _poti;
-            _poti = new CAT5171(mute, unmute);
-            if (_poti->probe(i2c_bus) && _poti->begin()) {
-                ESP_LOGI(FNAME, "CAT5171 digital Poti found");
-            } else {
-                ESP_LOGW(FNAME, "NO digital Poti found !");
-                delete _poti;
-                _poti = nullptr;
+        // probe answers, then the read-back self-test has to pass
+        auto try_poti = [this](Poti *p) {
+            if ( p->probe(i2c_bus) ) {
+                if ( p->selfTest() ) { // amplifier is still muted here
+                    _poti = p;
+                    return true;
+                }
             }
+            delete p;
+            return false;
+        };
+        if ( try_poti(new MCP4018(mute, unmute)) ) {
+            ESP_LOGI(FNAME, "MCP4018 digital Poti found");
+        } else if ( try_poti(new CAT5171(mute, unmute)) ) {
+            ESP_LOGI(FNAME, "CAT5171 digital Poti found");
+        } else {
+            ESP_LOGW(FNAME, "NO digital Poti found !");
         }
     }
 
@@ -1101,6 +1112,21 @@ void Audio::writeVolume(float volume) {
     if (_poti) {
         _poti->softSetVolume(volume);
     }
+}
+
+bool Audio::potiSelfTest(int *readback)
+{
+    if ( ! _poti ) {
+        if (readback) { *readback = -1; }
+        return false;
+    }
+    bool was_muted = _muted;
+    mute(); // the test patterns are loud volume settings
+    bool ok = _poti->selfTest(readback);
+    if ( ! was_muted ) {
+        unmute();
+    }
+    return ok;
 }
 
 // mute/unmute the ampifier

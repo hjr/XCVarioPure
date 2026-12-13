@@ -54,6 +54,8 @@ public:
     void initVarioVoice();                      // start vario sound for the very first time
     bool isUp() const { return _dac_chan != nullptr; }
     bool isPotiUp() const { return _poti != nullptr; }
+    const char *potiName() const;
+    bool potiSelfTest(int *readback = nullptr); // poti write/read-back test (see Poti::selfTest), the amplifier is muted meanwhile
 
     void startSound(uint16_t alarmType, bool overlay = false, uint8_t vol = 0) const; // outputs various alarm sounds according to alarmType
     static uint16_t encFlarmParam(e_audio_sound_type sound_id, uint8_t alevel, uint8_t side, uint8_t alt_diff);

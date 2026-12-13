@@ -77,7 +77,10 @@ public:
     void ConfigureIntf(int cfg) override;                // 0:SM_FLARM, 1:SM_RADIO, 2: ..
     int Send(const char *msg, int &len, int port=0) override;
     void stop(); // the ConfigureIntf call would start it again
-    bool selfTest(void); // only do test as long as uart is not configured and in use
+    static constexpr char TEST_MSG[] = "The quick brown fox jumps over the lazy dog"; // self-test loopback text
+    static constexpr int TEST_LEN = sizeof(TEST_MSG) - 1;
+    bool selfTest(int *rx_bytes = nullptr); // only do test as long as uart is not configured and in use,
+                                            // optional: bytes received correctly
 
     // integrated vom ex HardwareSerial
     // void flush();
