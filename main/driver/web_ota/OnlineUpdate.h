@@ -48,6 +48,7 @@ struct Offer {
     std::string kind;    // fix, feature, mandatory, downgrade
     std::string version;
     std::string title;
+    std::string date;    // build date of the image, "2026-12-10", empty from older servers
     std::string url;
     uint32_t size = 0;
     uint8_t sha256[32] = {};
