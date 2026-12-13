@@ -30,7 +30,9 @@ public:
     const char* getStringId() const override { return "CAN"; }
     void ConfigureIntf(int cfg) override;
     int Send(const char*, int&, int) override;
-    bool selfTest();
+    static constexpr char TEST_MSG[] = "1827364"; // self-test loopback frame
+    static constexpr int TEST_LEN = sizeof(TEST_MSG) - 1;
+    bool selfTest(int *rx_bytes = nullptr); // optional: bytes received correctly in the best loopback frame
 
 private:
 	friend void canRxTask(void *arg);

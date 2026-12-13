@@ -40,14 +40,21 @@ bool BatteryVoltage::setup() {
     begin(ADC_ATTEN_DB_0, ADC_UNIT_1, ADC_CHANNEL_7, true);
     setAdjust(factory_volt_adjust.get());
 
-    // check the battery monitor
-    float value;
-    for (int i=0; i<3; i++) {
-        doRead(value);
-        pushAndPublish(value, Clock::getMillis());
+    volt_t v = selfTest();
+    return v > 1 && v < 28.0; // plausible
+}
+
+// The low pass filter starts at 12.8V (alpha 0.35), read until the start value is gone (0.65^18 < 0.1%).
+// A read that collides with the sensor task fails and is skipped (the ADC oneshot driver locks the unit).
+volt_t BatteryVoltage::selfTest() {
+    constexpr int SETTLE_READS = 18;
+    volt_t v;
+    for (int i = 0; i < SETTLE_READS; i++) {
+        if (doRead(v)) {
+            pushAndPublish(v, Clock::getMillis());
+        }
     }
-    value = get();
-    return (value > 1 && value < 28.0);
+    return get();
 }
 
 void BatteryVoltage::setAdjust(float adj){

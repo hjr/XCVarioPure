@@ -448,10 +448,11 @@ void SerialLine::stop() {
 }
 
 // Do a simple loop back test (before configuring the interface or starting the receiver task !)
-bool SerialLine::selfTest(void)
+bool SerialLine::selfTest(int *rx_bytes)
 {
-    const char *test_str = "The quick brown fox jumps over the lazy dog";
+    const char *test_str = TEST_MSG;
     uint8_t rxbuf[BUF_LEN];
+    int good = 0; // bytes received correctly
 
     // UART config
     const uart_config_t uart_config = {
@@ -473,15 +474,19 @@ bool SerialLine::selfTest(void)
     uart_set_loop_back(uart_nr, 1);
 
     // Send test message
-    uart_write_bytes(uart_nr, test_str, strlen(test_str));
+    uart_write_bytes(uart_nr, test_str, TEST_LEN);
 
     // Wait for RX
     vTaskDelay(pdMS_TO_TICKS(50));
 
-    int len = uart_read_bytes(uart_nr, rxbuf, sizeof(rxbuf), pdMS_TO_TICKS(100));
+    int len = uart_read_bytes(uart_nr, rxbuf, sizeof(rxbuf) - 1, pdMS_TO_TICKS(100)); // room for the terminator
     bool ret = false;
     if (len > 0) {
         rxbuf[len] = 0;
+        // count the correctly received bytes, for the factory test log
+        for (int k = 0; k < len && k < TEST_LEN; k++) {
+            good += (rxbuf[k] == (uint8_t)test_str[k]);
+        }
         if (strcmp((char *)rxbuf, test_str) == 0) {
             ESP_LOGI(FNAME, "UART loopback test passed");
             ret = true;
@@ -497,5 +502,6 @@ bool SerialLine::selfTest(void)
     uart_set_loop_back(uart_nr, 0);
 
     uart_driver_delete(uart_nr);
+    if (rx_bytes) { *rx_bytes = good; }
     return ret;
 }

@@ -276,32 +276,25 @@ int MCPH21::getMaxACOffset()
     return MAX_AUTO_CORRECTED_OFFSET;
 }
 
-float MCPH21::getTemperature()
+bool MCPH21::readTemperature(celsius_t &t)
 {
     uint8_t t_buf[2];
     if ( _v12 ) {
         if ( !readRegs(REG_TDATA, t_buf, 2) ) {
-            return 0.f;
+            return false;
         }
-        return int16_t((t_buf[0] << 8) | t_buf[1]); // T(°C) = TCode
+        t = int16_t((t_buf[0] << 8) | t_buf[1]); // T(°C) = TCode
+        return true;
     }
 
     uint8_t reg = 0x09;
-    esp_err_t err = i2c_master_transmit_receive(_dev, &reg, 1, t_buf, 2, 10);
-
-    float temp = 0.f;
-    if (err != ESP_OK)
-    {
+    if ( i2c_master_transmit_receive(_dev, &reg, 1, t_buf, 2, 10) != ESP_OK ) {
         ESP_LOGI(FNAME, "MCPH21 read temperature 0x09 failed");
-        return 0.0;
+        return false;
     }
-    else
-    {
-        int t = t_buf[0] * 256 + t_buf[1];
-        temp = t / 256.0;
-        ESP_LOGI(FNAME, "MCPH21 T val read ok: T: %.2f", temp);
-    }
-    return temp;
+    t = (t_buf[0] * 256 + t_buf[1]) / 256.f;
+    ESP_LOGI(FNAME, "MCPH21 T val read ok: T: %.2f", t);
+    return true;
 }
 
 // V1.2 register access

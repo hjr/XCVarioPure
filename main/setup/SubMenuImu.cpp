@@ -17,9 +17,11 @@
 #include "sensor/gps/GpsVSensor.h"
 #include "driver/audio/ESPAudio.h"
 #include "math/Trigonometry.h"
+#include "math/Floats.h"
 #include "Colors.h"
 #include "AdaptUGC.h"
 #include "sensor.h"
+#include <ft_log.h>
 #include "logdefnone.h"
 
 #include <cstdint>
@@ -307,16 +309,23 @@ static void factoryAccCalibration(SetupMenuSelect* p, bool check_only=false) {
             imuSensor->calculateFactoryReference(samples, 6);
             // and apply the new factory reference, so that the user can directly see the effect of the calibration
             imuSensor->applyImuReference(0, MpuImu::getDefaultImuReference());
-            // set menu help to show the quality of the result
-            imu_menu_help = "RMS Before: " + std::to_string(res0) + "\n";
-            axes_i16_abi tmp = accl_bias.get();
-            imu_menu_help += "Bias: (" + std::to_string(tmp.x) + "," + std::to_string(tmp.y) + "," + std::to_string(tmp.z) + ")\n";
-            imu_menu_help += "RMS After: " + std::to_string(res) + "\n";
-            char buf[12];
-            snprintf(buf, sizeof(buf), "%.2f°", rad2deg(imu_facref.get().getAngle()));
-            imu_menu_help += "ChipRef.: " + std::string(buf);
+            // quality of the result, same figures as in the factory test log
+            // RMS of the |g| mismatch over the 6 positions, before and after bias correction
+            const float rms0 = Units::g_to_ms2(std::sqrt(res0 / 6.f));
+            const float rms = Units::g_to_ms2(std::sqrt(res / 6.f));
+            const float ref_deg = rad2deg(2.f * std::acos(std::min(1.f, std::fabs(imu_facref.get()._w)))); // shortest rotation
+            const float bias_ms2 = Units::g_to_ms2(bias.get_norm());
+            char buf[128];
+            snprintf(buf, sizeof(buf), "RMS Before: %.3f m/s²\nBias: %.3f m/s²\nRMS After: %.3f m/s²\nChipRef.: %.2f°",
+                     rms0, bias_ms2, rms, ref_deg);
+            imu_menu_help = buf;
             SetupMenu *menu = p->getParent();
             menu->setHelp(imu_menu_help.c_str());
+            // factory test log (only active in factory mode)
+            ft::check(ft::ACC_RES, fast_iroundf(rms * 1000.f));
+            ft::check(ft::ACC_BIAS, fast_iroundf(bias_ms2 * 1000.f));
+            ft::check(ft::ACC_REF, fast_iroundf(ref_deg * 100.f));
+            ft::commit();
         }
         AUDIO->startSound(AUDIO_TADDA_LONG | PRIO_SND_MASK, false, 100);
         p->clear();

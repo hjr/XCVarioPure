@@ -10,6 +10,7 @@
 
 #include <driver/gpio.h>
 #include <esp_err.h>
+#include <algorithm>
 #include <string>
 
 
@@ -240,7 +241,7 @@ void CANbus::stop()
     _dlink.deleteAllDataLinks();
 }
 
-bool CANbus::selfTest()
+bool CANbus::selfTest(int *rx_bytes)
 {
     ESP_LOGI(FNAME, "CAN bus selftest");
 
@@ -250,6 +251,7 @@ bool CANbus::selfTest()
     int id = CANTEST_ID;
     vTaskDelay(pdMS_TO_TICKS(100));
     _slope_support = false;
+    int best = 0; // bytes received correctly in the best loopback frame
     for (int gpio_level = 0; gpio_level <=1; gpio_level++)
     {
         ESP_LOGI(FNAME,"slope pin level %s.", (gpio_level==0) ? "low" : "high");
@@ -259,18 +261,26 @@ bool CANbus::selfTest()
         {
             // repeat test 3x
         	ESP_LOGI(FNAME,"test #%d", i);
-            char tx[10] = {"1827364"};
-            int len = strlen(tx);
-            ESP_LOGI(FNAME, "strlen %d", len);
+            const char *tx = TEST_MSG;
+            const int len = TEST_LEN;
             twai_clear_receive_queue(); // there might be data from a remote device
-            
+
             if ( ! sendData(id, tx, len, 1) ) {
                 ESP_LOGW(FNAME, "TX Errors");
             }
-            twai_message_t rx;
-            if ( (ESP_OK == twai_receive(&rx, pdMS_TO_TICKS(20))) 
-                && (rx.identifier == id) 
-                && (rx.data_length_code == len) 
+            twai_message_t rx = {};
+            bool received = (ESP_OK == twai_receive(&rx, pdMS_TO_TICKS(20)));
+            if ( received && rx.identifier == id ) {
+                // count the correctly received bytes, for the factory test log
+                int good = 0;
+                for (int k = 0; k < std::min<int>(len, rx.data_length_code); k++) {
+                    good += (rx.data[k] == tx[k]);
+                }
+                best = std::max(best, good);
+            }
+            if ( received
+                && (rx.identifier == id)
+                && (rx.data_length_code == len)
                 && (memcmp(rx.data, tx, len) == 0) )
             {
                 ESP_LOGI(FNAME, "RX OKAY");
@@ -291,6 +301,7 @@ bool CANbus::selfTest()
     driverUninstall();
     ESP_LOGW(FNAME, "Final Result: CAN bus selftest %s, slope support: %d", res ? "OKAY" : "FAILED", _slope_support );
     _functional = res;
+    if (rx_bytes) { *rx_bytes = best; }
     return res;
 }
 

@@ -22,6 +22,7 @@ class BatteryVoltage final : public AnalogInput {
     bool doRead(volt_t& val) override;
     // specific API
     void setAdjust(float adj);
+    volt_t selfTest(); // settles the filter on the real reading and returns it
 
    private:
     LowPassFilterT<float> _lpf_volt;

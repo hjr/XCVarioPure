@@ -27,6 +27,7 @@ public:
     bool probe() override;
     bool setup() override;
     void changeConfig() override;
+    bool readTemperature(celsius_t &t) override;
 
 protected:
     bool fetch_pressure(int32_t &p, uint16_t &t) override;
@@ -46,8 +47,6 @@ private:
     bool readStatus(uint8_t &status) { return readRegs(0xD0, &status, 1); }
     bool waitIdle(int timeout_ms);
     bool setContinuousModeNvm();
-
-    float getTemperature(void); // returns temperature of last measurement
 
     bool    _v12 = false;     // V1.2 chip detected
     bool    _trigger = false; // V1.2 in single measurement mode: trigger every measurement

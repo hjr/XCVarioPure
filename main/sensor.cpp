@@ -23,6 +23,7 @@
 #include "setup/SetupNG.h"
 #include "setup/CruiseMode.h"
 #include "driver/audio/ESPAudio.h"
+#include "driver/audio/Poti.h"
 #include "driver/gpio/ESPRotary.h"
 #include "IpsDisplay.h"
 #include "S2F.h"
@@ -44,7 +45,7 @@
 #include "Atmosphere.h"
 
 // #include "math/Quaternion.h"
-// #include "math/Floats.h"
+#include "math/Floats.h"
 // #include "wmm/geomag.h"
 #include "driver/web_ota/OTA.h"
 #include "driver/web_ota/OnlineUpdateScreen.h"
@@ -114,7 +115,7 @@ static int ft_worst_ratio(const float r[3]) {
     for (int i = 0; i < 3; i++) {
         if (r[i] > 0.f && fabsf(r[i] - 1.f) > fabsf(worst - 1.f)) worst = r[i];
     }
-    return (r[0] > 0.f || r[1] > 0.f || r[2] > 0.f) ? (int)lroundf(worst * 100.f) : 0;
+    return (r[0] > 0.f || r[1] > 0.f || r[2] > 0.f) ? fast_iroundf(worst * 100.f) : 0;
 }
 const constexpr char notfound_text[] = "NOT FOUND\n";
 
@@ -537,18 +538,29 @@ void system_startup(void *args){
     S1 = new SerialLine((uart_port_t)1, GPIO_NUM_16, GPIO_NUM_17);
     logged_tests += "Serial Interface: ";
     bool ser_test = true;
-    if ( ! S1->selfTest() ) {
+    static_assert(ft::catalog[ft::SERIAL_S1].lo == SerialLine::TEST_LEN && ft::catalog[ft::SERIAL_S1].hi == SerialLine::TEST_LEN
+                  && ft::catalog[ft::SERIAL_S2].lo == SerialLine::TEST_LEN && ft::catalog[ft::SERIAL_S2].hi == SerialLine::TEST_LEN,
+                  "ft catalog: serial loopback limits must match SerialLine::TEST_LEN");
+    int rx_bytes = 0;
+    if ( S1->selfTest(&rx_bytes) ) {
+        ft::check(ft::SERIAL_S1, rx_bytes);
+    } else {
+        ft::set(ft::SERIAL_S1, false, rx_bytes);
         ser_test = false;
         logged_tests += "S1 ";
     }
     if (hardwareRevision.get() >= XCVARIO_21) {
         S2 = new SerialLine((uart_port_t)2, GPIO_NUM_18, GPIO_NUM_4);
-        if ( ! S2->selfTest() ) {
+        if ( S2->selfTest(&rx_bytes) ) {
+            ft::check(ft::SERIAL_S2, rx_bytes);
+        } else {
+            ft::set(ft::SERIAL_S2, false, rx_bytes);
             ser_test = false;
             logged_tests += "S2 ";
         }
+    } else {
+        ft::skip(ft::SERIAL_S2); // no S2 on this hardware revision
     }
-    ft::set(ft::SERIAL, ser_test);
     if ( ser_test ) {
         logged_tests += passed_text;
     } else {
@@ -564,8 +576,14 @@ void system_startup(void *args){
         ESP_LOGI(FNAME, "NOW add/test CAN");
         CANbus::createCAN();
         logged_tests += "CAN Interface: ";
-        bool can_ok = CAN->selfTest();
-        ft::set(ft::CAN, can_ok);
+        bool can_ok = CAN->selfTest(&rx_bytes);
+        static_assert(ft::catalog[ft::CAN].lo == CANbus::TEST_LEN && ft::catalog[ft::CAN].hi == CANbus::TEST_LEN,
+                      "ft catalog: CAN loopback limits must match CANbus::TEST_LEN");
+        if (can_ok) {
+            ft::check(ft::CAN, rx_bytes);
+        } else {
+            ft::set(ft::CAN, false, rx_bytes);
+        }
         if (can_ok) {
             logged_tests += passed_text;
         } else {
@@ -680,7 +698,9 @@ void system_startup(void *args){
         } else {
             ft::skip(ft::IMU_ACC); // assembled without IMU
             ft::skip(ft::IMU_GYRO);
-            ft::skip(ft::ACC_CALIB);
+            ft::skip(ft::ACC_RES);
+            ft::skip(ft::ACC_BIAS);
+            ft::skip(ft::ACC_REF);
         }
 
         // Configure airspeed sensor
@@ -695,19 +715,33 @@ void system_startup(void *args){
             // Initialize the airborne status
             int16_t try_count = 3;
             pascal_t p;
+            bool as_read = false;
             while (try_count-- > 0 ) {
                 if ( asSensor->doRead(p) ) {
                     asSensor->pushToHistory(p, Clock::getMillis());
                     ias.set(Units::pascal_to_mps(p)); // init. ias
+                    as_read = true;
                     break;
                 }
                 vTaskDelay(pdMS_TO_TICKS(10));
+            }
+            celsius_t as_t;
+            bool as_temp = asSensor->readTemperature(as_t);
+            if (as_temp) {
+                printf("Airspeed sensor T=%.1f°C\n", as_t);
+                ft::check(ft::AS_TEMP, fast_iroundf(as_t)); // whole °C, see catalog
+            } else {
+                ft::skip(ft::AS_TEMP); // no reading, or sensor type without temperature
             }
             airborne.set(ias.get() > Speed2Fly.getStallSpeed());
 
             printf("Aispeed sensor current speed=%fkm/h stall speed=%fkm/h (%d)\n", Units::mps_to_kmh(ias.get()), Units::mps_to_kmh(Speed2Fly.getStallSpeed()), airborne.get());
             ft::note("Airspeed", asSensor->name());
-            ft::set(ft::AS_SENSOR, as_ok || (ias.get() >= Units::kmh_to_mps(35)));
+            if (as_read && (as_ok || ias.get() >= Units::kmh_to_mps(35))) {
+                ft::check(ft::AS_SENSOR, fast_iroundf(p * 10.f)); // 1/10 Pa, at rest the corrected reading must be ~0
+            } else {
+                ft::set(ft::AS_SENSOR, false, as_read ? fast_iroundf(p * 10.f) : 0);
+            }
             if (!as_ok && (ias.get() < Units::kmh_to_mps(35)))
             {
                 MBOX->pushMessage(2, "AS Sensor: NEED ZERO");
@@ -723,7 +757,8 @@ void system_startup(void *args){
         {
             ESP_LOGE(FNAME, "Error initializing air speed pressure sensor, no working sensor found!");
             MBOX->pushMessage(2, "AS Sensor: NOT FOUND");
-            ft::set(ft::AS_SENSOR, false);
+            ft::skip(ft::AS_SENSOR); // slave unit, built without airspeed sensor
+            ft::skip(ft::AS_TEMP);
             logged_tests += notfound_text;
             selftestPassed = false;
         }
@@ -740,7 +775,13 @@ void system_startup(void *args){
             logged_tests += std::string(baroSensor->name()) + ": ";
             ft::note("Static", baroSensor->name());
             batest = baroSensor->selfTest(ba_t, ba_p);
-            ft::set(ft::BARO, batest);
+            if (batest) {
+                ft::check(ft::BARO, fast_iroundf(ba_p / 10.f)); // 1/10 hPa, judged against the ambient pressure window
+                ft::check(ft::BARO_TEMP, fast_iroundf(ba_t));
+            } else {
+                ft::set(ft::BARO, false);
+                ft::skip(ft::BARO_TEMP);
+            }
             if (!batest) {
                 ESP_LOGE(FNAME, "HW Error: Self test Barometric Pressure Sensor failed!");
                 MBOX->pushMessage(2, "Baro Sensor: NOT FOUND");
@@ -756,6 +797,7 @@ void system_startup(void *args){
             ESP_LOGE(FNAME, "Error with barometric pressure sensor, no working sensor found!");
             MBOX->pushMessage(2, "Baro Sensor: NOT FOUND");
             ft::set(ft::BARO, false);
+            ft::skip(ft::BARO_TEMP);
             logged_tests += notfound_text;
             selftestPassed = false;
         }
@@ -767,7 +809,13 @@ void system_startup(void *args){
             logged_tests += std::string(teSensor->name()) + ": ";
             ft::note("TE", teSensor->name());
             tetest = teSensor->selfTest(te_t, te_p);
-            ft::set(ft::TE, tetest);
+            if (tetest) {
+                ft::check(ft::TE, fast_iroundf(te_p / 10.f)); // 1/10 hPa, judged against the ambient pressure window
+                ft::check(ft::TE_TEMP, fast_iroundf(te_t));
+            } else {
+                ft::set(ft::TE, false);
+                ft::skip(ft::TE_TEMP);
+            }
             if (!tetest) {
                 ESP_LOGE(FNAME, "HW Error: Self test TE Pressure Sensor failed!");
                 MBOX->pushMessage(2, "TE Sensor: NOT FOUND");
@@ -783,6 +831,7 @@ void system_startup(void *args){
             ESP_LOGE(FNAME, "Error with TE pressure sensor, no working sensor found!");
             MBOX->pushMessage(2, "TE Sensor: NOT FOUND");
             ft::set(ft::TE, false);
+            ft::skip(ft::TE_TEMP);
             logged_tests += notfound_text;
             selftestPassed = false;
         }
@@ -790,8 +839,9 @@ void system_startup(void *args){
 
             ESP_LOGI(FNAME, "Both absolute pressure sensor TESTs SUCCEEDED, now test deltas");
             logged_tests += "TE/Baro TempD. <4'C: ";
-            bool temp_ok = !((abs(ba_t - te_t) > 4.0) && !airborne.get());  // each sensor has deviations, and new PCB has more heat sources
-            ft::set(ft::P_TEMP_D, temp_ok, lroundf(abs(ba_t - te_t) * 10.f));
+            float tmp = abs(ba_t - te_t);
+            bool temp_ok = !((tmp > 4.0) && !airborne.get());  // each sensor has deviations, and new PCB has more heat sources
+            ft::set(ft::P_TEMP_D, temp_ok, fast_iroundf(tmp * 10.f));
             if (!temp_ok) {
                 selftestPassed = false;
                 MBOX->pushMessage(1, "TE/Baro Temp: Unequal");
@@ -799,19 +849,20 @@ void system_startup(void *args){
             } else {
                 logged_tests += passed_text;
             }
-            printf("AbsP sensors temp. delta test delta: %f °C\n", abs(ba_t - te_t));
+            printf("AbsP sensors temp. delta test delta: %f °C\n", tmp);
             pascal_t delta = Units::hpa_to_pa(2.5); // in factory we test at normal temperature, so temperature change is ignored.
             if (abs(factory_volt_adjust.get() - 0.00815) < 0.00001) {
                 delta += Units::hpa_to_pa(1.8);    // plus 1.5 Pa per Kelvin, for 60K T range = 90 Pa or 0.9 hPa per Sensor, 
                                                         // for both there is 2.5 plus 1.8 hPa to consider
             }
             logged_tests += "TE/Baro PressD. <2hPa: ";
-            printf("AbsP sensor data test D: %f hPa\n", Units::pa_to_hpa(abs(ba_p - te_p)));
-            bool p_ok = !((abs(ba_p - te_p) > delta) && !airborne.get());
-            ft::set(ft::P_DELTA, p_ok, lroundf(abs(ba_p - te_p))); // Pa = 1/100 hPa
+            tmp = abs(ba_p - te_p);
+            printf("AbsP sensor data test D: %f hPa\n", Units::pa_to_hpa(tmp));
+            bool p_ok = !((tmp > delta) && !airborne.get());
+            ft::set(ft::P_DELTA, p_ok, fast_iroundf(tmp)); // Pa = 1/100 hPa
             if (!p_ok) {
                 selftestPassed = false;
-                ESP_LOGE(FNAME, "Abs p sensors deviation delta > 2.5 hPa between Baro and TE sensor: %f", Units::pa_to_hpa(abs(ba_p - te_p)));
+                ESP_LOGE(FNAME, "Abs p sensors deviation delta > 2.5 hPa between Baro and TE sensor: %f", Units::pa_to_hpa(tmp));
                 MBOX->pushMessage(1, "TE/Baro P: Unequal");
                 logged_tests += failed_text;
             } else {
@@ -826,7 +877,12 @@ void system_startup(void *args){
         if ( batSensor ) {
             logged_tests += "Battery Voltage Sensor: ";
             bool bat_ok = batSensor->setup();
-            ft::set(ft::BAT_METER, bat_ok, lroundf(batSensor->get() * 100.f));
+            // setup() did the self-test, with the voltmeter adjustment applied
+            if (bat_ok) {
+                ft::check(ft::BAT_METER, fast_iroundf(batSensor->get() * 100.f)); // 1/100 V, bench supply window
+            } else {
+                ft::set(ft::BAT_METER, false, fast_iroundf(batSensor->get() * 100.f));
+            }
             if (bat_ok) {
                 logged_tests += passed_text;
                 SensorRegistry::registerSensor(batSensor);
@@ -878,7 +934,15 @@ void system_startup(void *args){
     if (audio_mute_gen.get() != AUDIO_OFF) {
         ESP_LOGI(FNAME, "Audio begin");
         logged_tests += "Audio & Poti test: ";
-        ft::set(ft::AUDIO, AUDIO->isUp() && AUDIO->isPotiUp(), AUDIO->isUp() ? 2 : 1); // code 1: amplifier, 2: poti
+        ft::note("Poti", AUDIO->potiName());
+        if (ft::active()) {
+            int readback = ft::catalog[ft::DIGI_POTI].lo; // -1: no poti
+            if (AUDIO->potiSelfTest(&readback)) {
+                ft::check(ft::DIGI_POTI, readback);
+            } else {
+                ft::set(ft::DIGI_POTI, false, readback);
+            }
+        }
         if (AUDIO->isUp() && AUDIO->isPotiUp()) {
             logged_tests += passed_text;
         } else {

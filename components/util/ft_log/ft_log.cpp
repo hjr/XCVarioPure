@@ -33,11 +33,11 @@ constexpr const char *TAG = "ft_log";
 constexpr const char *NVS_NS = "ft";
 constexpr const char *NVS_KEY = "log";
 constexpr uint16_t MAGIC = 0x5446; // "FT"
-constexpr uint8_t VERSION = 2;
+constexpr uint8_t VERSION = 12;
 constexpr size_t NOTES = 128; // "key=value;key=value;..."
 constexpr uint8_t FLAG_FINAL = 0x01;
 
-// ---- NVS blob, layout version 2 --------------------------------------------
+// ---- NVS blob, layout version 4 --------------------------------------------
 struct __attribute__((packed)) Result {
     uint8_t st; // Status
     int16_t v;

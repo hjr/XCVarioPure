@@ -91,10 +91,14 @@ int MS4525DO::getMaxACOffset()
     return MAX_AUTO_CORRECTED_OFFSET;
 }
 
-float MS4525DO::getTemperature(void)
+// 11 bit temperature code, -50..150 °C over 0..2047 (same transfer function on MS4525DO and ABP)
+bool MS4525DO::readTemperature(celsius_t &t)
 {
-    float temp = t_dat;
-    temp = temp / 10;          // now in deg F
-    temp = (temp - 32) / 1.8f; // now in deg C
-    return temp;
+    int32_t p;
+    uint16_t traw;
+    if ( !fetch_pressure(p, traw) ) {
+        return false;
+    }
+    t = traw * 200.f / 2047.f - 50.f; // datasheet transfer function
+    return true;
 }

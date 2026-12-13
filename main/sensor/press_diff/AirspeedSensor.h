@@ -27,6 +27,8 @@ public:
     bool doRead(pascal_t &val) override;
     void postProcess() override;
     virtual void changeConfig() = 0;
+    // sensor die temperature, false if the sensor type has none
+    virtual bool readTemperature(celsius_t &t) { return false; } // sensor die temperature, false: not available
 
 protected:
     virtual bool fetch_pressure(int32_t &p, uint16_t &t) = 0;

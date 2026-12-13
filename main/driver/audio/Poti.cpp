@@ -11,6 +11,8 @@
 #include "logdefnone.h"
 
 #include <driver/i2c_master.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
 #include <esp_system.h>
 
 #include <cmath>
@@ -25,24 +27,28 @@ Poti::Poti(void (*mcb)(), void (*ucb)()) :
 {
 }
 
-bool Poti::begin() {
-    uint16_t wiper;
-    constexpr int test = 5;
-
-    if (writeWiper(5)) {
-        if (readWiper(wiper) && wiper == test) {
-            ESP_LOGI(FNAME, "wiper==test");
-            return true;
-        }
+// write/read-back self-test. In: *readback the value to write (default TEST_WIPER), out: the value read
+// (-1: no answer). Waits for a running volume ramp to end, and restores the wiper afterwards.
+// The caller has to mute the amplifier, the test value is a volume setting.
+bool Poti::selfTest(int *readback) {
+    const uint16_t test = readback ? *readback : TEST_WIPER;
+    for (int i = 0; i < 50 && lastWiperValue != targetWiperValue; i++) {
+        vTaskDelay(pdMS_TO_TICKS(20)); // volume ramp still running
     }
-    ESP_LOGE(FNAME, "Error writing wiper, error count %d, write 5 != read %d", errorcount, wiper);
-
-    // ESP_LOGI(FNAME,"write wiper OK");
-    return false;
-
-    // else
-    ESP_LOGE(FNAME, "Error reading wiper!");
-    return (false);
+    uint16_t wiper = 0xffff;
+    bool answered = writeWiper(test) && readWiper(wiper);
+    if (readback) { *readback = answered ? wiper : -1; }
+    writeWiper(lastWiperValue); // restore the volume
+    if (!answered) {
+        ESP_LOGE(FNAME, "Poti read-back failed, write %d, no answer, error count %d", test, errorcount);
+        return false;
+    }
+    if (wiper != test) {
+        ESP_LOGE(FNAME, "Poti read-back failed, write %d != read %d", test, wiper);
+        return false;
+    }
+    ESP_LOGI(FNAME, "Poti read-back OK");
+    return true;
 }
 
 bool Poti::tick() {
