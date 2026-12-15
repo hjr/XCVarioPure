@@ -89,11 +89,11 @@ inline constexpr Def catalog[] = {
     def(ACC_BIAS,  "Acc. calibration bias",          "m/s²", 1000, 0, 0.6),  // norm of the extracted bias
     def(ACC_REF,   "Acc. reference rotation",        "°",    100,  0, 3),    // sensor -> housing frame
     def(AS_SENSOR, "Airspeed sensor",                "Pa",   10,   -AS_BIAS_MAX, AS_BIAS_MAX), // offset corrected pressure, ~0 at rest
-    def(AS_TEMP,   "Airspeed sensor temperature",    "°C",   1,   25, 55),
+    def(AS_TEMP,   "Airspeed sensor temperature",    "°C",   1,   5, 55),
     def(BARO,      "Static pressure sensor",         "hPa",  10,   940, 1035), // self-test, and ambient pressure at the test site
-    def(BARO_TEMP, "Static sensor temperature",      "°C",   1,   20, 55),
+    def(BARO_TEMP, "Static sensor temperature",      "°C",   1,   5, 55),
     def(TE,        "TE pressure sensor",             "hPa",  10,   940, 1035), // self-test, and ambient pressure at the test site
-    def(TE_TEMP,   "TE sensor temperature",          "°C",   1,   20, 55),
+    def(TE_TEMP,   "TE sensor temperature",          "°C",   1,   5, 55),
     def(P_TEMP_D,  "Static/TE temperature delta",    "°C",   10,   0, 4),    // same limit as the boot check in sensor.cpp
     def(P_DELTA,   "Static/TE pressure delta",       "hPa",  100,  0, 2.5),  // limit depends on calibration state
     def(LEAK,      "Pressure system leak test",      "%",    1000, 0, 0.05),
