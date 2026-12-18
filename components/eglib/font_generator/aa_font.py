@@ -1,20 +1,20 @@
-"""Generate eglib fonts with 4 bit anti-aliased glyphs, like eglib's font_generator does with 1 bit:
-the same pixel size, glyphs cropped to their inked pixels, the same metrics, nibbles high first, no row padding.
+"""Generate eglib fonts with 2 or 4 bit anti-aliased glyphs, like eglib's font_generator does with 1 bit:
+the same pixel size, glyphs cropped to their inked pixels, the same metrics, high bits first, no row padding.
 
-usage: aa_font.py TTF FAMILY SIZE:BLOCK[,BLOCK...][:ASCENT,DESCENT,LINE_SPACE] ... [--header] > out.c
+usage: aa_font.py TTF FAMILY SIZE:BLOCK[,BLOCK...][:ASCENT,DESCENT,LINE_SPACE] ... [--bits=2|4] [--header] > out.c
        e.g. aa_font.py FreeSansBold.ttf FreeFont_FreeSansBold 18:BasicLatin 20:BasicLatin,0xB0
 A BLOCK is BasicLatin, Latin1Supplement, a code point like 0xB0 or a range like 0x30-0x39; at most 5 per font.
-The fonts are named font_<FAMILY>_<SIZE>px_AA4, --header prints only their declarations. Given metrics replace
+The fonts are named font_<FAMILY>_<SIZE>px_AA<BITS>, --header prints only their declarations. Given metrics replace
 the face's, to stand in for another font; every glyph has to fit them.
 Needs freetype-py (pip install freetype-py). The firmware's anti-aliased fonts, from components/eglib:
 
-    python3 font_generator/aa_font.py fonts/freefont-20120503/FreeSansBold.ttf FreeFont_FreeSansBold \
+    python3 font_generator/aa_font.py fonts/freefont-20120503/FreeSansBold.ttf FreeFont_FreeSansBold --bits=2 \
         18:BasicLatin 20:BasicLatin,0xB0,0xB2 28:BasicLatin,0xB0 32:BasicLatin,0xB0 \
-        48:0x20,0x2D-0x2E,0x30-0x39,0x6F > eglib/drawing/fonts/freefont/freesansbold_aa4.c
-    python3 font_generator/aa_font.py fonts/liberation-fonts-ttf-2.1.2/LiberationSans-Bold.ttf Liberation_SansBold \
-        17:BasicLatin:14,-4,18 > eglib/drawing/fonts/liberation/sans_bold_aa4.c
+        48:0x20,0x2D-0x2E,0x30-0x39,0x6F > eglib/drawing/fonts/freefont/freesansbold_aa2.c
+    python3 font_generator/aa_font.py fonts/liberation-fonts-ttf-2.1.2/LiberationSans-Bold.ttf Liberation_SansBold --bits=2 \
+        17:BasicLatin:14,-4,18 > eglib/drawing/fonts/liberation/sans_bold_aa2.c
 
-and eglib/drawing/fonts/aa4.h from the same arguments with --header, between its include guard.
+and eglib/drawing/fonts/aa2.h from the same arguments with --header, between its include guard.
 
 The Liberation font stands in for font_Adobe_HelveticaBold_17px, a bitmap font without an outline, with its metrics.
 Only the characters the firmware shows are generated: the 48px font is the large vario figure (sign, digits, '.', and
@@ -39,7 +39,14 @@ def block_range(block):
     return first, last, f'U{first:04X}' + (f'_{last:04X}' if last != first else '')
 
 header = '--header' in sys.argv
-args = [a for a in sys.argv[1:] if a != '--header']
+bits = 4
+for a in sys.argv[1:]:
+    if a.startswith('--bits='):
+        bits = int(a.split('=', 1)[1])
+if bits not in (2, 4):
+    sys.exit('--bits must be 2 or 4')
+levels = (1 << bits) - 1
+args = [a for a in sys.argv[1:] if a != '--header' and not a.startswith('--bits=')]
 ttf, family = args[0], args[1]
 face = freetype.Face(ttf)
 out = [] if header else ['#include <eglib/drawing.h>', '']
@@ -47,7 +54,7 @@ out = [] if header else ['#include <eglib/drawing.h>', '']
 for spec in args[2:]:
     parts = spec.split(':')
     size, block_names = int(parts[0]), parts[1].split(',')
-    name = f'{family}_{size}px_AA4'
+    name = f'{family}_{size}px_AA{bits}'
     if header:
         out.append(f'extern const struct font_t font_{name};')
         continue
@@ -69,7 +76,7 @@ for spec in args[2:]:
             face.load_char(chr(code), freetype.FT_LOAD_RENDER)
             g = face.glyph
             bm = g.bitmap
-            nib = [[(bm.buffer[y * bm.pitch + x] * 15 + 127) // 255 for x in range(bm.width)] for y in range(bm.rows)]
+            nib = [[(bm.buffer[y * bm.pitch + x] * levels + 127) // 255 for x in range(bm.width)] for y in range(bm.rows)]
             ink = [(x, y) for y, row in enumerate(nib) for x, v in enumerate(row) if v]
             if ink:
                 x0, x1 = min(p[0] for p in ink), max(p[0] for p in ink)
@@ -81,9 +88,10 @@ for spec in args[2:]:
             if override and ink and (top > ascent or top - (y1 - y0 + 1) < descent):
                 sys.exit(f'{name}: glyph {code} reaches out of ascent {ascent} / descent {descent}')
             pixels = [nib[y][x] for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)]
-            if len(pixels) % 2:
-                pixels.append(0)
-            data = [(pixels[i] << 4) | pixels[i + 1] for i in range(0, len(pixels), 2)]
+            per_byte = 8 // bits
+            pixels += [0] * (-len(pixels) % per_byte)
+            data = [sum(pixels[i + k] << (8 - bits * (k + 1)) for k in range(per_byte))
+                    for i in range(0, len(pixels), per_byte)]
             out += ['    &(const struct glyph_t){',
                     f'      .width = {x1 - x0 + 1},',
                     f'      .height = {y1 - y0 + 1},',
@@ -98,7 +106,7 @@ for spec in args[2:]:
             f'  .ascent = {ascent},',
             f'  .descent = {descent},',
             f'  .line_space = {line_space},',
-            '  .bits_per_pixel = 4,',
+            f'  .bits_per_pixel = {bits},',
             '  .unicode_blocks = (const struct glyph_unicode_block_t *[FONT_MAX_UNICODE_BLOCKS]){']
     out += [f'    &unicode_block_{name}_{block},' for _, _, block in blocks]
     out += ['  },', f'  .unicode_blocks_count = {len(blocks)},', '};', '']

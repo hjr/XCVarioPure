@@ -942,7 +942,7 @@ struct font_t {
 	int16_t descent;
 	/** The distance that must be placed between two lines of text. */
 	uint16_t line_space;
-	/** Bits per glyph pixel: 0 or 1 for plain glyphs, 4 for anti-aliased ones (coverage 0..15). */
+	/** Bits per glyph pixel: 0 or 1 for plain glyphs, 2 or 4 for anti-aliased ones (coverage 0..3 or 0..15). */
 	uint8_t bits_per_pixel;
 	/** Array of glyph unicode blocks. */
 	const struct glyph_unicode_block_t *unicode_blocks[FONT_MAX_UNICODE_BLOCKS];

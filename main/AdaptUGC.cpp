@@ -65,19 +65,19 @@ const struct font_t *AdaptUGC::fontOf(const uint8_t *f)
 	switch( f[0] ){
 	case UCG_FONT_FUB11_TR:
 	case UCG_FONT_FUB11_HR:
-		return &font_Liberation_SansBold_17px_AA4;
+		return &font_Liberation_SansBold_17px_AA2;
 	case UCG_FONT_FUB14_HN:
-		return &font_FreeFont_FreeSansBold_18px_AA4;
+		return &font_FreeFont_FreeSansBold_18px_AA2;
 	case UCG_FONT_FUB14_HR:
-		return &font_FreeFont_FreeSansBold_20px_AA4;
+		return &font_FreeFont_FreeSansBold_20px_AA2;
 	case UCG_FONT_FUB20_HN:
 	case UCG_FONT_FUB20_HR:
-		return &font_FreeFont_FreeSansBold_28px_AA4;
+		return &font_FreeFont_FreeSansBold_28px_AA2;
 	case UCG_FONT_FUB25_HF:
 	case UCG_FONT_FUB25_HN:
-		return &font_FreeFont_FreeSansBold_32px_AA4;
+		return &font_FreeFont_FreeSansBold_32px_AA2;
 	case UCG_FONT_FUB35_HN:
-		return &font_FreeFont_FreeSansBold_48px_AA4;
+		return &font_FreeFont_FreeSansBold_48px_AA2;
 	default:
 		ESP_LOGI(FNAME, "Font not found %d!\n", f[0]);
 		return nullptr;

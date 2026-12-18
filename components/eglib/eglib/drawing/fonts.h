@@ -7,7 +7,7 @@
 
 #include "fonts/liberation.h"
 
-#include "fonts/aa4.h"
+#include "fonts/aa2.h"
 
 
 #endif
