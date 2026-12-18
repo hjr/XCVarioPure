@@ -2,26 +2,41 @@
 the same pixel size, glyphs cropped to their inked pixels, the same metrics, nibbles high first, no row padding.
 
 usage: aa_font.py TTF FAMILY SIZE:BLOCK[,BLOCK...][:ASCENT,DESCENT,LINE_SPACE] ... [--header] > out.c
-       e.g. aa_font.py FreeSansBold.ttf FreeFont_FreeSansBold 18:BasicLatin 20:BasicLatin,Latin1Supplement
+       e.g. aa_font.py FreeSansBold.ttf FreeFont_FreeSansBold 18:BasicLatin 20:BasicLatin,0xB0
+A BLOCK is BasicLatin, Latin1Supplement, a code point like 0xB0 or a range like 0x30-0x39; at most 5 per font.
 The fonts are named font_<FAMILY>_<SIZE>px_AA4, --header prints only their declarations. Given metrics replace
 the face's, to stand in for another font; every glyph has to fit them.
 Needs freetype-py (pip install freetype-py). The firmware's anti-aliased fonts, from components/eglib:
 
     python3 font_generator/aa_font.py fonts/freefont-20120503/FreeSansBold.ttf FreeFont_FreeSansBold \
-        18:BasicLatin 20:BasicLatin,Latin1Supplement 28:BasicLatin,Latin1Supplement \
-        32:BasicLatin,Latin1Supplement 48:BasicLatin > eglib/drawing/fonts/freefont/freesansbold_aa4.c
+        18:BasicLatin 20:BasicLatin,0xB0,0xB2 28:BasicLatin,0xB0 32:BasicLatin,0xB0 \
+        48:0x20,0x2D-0x2E,0x30-0x39,0x6F > eglib/drawing/fonts/freefont/freesansbold_aa4.c
     python3 font_generator/aa_font.py fonts/liberation-fonts-ttf-2.1.2/LiberationSans-Bold.ttf Liberation_SansBold \
         17:BasicLatin:14,-4,18 > eglib/drawing/fonts/liberation/sans_bold_aa4.c
 
 and eglib/drawing/fonts/aa4.h from the same arguments with --header, between its include guard.
 
 The Liberation font stands in for font_Adobe_HelveticaBold_17px, a bitmap font without an outline, with its metrics.
+Only the characters the firmware shows are generated: the 48px font is the large vario figure (sign, digits, '.', and
+"oo"), the Latin-1 glyphs in use are the degree sign, and the superscript two of m/s² in the 20px menu font.
 """
 import sys
 
 import freetype
 
 BLOCKS = {'BasicLatin': (32, 126), 'Latin1Supplement': (161, 255)}
+
+
+def block_range(block):
+    """A named block, a code point like 0xB0 or a range like 0x30-0x39, and the C name of its block."""
+    if block in BLOCKS:
+        return BLOCKS[block] + (block,)
+    first, _, last = block.partition('-')
+    first = int(first, 0)
+    last = int(last, 0) if last else first
+    if last < first:
+        sys.exit(f'bad range {block}')
+    return first, last, f'U{first:04X}' + (f'_{last:04X}' if last != first else '')
 
 header = '--header' in sys.argv
 args = [a for a in sys.argv[1:] if a != '--header']
@@ -42,8 +57,10 @@ for spec in args[2:]:
         ascent, descent, line_space = (int(v) for v in parts[2].split(','))
     else:
         ascent, descent, line_space = face.size.ascender >> 6, face.size.descender >> 6, face.size.height >> 6
-    for block in block_names:
-        first, last = BLOCKS[block]
+    blocks = [block_range(b) for b in block_names]
+    if len(blocks) > 5:
+        sys.exit(f'{name}: more than FONT_MAX_UNICODE_BLOCKS (5) blocks')
+    for first, last, block in blocks:
         out += [f'static const struct glyph_unicode_block_t unicode_block_{name}_{block} = {{',
                 f'  .charcode_start = {first},',
                 f'  .charcode_end = {last},',
@@ -83,6 +100,6 @@ for spec in args[2:]:
             f'  .line_space = {line_space},',
             '  .bits_per_pixel = 4,',
             '  .unicode_blocks = (const struct glyph_unicode_block_t *[FONT_MAX_UNICODE_BLOCKS]){']
-    out += [f'    &unicode_block_{name}_{block},' for block in block_names]
-    out += ['  },', f'  .unicode_blocks_count = {len(block_names)},', '};', '']
+    out += [f'    &unicode_block_{name}_{block},' for _, _, block in blocks]
+    out += ['  },', f'  .unicode_blocks_count = {len(blocks)},', '};', '']
 print('\n'.join(out))
