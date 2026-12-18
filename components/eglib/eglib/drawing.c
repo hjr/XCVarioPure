@@ -1777,10 +1777,9 @@ coordinate_t eglib_GetTextWidth(eglib_t *eglib, const char *utf8_text) {
   // ESP_LOGI( "getWidth",">%s<",utf8_text );
   coordinate_t width;
   width = 0;
-  for(uint16_t index=0 ; utf8_text[index]; index++ ) {
+  for(uint16_t index=0 ; utf8_text[index]; ) {
     const struct glyph_t *glyph;
-    glyph = eglib_GetGlyph(eglib, utf8_text[index] );
-    // glyph = eglib_GetGlyph(eglib, utf8_nextchar(utf8_text, &index));
+    glyph = eglib_GetGlyph(eglib, utf8_nextchar(utf8_text, &index));
     if(glyph == NULL){
       width += eglib->drawing.font->pixel_size;
       // ESP_LOGI( "getWidth","NULL Glyph W: %c, w:%d", utf8_text[index], eglib->drawing.font->pixel_size  );
@@ -1796,9 +1795,10 @@ coordinate_t eglib_GetTextWidth(eglib_t *eglib, const char *utf8_text) {
 
 coordinate_t eglib_IdxToTextWidth(eglib_t *eglib, const char *utf8_text, coordinate_t width_limit) {
   coordinate_t width = 0;
-  for(uint16_t index=0 ; utf8_text[index]; index++ ) {
+  for(uint16_t index=0 ; utf8_text[index]; ) {
     const struct glyph_t *glyph;
-    glyph = eglib_GetGlyph(eglib, utf8_text[index] );
+    const uint16_t start = index; // byte index of the character
+    glyph = eglib_GetGlyph(eglib, utf8_nextchar(utf8_text, &index));
     if(glyph == NULL){
       width += eglib->drawing.font->pixel_size;
     }
@@ -1806,7 +1806,7 @@ coordinate_t eglib_IdxToTextWidth(eglib_t *eglib, const char *utf8_text, coordin
       width += glyph->advance;
     }
     if ( width > width_limit ) {
-      return index;
+      return start;
     }
   }
   return 0;
