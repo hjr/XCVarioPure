@@ -1317,6 +1317,12 @@ static inline uint8_t get_nibble(const struct glyph_t *g, uint16_t x, uint16_t y
     const uint8_t byte = g->data[i >> 1];
     return (i & 1) ? (byte & 0x0f) : (byte >> 4);
 }
+
+// coverage 0..3 of a 2 bit glyph pixel, high bits first
+static inline uint8_t get_crumb(const struct glyph_t *g, uint16_t x, uint16_t y) {
+    const uint32_t i = y * g->width + x;
+    return (g->data[i >> 2] >> (6 - 2 * (i & 3))) & 0x03;
+}
 /*
 * Disc and Circle functions
 */
@@ -1647,7 +1653,7 @@ void eglib_DrawGlyph(eglib_t* eglib, coordinate_t x, coordinate_t y, const struc
     eglib_PackPixel(fg, eglib->drawing.color_index[0]);
     eglib_PackPixel(bg, eglib->drawing.color_index[1]);
     const uint16_t fg16 = (fg[0] << 8) | fg[1];
-    const bool aa4 = eglib->drawing.font->bits_per_pixel == 4;
+    const uint8_t bpp = eglib->drawing.font->bits_per_pixel;
     const bool buffered = eglib->do_buffer;
     const coordinate_t glyph_width = glyph->width, glyph_height = glyph->height;
     int pos3 = 0;
@@ -1663,9 +1669,12 @@ void eglib_DrawGlyph(eglib_t* eglib, coordinate_t x, coordinate_t y, const struc
             if (!buffered)
                 eglib_CopyPixel(buffer + pos3, bg);  // preinitialize with background
             if ((u < glyph_width) && (v < glyph_height) && u >= 0 && v >= 0) {
-                if (aa4) {
+                if (bpp == 4) {
                     // blended over the buffer, or over the background just written without buffering
                     put_alpha(buffer + pos3, fg16, (get_nibble(glyph, u, v) * 32 + 7) / 15);
+                }
+                else if (bpp == 2) {
+                    put_alpha(buffer + pos3, fg16, (get_crumb(glyph, u, v) * 32 + 1) / 3);
                 }
                 else if (get_bit2(glyph, u, v)) {
                     eglib_CopyPixel(buffer + pos3, fg);
