@@ -33,6 +33,18 @@ New features are/will be:
 * Instant wind
   - help the pilot remain aligned with thermal streets and cloud streets
 
+## Independent Development and Commercial Cooperation
+
+XCVario welcomes independent development and innovation based on its open-source software framework.
+
+However, independent development does not imply any commitment by XCVario to provide technical support, adopt, acquire, remunerate or commercialise third-party developments.
+
+The use of the XCVario framework does not imply any warranty of fitness for purpose, airworthiness or approval of third-party products.
+
+For details regarding independent development, commercial cooperation, branding and endorsement, please refer to our [Third-Party Development and Commercial Policy](THIRD_PARTY_DEVELOPMENT.md).
+
+All rights granted under the GPL-2.0 remain unaffected.
+
 ## Downloads, images and video material
 
 [Release builds](https://github.com/hjr/XCVarioPure/releases/)
