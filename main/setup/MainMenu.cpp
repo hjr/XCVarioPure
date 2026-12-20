@@ -876,7 +876,7 @@ static void system_menu_create_software(SetupMenu *top) {
     SetupMenuSelect* fa = new SetupMenuSelect("Reset", RST_IMMEDIATE, user_nvs_action);
     fa->setHelp("Reset customized setup back to defaults");
     fa->addEntry("Cancel");
-    fa->addEntry("Factory Defaults");
+    fa->addEntry("User Defaults");
     if (gflags.expert) {
         fa->addEntry("Factory Menu");
     }
