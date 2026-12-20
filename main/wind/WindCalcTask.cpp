@@ -7,6 +7,7 @@
  ***********************************************************/
 
 #include "WindCalcTask.h"
+#include "WindAPI.h"
 #include "CircleWind.h"
 #include "driver/gpio/S2fSwitch.h"
 #include "Atmosphere.h"
@@ -21,6 +22,7 @@
 
 QueueHandle_t BackgroundTaskQueue = nullptr;
 WindCalcTask *CalcTask = nullptr;
+WindAPI *windFilter = nullptr;
 
 constexpr int CALC_MQ_SIZE = 10;
 
@@ -154,15 +156,14 @@ WindCalcTask::~WindCalcTask()
 void WindCalcTask::createWindResources()
 {
     if ( SetupCommon::isMaster() ) {
-
-        // circle wind
-        if ( needCircleWind && ! circleWind ) {
-            circleWind = new CircleWind();
+        bool needWind = wind_enable.get() & WA_BOTH;
+        if ( needWind && ! windFilter ) {
+            windFilter = WindAPI::create();
         }
-        else if ( ! needCircleWind && circleWind ) {
-            CircleWind *tmp = circleWind;
-            circleWind = nullptr;
-            delete tmp;
+        else if ( ! needWind && windFilter ) {
+            WindAPI *tmp = windFilter;
+            windFilter = nullptr;
+            tmp->release();
         }
     }
 

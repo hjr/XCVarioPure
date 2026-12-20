@@ -23,6 +23,7 @@
 
 #pragma once
 
+#include "WindAPI.h"
 #include "sensor/Filters.h"
 #include "driver/time/Clock.h"
 #include "vector.h"
@@ -37,10 +38,14 @@ enum class circling_t : uint8_t {
 };
 
 
-class CircleWind {
+class CircleWind final : public WindAPI {
 public:
   CircleWind();
   ~CircleWind();
+
+  // WindAPI
+  void release() override { delete this; }
+  void gnssVelocity(mps_t gnd_speed, rad_t gnd_course) override;
   void tick();
 
   // Called if the flight mode changes
@@ -71,7 +76,7 @@ public:
   mps_t getSpeed() { return result.getSpeed(); }
   bool isValid() const { return Clock::getMillis() - _last_update_time < 10 * 60 * 1000; } // valid for 10 minutes after last update
   int getAge() const { return (Clock::getMillis() - _last_update_time) / 1000; }
-  const char *getStatus() const { return status; }
+  const char *getStatus() const override { return status; }
   const char *getFlightModeStr() const;
 
 private:

@@ -69,10 +69,23 @@ CircleWind::CircleWind() :
 	// Initialization
     status = "idle";
     restartCycle(true);
+    circleWind = this;
 }
 
 CircleWind::~CircleWind()
-{}
+{
+    circleWind = nullptr;
+}
+
+// the samples are processed in the background task
+void CircleWind::gnssVelocity(mps_t gnd_speed, rad_t gnd_course)
+{
+    if ( BackgroundTaskQueue ) {
+        setNewSample(Vector(gnd_course, gnd_speed));
+        CalkTaskJob job(CalkTaskJob::CALK_TASK_EVENT_NEW_GPSPOSE);
+        xQueueSend(BackgroundTaskQueue, &job, 0);
+    }
+}
 
 /** Called if a new sample is available in the sample list. */
 void CircleWind::newSample() {
@@ -242,11 +255,7 @@ void CircleWind::newWind( rad_t angle, mps_t speed ){
 	lastWindDir = angle;
 	lastWindSpeed = speed;
 
-	if( deltaDir < Units::deg_to_rad(max_circle_wind_delta_deg.get()) && deltaSpeed < Units::kmh_to_mps(max_circle_wind_delta_speed.get()) ){
-		if ( straightWind ) {
-			straightWind->newCirclingWind( direction, windspeed );
-		}
-	}else{
+	if( deltaDir >= Units::deg_to_rad(max_circle_wind_delta_deg.get()) || deltaSpeed >= Units::kmh_to_mps(max_circle_wind_delta_speed.get()) ){
 		status = "Delta too big";
 	}
 }

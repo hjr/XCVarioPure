@@ -8,7 +8,7 @@
 
 #include "GpsMsg.h"
 #include "sensor/gps/GpsVSensor.h"
-#include "wind/CircleWind.h"
+#include "wind/WindAPI.h"
 #include "wind/WindCalcTask.h"
 #include "driver/time/Clock.h"
 #include "math/Units.h"
@@ -128,12 +128,9 @@ dl_action_t GpsMsg::parseGPRMC(NmeaPlugin *plg)
     // ESP_LOGI(FNAME,"GP%s, warn:%c T:%s D:%s", gprmc+3, warn, time, date  );
 
     if ( warn == 'A' ) {
-        if (fix_ok && velocity_ok && circleWind && BackgroundTaskQueue) {
+        if (fix_ok && velocity_ok && windFilter) {
             ESP_LOGD(FNAME,"Track: %3.2f, GPRMC: %s", gndCourse, sm->_frame.c_str() );
-            circleWind->setNewSample(Vector(gndCourse, gndSpeed));
-
-            CalkTaskJob job(CalkTaskJob::CALK_TASK_EVENT_NEW_GPSPOSE);
-            xQueueSend(BackgroundTaskQueue, &job, 0);
+            windFilter->gnssVelocity(gndSpeed, gndCourse);
         }
         ESP_LOGD(FNAME,"Valid GPS Time info received %d/%d.", valid_date_scan, valid_time_scan );
         if (time_ok && valid_date_scan == 3)
