@@ -32,6 +32,7 @@ enum SensorType : uint8_t {
     AIRMASS,
     GEAR_SIGNAL,
     CLIMB_STATS,
+    WIND_FILTER,
     MAX_SENSOR_ID
 };
 
