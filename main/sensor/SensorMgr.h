@@ -40,7 +40,7 @@ public:
     static void disable(SensorId id);
     static void enterSimMode();
 
-    static SensorEntry* begin() { return all_sensors.begin(); }
+    static SensorEntry* begin() { return all_sensors.data(); }
     static SensorEntry* end() { return all_sensors.data() + numSensors; }
 
     // for debug purposes
