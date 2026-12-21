@@ -10,12 +10,13 @@
 
 #include "ImuSensor.h"
 #include "Accelerometer.h"
-#include "sensor/gps/GpsVSensor.h"
 #include "sensor/SensorMgr.h"
 #include "setup/SetupNG.h"
 #include "logdefnone.h"
 
 #include <mpu/math.hpp>
+
+#include <algorithm>
 
 Gyroscope *gyroSensor = nullptr;
 
@@ -27,8 +28,7 @@ static __attribute__((aligned(4))) vector_f gyro_buffer[ HSIZE + 1 ];
 Gyroscope::Gyroscope() :
     SensorTP<vector_f>(gyro_buffer, HSIZE, DUTY_CYCLE_MS, 1),
     _scale(Units::deg_to_rad(mpud::math::gyroResolution(MpuImu::GYRO_SCALE))), // scale factor for raw gyro data to rad/s
-    _gyro_lpf_dwydt(LowPassFilterT<float>::alphaFromTau(0.3333, DUTY_CYCLE_MS / 1000.f)),
-    _gps_omega_lpf(0.3)
+    _gyro_lpf_dwydt(LowPassFilterT<float>::alphaFromTau(0.3333, DUTY_CYCLE_MS / 1000.f))
 {
     _id = SensorId(SensorType::GYRO_INERTIAL, 0);
     if (imuSensor) {
@@ -76,65 +76,59 @@ void Gyroscope::postProcess() {
 
     _processed = gyro - _bias_estimator.getRef(); // a corrected measurment
 
-    // rest and bias estimation
-    float omegalp;
-    if ( gpsSensor ) {
-        // preferable use the GPS based omega
-        omegalp = _gps_omega_lpf.filter(gpsSensor->getOmega());
-    } else {
-        // fall back to the bias corrected gyro norm
-        omegalp = _gps_omega_lpf.filter(_processed.get_norm());
-    }
-    bool rest = detectRest() && accSensor->isResting() && (!airborne.get() || abs(omegalp) < Units::deg_to_rad(1.5f));
+    // in flight the AirMass filter tracks the remaining bias; straight flight would feed real motion into this one
+    bool rest = detectRest() && accSensor->isResting() && !airborne.get();
 
     // feed the bias filter
     if ( rest ) {
+        constexpr float alpha_min = LowPassFilterT<float>::alphaFromTau(BIAS_TAU_S, DUTY_CYCLE_MS / 1000.f);
+        if ( _bias_samples < UINT16_MAX ) {
+            _bias_samples++;
+        }
+        _bias_estimator.setAlpha(std::max(1.f / _bias_samples, alpha_min));
         _bias_estimator.filter(gyro);
     }
 
     if ( rest != rest_old) {
-        ESP_LOGI(FNAME, "rest state changed: %c -> %c (%d)", rest_old ? 'R' : 'M', rest ? 'R' : 'M', _isResting);
+        ESP_LOGI(FNAME, "rest state changed: %c -> %c", rest_old ? 'R' : 'M', rest ? 'R' : 'M');
         rest_old = rest;
     }
 }
 
 void Gyroscope::resetRest() {
-    _bias_estimator.reset();
+    resetBias();
     _restTimer = 0;
-    _isResting = 0;
+    _isResting = false;
+}
+
+void Gyroscope::resetBias() {
+    _bias_estimator.reset();
+    _bias_samples = 0;
 }
 
 // rest - detection
 bool Gyroscope::detectRest() {
     // gyro variance
     vector_f gyrVar = getVariance(1000);
-    // ESP_LOGI(FNAME, "rest detection: gyrVar=(%f, %f, %f) processed=(%f, %f, %f)", gyrVar.x, gyrVar.y, gyrVar.z, _processed.x, _processed.y, _processed.z);
-    
-    bool cond1 = gyrVar.get_norm2() < GYRO_THRESHOLD2;
-    if ( cond1 && _processed.get_norm2() < GYRO_REST_RATE2) {
-         // min. 1.5–3 sec below threshold → consider as rest
+    if ( std::max({gyrVar.x, gyrVar.y, gyrVar.z}) < GYRO_REST_VAR ) {
         _restTimer += getDutyCycleMS();
         if ( _restTimer > 3000) {
-            _isResting = 2;
-        }
-    } 
-    else if ( cond1 ) {
-        _restTimer += getDutyCycleMS();
-        if ( _restTimer > 6000) {
-            _isResting = 1; // resting, bias update enforced to break condition2
+            _isResting = true;
         }
     }
     else {
         _restTimer = 0;
-        _isResting = 0;
+        _isResting = false;
     }
-    return _isResting > 1;
+    return _isResting;
 }
 
 void Gyroscope::saveBias() {
     vector_f bias = _bias_estimator.get();
     if (imuSensor) {
         pushBias(bias);
+        // the offset registers now remove it from the raw reading
+        resetBias();
     }
 }
 

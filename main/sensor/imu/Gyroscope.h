@@ -26,19 +26,20 @@ public:
 
     static constexpr float GYRO_THRESHOLD = Units::deg_to_rad(0.2f); // thresholds (VQF-typical)
     static constexpr float GYRO_THRESHOLD2 = GYRO_THRESHOLD * GYRO_THRESHOLD; // squared for variance comparison
-    // max. bias corrected rate still accepted as rest; generous on purpose, so a not yet learned bias
-    // does not block its own estimation. Steadiness is decided by the variance check.
-    static constexpr float GYRO_REST_RATE = Units::deg_to_rad(4.8f);
-    static constexpr float GYRO_REST_RATE2 = GYRO_REST_RATE * GYRO_REST_RATE;
-    static constexpr int GYRO_REST_DURATION_MS = 30000; // 30 seconds
+    // 1 s standard deviation per axis; the gyro noise at rest is about 0.03 deg/s, pushing the glider exceeds it
+    static constexpr float GYRO_REST_STD = Units::deg_to_rad(0.3f);
+    static constexpr float GYRO_REST_VAR = GYRO_REST_STD * GYRO_REST_STD;
+    // follows the warm-up drift; a running mean before, so a short rest gives the full bias already
+    static constexpr float BIAS_TAU_S = 30.f;
 
     const char *name() const override;
     bool probe() override { return false; } // probe is done in MpuImu;
     bool setup() override { return false; } // setup is done in MpuImu;
     bool doRead(vector_f& val) override;
     void postProcess() override;
-    bool isResting() const override { return _isResting > 1; }
+    bool isResting() const override { return _isResting; }
     void resetRest();
+    void resetBias();
     inline float getAxD() const { return _gyro_lpf_dwydt.get(); }
     bool detectRest();
     void saveBias();
@@ -54,11 +55,10 @@ private:
     const float _scale;
     // low-pass filter for gyro y-axis to get dw/dt
     LowPassFilterT<float> _gyro_lpf_dwydt; // to compensate the accelerometer mounting position in front of CG
-    LowPassFilterT<float> _gps_omega_lpf;
-    // vqf rest detection and bias estimation
-    LowPassFilterT<vector_f> _bias_estimator{0.001};
-    uint8_t _bias_update = 0;
+    // rest detection and bias estimation, on the ground only
+    LowPassFilterT<vector_f> _bias_estimator{1.f};
+    uint16_t _bias_samples = 0;
     int _restTimer = 0; // milliseconds since last movement
-    uint8_t _isResting = 0; // goes in three stages: 0 = moving, 1 = long half rest (bias update enforced), 2 = rest 
+    bool _isResting = false;
 };
 

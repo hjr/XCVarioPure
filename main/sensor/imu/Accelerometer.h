@@ -19,7 +19,8 @@ public:
     Accelerometer();
     virtual ~Accelerometer();
 
-    static constexpr float ACCVAR_THRESHOLD2 = Units::ms2_to_g(0.04f * 0.04f); // variance threshold for rest detection (VQF-typical)
+    static constexpr float ACCVAR_THRESHOLD = 0.01f; // 1 s standard deviation per axis, in g
+    static constexpr float ACCVAR_THRESHOLD2 = ACCVAR_THRESHOLD * ACCVAR_THRESHOLD;
     static constexpr float ACCEL_THRESHOLD = Units::ms2_to_g(1.5f); // thresholds (VQF-typical)
     static constexpr float ACCEL_THRESHOLD2 = ACCEL_THRESHOLD * ACCEL_THRESHOLD;
 
