@@ -279,7 +279,7 @@ void options_menu_create_compasswind_circlingwind(SetupMenu *top) {
 void options_menu_create_wind(SetupMenu *top) {
 	// Wind speed observation window
 	SetupMenuSelect *windcal = new SetupMenuSelect("Source", RST_NONE, windResourcesAction, &wind_enable);
-	windcal->addEntry("XCVario", WA_BOTH);
+	windcal->addEntry("XCVario", WA_XCV);
     if ( XcvCaps::haveCap(XcvCaps::EXTWIND_CAP) ) {
         windcal->addEntry("External", WA_EXTERNAL);
     }

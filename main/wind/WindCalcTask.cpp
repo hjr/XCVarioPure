@@ -156,7 +156,7 @@ WindCalcTask::~WindCalcTask()
 void WindCalcTask::createWindResources()
 {
     if ( SetupCommon::isMaster() ) {
-        bool needWind = wind_enable.get() & WA_BOTH;
+        bool needWind = wind_enable.get() & WA_XCV;
         if ( needWind && ! windFilter ) {
             windFilter = WindAPI::create();
         }

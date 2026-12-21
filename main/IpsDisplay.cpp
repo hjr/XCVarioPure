@@ -676,7 +676,7 @@ void IpsDisplay::drawDisplay(){
         }
 
         WindData swind, iwind;
-        if (wind_enable.get() & WA_BOTH) {
+        if (wind_enable.get() & WA_XCV) {
             if (synoptic_wind.getValid()) {
                 swind = static_cast<WindData>(synoptic_wind.get());
             }
