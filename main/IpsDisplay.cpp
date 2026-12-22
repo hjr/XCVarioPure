@@ -214,10 +214,10 @@ static void initRefs()
     }
 }
 
-// the wind gauge shows a live (instant) wind, only the external one
+// the wind gauge shows a live (instant) wind: the external one, or the internal one while it is valid
 static bool instantWindShown()
 {
-    return wind_enable.get() == WA_EXTERNAL;
+    return wind_enable.get() == WA_EXTERNAL || ((wind_enable.get() & WA_XCV) && inst_wind.getValid());
 }
 
 ////////////////////////////
@@ -400,7 +400,7 @@ void IpsDisplay::initDisplay() {
         WNDgauge = new PolarGauge(AMIDX + AVGOFFX, AMIDY, 360, 
             (display_orientation.get() == DISPLAY_NINETY) ? 56 : 58, PolarGauge::COMPASS);
     }
-    WNDgauge->enableWindIndicator(false /*wind_enable.get() > WA_OFF*/, wind_enable.get() == WA_EXTERNAL);
+    WNDgauge->enableWindIndicator(false /*wind_enable.get() > WA_OFF*/, wind_enable.get() == WA_EXTERNAL || (wind_enable.get() & WA_XCV));
     WNDgauge->setUnit(SpeedUnit->scale);
 
     if (thermal_assist.get()) {
