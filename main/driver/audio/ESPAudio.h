@@ -7,8 +7,11 @@
 
 #pragma once
 
+#include "driver/time/Clock.h"
+
 #include <driver/dac_continuous.h>
 
+#include <atomic>
 #include <cstdint>
 
 class Poti;
@@ -74,6 +77,16 @@ public:
     static bool havePur();
     static bool haveAdaptive();
 
+    // The horizontal gust state from a gust detector, each sensor cycle, lock free. The vario tone shows it, and
+    // holds it for GUST_HOLD_MS after the last positive report.
+    static constexpr uint32_t GUST_HOLD_MS = 500;
+    static void setGust(bool active) {
+        if ( active ) {
+            const uint32_t now = (uint32_t)Clock::getMillis();
+            _gust_ms.store(now ? now : 1, std::memory_order_relaxed);
+        }
+    }
+
 private:
     friend void pin_audio_irq(void *arg);
     void dacInit();
@@ -84,6 +97,11 @@ private:
     void writeVolume(float volume);
     static void mute();                     // mute the amplifier entirely
     static void unmute();                   // unmutes
+    static bool gustOn() {
+        const uint32_t last = _gust_ms.load(std::memory_order_relaxed);
+        return last != 0 && (uint32_t)Clock::getMillis() - last < GUST_HOLD_MS;
+    }
+    static inline std::atomic<uint32_t> _gust_ms{0}; // the last positive gust report, 0 none
 
     static void dactask_starter(void *arg); // start task to control HW generator
     void dactask();                         // task for control of HW generator

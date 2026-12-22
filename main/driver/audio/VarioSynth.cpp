@@ -23,6 +23,9 @@ constexpr float MAX_HZ = 7500.f; // pitch limit: 7 octaves above F_REF keep the 
 constexpr int32_t ENV_TOP = VS_DAC_FULL ? 32256 : 32767;
 // smoothing of the overall level in the interrupt: time constant 50 ms (smooths the 10 Hz task steps)
 constexpr int32_t VG_A = (int32_t)(0.0192f * 65536.f);   // 1 - exp(-64 / (66150 * 0.05))
+// gust indication: modulation at 30 Hz, higher ones cost loudness of the vario tone; depth 0 to 100 % in 20 ms
+constexpr uint32_t AM_INC = (uint32_t)(30.0 / VarioSynth::SAMPLE_RATE * VarioSynth::CHUNK * 4294967296.0);
+constexpr int32_t AM_STEP = (int32_t)(32767.f * VarioSynth::CHUNK / (VarioSynth::SAMPLE_RATE * 0.02f));
 
 inline __attribute__((always_inline)) int32_t rc(uint32_t x)   // x: 0..65535  ->  0..32767
 {
@@ -53,6 +56,8 @@ void VarioSynth::init(float startHz)
     _fresh.store(false);
     _ph = _bph = 0;
     _env = _denv = _envEnd = _gate = _err = 0;
+    _amph = 0;
+    _amd = 0;
     _left = 0;
     _vg = 32767 << 8;
     _waveE = 0.f;
@@ -132,6 +137,7 @@ void VarioSynth::update(const SynthFrame &f)
     c.glideA = (int32_t)((1.f - std::exp(-(float)CHUNK / (SAMPLE_RATE * std::max(f.glideS, 0.001f)))) * 65536.f);
     c.gateTarget = f.on ? 32767 : 0;
     c.volTarget = (int32_t)(std::clamp(f.vol, 0.f, 1.f) * 32767.f);
+    c.amTarget = f.am ? 32767 : 0;
     c.gRatio = (uint32_t)(gRatio * 65536.f);
     c.sub = f.sub ? 1 : 0;
     c.snap = _snap ? 1 : 0;
@@ -217,6 +223,14 @@ void VarioSynth::chunk()
     env15 = (env15 * _gate) >> 15;
     env15 = (env15 * std::min(_vg >> 8, (int32_t)65535)) >> 15;   // _vg may briefly exceed 1 after a level compensation
     if ( env15 > 32767 ) { env15 = 32767; }                         // never above full scale
+    // gust indication: envelope 1 - d (1 - sin) / 2, never above the tone's level, linear over the chunk as the rest
+    _amph += AM_INC;
+    if ( _amd < c.amTarget ) { _amd = std::min(c.amTarget, _amd + AM_STEP); }
+    else if ( _amd > c.amTarget ) { _amd = std::max(c.amTarget, _amd - AM_STEP); }
+    if ( _amd > 0 ) {
+        const int32_t sn = audiotab::SIN_Q15[_amph >> (32 - audiotab::SIN_BITS)];
+        env15 = (env15 * (32767 - ((_amd * ((32767 - sn) >> 1)) >> 15))) >> 15;
+    }
     env15 = (env15 * ENV_TOP) >> 15;
     // envelope linear over the chunk
     _env = _envEnd;

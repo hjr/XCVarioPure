@@ -46,6 +46,7 @@ struct SynthFrame {
     bool sub = false;               // double beep (gap in the middle of the beep)
     bool on = false;                // false fades out within ~25 ms
     float vol = 1.f;                // overall level 0 .. 1 (smoothed over 50 ms in the interrupt)
+    bool am = false;                // gust indication: 100 % amplitude modulation, faded in and out over ~20 ms
 };
 
 class VarioSynth
@@ -82,6 +83,7 @@ private:
         int32_t  glideA;          // pitch smoothing per CHUNK, Q16
         int32_t  gateTarget;      // 0 or 32767
         int32_t  volTarget;       // overall level, Q15
+        int32_t  amTarget;        // modulation depth 0 or 32767
         uint32_t gRatio;          // new waveform: level old / new, Q16 (65536 = equal), taken over into _vg on swap
         uint8_t  sub;             // 1 = double beep
         uint8_t  snap;            // 1 = level directly to target (start)
@@ -95,6 +97,8 @@ private:
     int32_t  _left = 0;                // samples until the next control step
     int32_t  _err = 0;                 // noise shaping (first order error feedback)
     int32_t  _vg = 32767 << 8;         // overall level, Q23
+    uint32_t _amph = 0;                // modulation phase, continuous across gusts
+    int32_t  _amd = 0;                 // modulation depth, Q15
     const int16_t *_wt = nullptr;
     const Ctl *_cp = nullptr;          // active control set (not written by the task)
 

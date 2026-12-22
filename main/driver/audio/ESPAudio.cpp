@@ -1096,6 +1096,7 @@ void Audio::updateVario(float value)
     voice.frame(vi, f);
     f.on = on;
     f.vol = 1.f;
+    f.am = gust_tone.get() && gustOn();
     SYNTH.update(f);
 
     if ( on ) {
