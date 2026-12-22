@@ -45,6 +45,7 @@
 #include "sensor/press_diff/AirspeedSensor.h"
 #include "sensor/adc/BatteryVoltage.h"
 #include "sensor/LeakTest.h"
+#include "sensor/SensorMgr.h"
 #include "Colors.h"
 #include "Lcd.h"
 #include "sensor.h"
@@ -633,6 +634,7 @@ static void options_menu_create_altimeter(SetupMenu *top) {
 }
 
 static void options_menu_create_alarms(SetupMenu* top) {
+    static int NR_BASE = 2; // entries above the traffic section
     if (top->getNrChilds() == 0) {
         top->setDynContent();
 
@@ -644,10 +646,18 @@ static void options_menu_create_alarms(SetupMenu* top) {
         stawaen->setHelp("Alarm sound when speed goes below configured stall speed");
         stawaen->mkEnable();
         top->addEntry(stawaen);
+
+        // with a horizontal gust detector only
+        if ( SensorRegistry::isRegistered(SensorType::GUST_FILTER) ) {
+            SetupMenuSelect *gust = new SetupMenuSelect("Gust Tone", RST_NONE, nullptr, &gust_tone);
+            gust->setHelp("Experimental: a horizontal gust, from the front or from behind, modulates the vario tone");
+            gust->mkEnable();
+            top->addEntry(gust);
+        }
+        NR_BASE = top->getNrChilds();
     }
 
     // traffic alarm: only with a FLARM attached
-    constexpr int NR_BASE = 2; // entries above the traffic section
     const bool flarm = DEVMAN->getDevice(FLARM_DEV) != nullptr;
     if ( !flarm ) {
         while ( top->getNrChilds() > NR_BASE ) {
@@ -820,7 +830,7 @@ static void options_menu_create(SetupMenu* opt) {
 
     SetupMenu* alarms = new SetupMenu("Alarms", options_menu_create_alarms);
     opt->addEntry(alarms);
-    alarms->setHelp("Alarm volume, stall warning, FLARM traffic alarm");
+    alarms->setHelp("Alarm volume, stall warning, gust tone, FLARM traffic alarm");
 
     // Altimeter
     SetupMenu* alti = new SetupMenu("Altimeter", options_menu_create_altimeter);

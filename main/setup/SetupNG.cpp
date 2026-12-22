@@ -34,6 +34,7 @@
 #include "sensor/imu/ImuSensor.h"
 #include "sensor/imu/Gyroscope.h"
 #include "sensor/imu/FlightAHRS.h"
+#include "sensor/gps/GpsVSensor.h"
 #include "logdefnone.h"
 
 #include <freertos/FreeRTOS.h>
@@ -299,6 +300,12 @@ static void change_polar() {
     Speed2Fly.changePolar();
 }
 
+static void change_gnss_latency() {
+    if ( gpsSensor ) {
+        gpsSensor->setLatency((uint16_t)(gnss_latency.get() * 1000.f));
+    }
+}
+
 static void change_bugs() {
     change_polar();
     ProtocolItf *prtcl = DEVMAN->getProtocol(NAVI_DEV, SEEYOU_P);
@@ -435,6 +442,8 @@ SetupNG<kelvin_t>  		OAT( "OAT", NAN, 0, SYNC_BIDIR, VOLATILE );   // outside ai
 SetupNG<int>  			synoptic_wind( "SYNWND", 0xff000000, 0, SYNC_FROM_MASTER, VOLATILE );
 SetupNG<int>  			inst_wind( "INSWND", 0xff000000, 0, SYNC_FROM_MASTER, VOLATILE );
 SetupNG<float>  		swind_sideslip_lim( "SWSL", 2.0, USER_RST, SYNC_FROM_MASTER, PERSISTENT, nullptr, quantity_t::QUANT_NONE, LIMITS(0, 45.0, 0.1));
+// learned by the internal wind estimation, the installation's GNSS velocity latency
+SetupNG<second_t>  		gnss_latency( "GNSS_LAT", 0.75, FACTORY_RST, SYNC_NONE, PERSISTENT, change_gnss_latency, quantity_t::QUANT_NONE, LIMITS(0.0, 1.75, 0.01));
 SetupNG<int>  			ext_syn_wind( "EXSYNWND", 0xff000000, 0, SYNC_BIDIR, VOLATILE ); // synoptic and
 SetupNG<int>  			ext_inst_wind( "EXINSWND", 0xff000000, 0, SYNC_BIDIR, VOLATILE ); // instant external wind
 SetupNG<rad_t>  		heading_mag( "HDM", .0f, 0, SYNC_FROM_MASTER, VOLATILE );
@@ -609,6 +618,8 @@ SetupNG<int> 			audio_mute_gen( "AUDISG", AUDIO_ON, USER_RST, SYNC_NONE, PERSIST
 SetupNG<int> 			audio_adaptive( "AUDADAPT", AUD_ADAPT_OFF, USER_RST, SYNC_NONE, PERSISTENT, change_audio ); // context dependent vario tone (adaptive tone)
 SetupNG<float> 			audio_steady_db( "AUDSTEADYDB", 3.0, USER_RST, SYNC_NONE, PERSISTENT, change_audio, quantity_t::QUANT_NONE, LIMITS(0.0, 6.0, 0.5));
 SetupNG<float> 			audio_slow_db( "AUDSLOWDB", 6.0, USER_RST, SYNC_NONE, PERSISTENT, change_audio, quantity_t::QUANT_NONE, LIMITS(0.0, 10.0, 1.0));
+SetupNG<int> 			gust_tone( "AUDGUST", 0, USER_RST, SYNC_NONE, PERSISTENT ); // horizontal gust indication on the vario tone, experimental
+SetupNG<mps_t> 			gust_floor( "GUST_FLOOR", 0.5, FACTORY_RST, SYNC_NONE, PERSISTENT, nullptr, quantity_t::QUANT_NONE, LIMITS(0.2, 1.5, 0.01)); // the glider's gust detector noise floor, learned
 SetupNG<int>			vario_mode("VAMOD", (int)e_vario_mode::CRUISE_ONLY_NETTO, USER_RST, SYNC_NONE, PERSISTENT, change_cruise);  // switch to netto mode when cruising
 SetupNG<int>			airspeed_sensor("PTYPE", AirspeedSensor::NONE, RESET_NONE, SYNC_NONE, PERSISTENT, nullptr, quantity_t::QUANT_NONE, nullptr, true);
 SetupNG<int>			cruise_audio_mode("CAUDIO", 0, USER_RST );

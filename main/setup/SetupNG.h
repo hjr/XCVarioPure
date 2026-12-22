@@ -214,6 +214,7 @@ extern SetupNG<kelvin_t>    OAT;   // outside temperature
 extern SetupNG<int>  		synoptic_wind; // int alias WindData
 extern SetupNG<int>  		inst_wind;
 extern SetupNG<float>  		swind_sideslip_lim;
+extern SetupNG<second_t>  	gnss_latency;
 extern SetupNG<int>  		ext_syn_wind; // synoptic and
 extern SetupNG<int>  		ext_inst_wind; // instant external wind
 extern SetupNG<rad_t>  		heading_mag;
@@ -384,6 +385,8 @@ extern SetupNG<float> 		flap_takeoff;
 extern SetupNG<int> 		audio_mute_gen;
 extern SetupNG<int> 		audio_adaptive;
 extern SetupNG<float> 		audio_steady_db;
+extern SetupNG<int> 		gust_tone;
+extern SetupNG<mps_t> 		gust_floor;
 extern SetupNG<float> 		audio_slow_db;
 extern SetupNG<int>			vario_mode;
 extern SetupNG<int>			airspeed_sensor;
