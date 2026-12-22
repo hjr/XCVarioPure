@@ -84,10 +84,10 @@ WindIndicator::Geometry WindIndicator::geometry() const
     g.text.x -= g.text_width / 2;
     const float end = r * 1.25f;
     if (_live) {
-        const float tip_end = _gauge._radius + 17;
-        const float len = r * 0.55f;
+        const float tip_end = _gauge._radius + 16;
+        const float len = r * 0.55f - 2.f;
         const float base = tip_end - len;
-        const float half = 11.f;
+        const float half = 10.f;
         const float along[3] = {base, base, tip_end};
         const float across[3] = {half, -half, 0};
         for (int i = 0; i < 3; i++) {
