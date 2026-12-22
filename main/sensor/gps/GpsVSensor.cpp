@@ -11,6 +11,7 @@
 #include "math/Trigonometry.h"
 #include "math/Units.h"
 #include "wind/Wind.h"
+#include "setup/SetupNG.h"
 #include "vector.h"
 
 
@@ -27,7 +28,7 @@ GpsVSensor* gpsSensor = nullptr;
 GpsVSensor::GpsVSensor() : SensorTP<vector_f>(gps_buffer, HSIZE, DUTY_CYCLE_MS, 1)
 {
     _id = SensorId(SensorType::POSITION, 11);
-    _latency_ms = 750;      // classical Flarm latency
+    _latency_ms = (uint16_t)(gnss_latency.get() * 1000.f); // 0.75 s classical Flarm latency, or as learned
     _valid_time_ms = 5000;  // 5 seconds
 }
 GpsVSensor::~GpsVSensor() {

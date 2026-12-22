@@ -116,6 +116,7 @@ public:
     inline int getLastUpdateTimeMs() const { return _last_update_time_ms; }
     int getLastObservationTime() const { return _last_update_time_ms - _latency_ms; }
     inline uint16_t getLatency() const { return _latency_ms; }
+    void setLatency(uint16_t ms) { _latency_ms = ms; }
     inline int getValidDuration() const { return _valid_time_ms; }
     inline SensorId getId() const { return _id; }
 
