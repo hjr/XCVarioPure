@@ -14,13 +14,11 @@
 #include "comm/DeviceMgr.h"
 #include "driver/time/AliveMonitor.h"
 #include "Colors.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "setup/SetupNG.h"
 
 #include "logdefnone.h"
 
-
-extern AdaptUGC *MYUCG;
 
 
 constexpr int16_t BTSIZE =  5;
@@ -32,37 +30,37 @@ void Connection::drawBT() {
     int16_t bty = _ref.y - 24 + (BTH / 2) + 6;
     ESP_LOGI(FNAME, "Connection::drawBT %d %d", btx, bty);
     if (_hash.bt_alive != ALIVE_OK)
-        MYUCG->setColor(COLOR_MGREY);
+        Lcd.setColor(COLOR_MGREY);
     else
-        MYUCG->setColor(COLOR_BLUE);  // blue
+        Lcd.setColor(COLOR_BLUE);  // blue
 
-    MYUCG->drawRBox(btx - BTW / 2, bty - BTH / 2, BTW, BTH, BTW / 2 - 1);
+    Lcd.fillRoundRect(btx - BTW / 2, bty - BTH / 2, BTW, BTH + 1, BTW / 2 - 1);
     // inner symbol
     if (_hash.flarm_alive == ALIVE_OK)
-        MYUCG->setColor(COLOR_GREEN);
+        Lcd.setColor(COLOR_GREEN);
     else
-        MYUCG->setColor(COLOR_WHITE);
-    MYUCG->drawTriangle(btx, bty, btx + BTSIZE, bty - BTSIZE, btx, bty - 2 * BTSIZE);
-    MYUCG->drawTriangle(btx, bty, btx + BTSIZE, bty + BTSIZE, btx, bty + 2 * BTSIZE);
-    MYUCG->drawLine(btx, bty, btx - BTSIZE, bty - BTSIZE);
-    MYUCG->drawLine(btx, bty, btx - BTSIZE, bty + BTSIZE);
+        Lcd.setColor(COLOR_WHITE);
+    Lcd.fillPolygon({Point(btx, bty), Point(btx + BTSIZE, bty - BTSIZE), Point(btx, bty - 2 * BTSIZE)});
+    Lcd.fillPolygon({Point(btx, bty), Point(btx + BTSIZE, bty + BTSIZE), Point(btx, bty + 2 * BTSIZE)});
+    Lcd.drawLine(btx, bty, btx - BTSIZE, bty - BTSIZE);
+    Lcd.drawLine(btx, bty, btx - BTSIZE, bty + BTSIZE);
 }
 
 void Connection::drawWifi() {
     ESP_LOGI(FNAME, "Connection::drawWifi %d %d", _ref_x, _ref_y);
     if (_hash.wifi_alive != ALIVE_OK) {
-        MYUCG->setColor(COLOR_MGREY);
+        Lcd.setColor(COLOR_MGREY);
     } else {
-        MYUCG->setColor(COLOR_BLUE);
+        Lcd.setColor(COLOR_BLUE);
     }
-    MYUCG->drawCircle(_ref.x, _ref.y, 9,  UCG_DRAW_UPPER_RIGHT);
-    MYUCG->drawCircle(_ref.x, _ref.y, 10, UCG_DRAW_UPPER_RIGHT);
-    MYUCG->drawCircle(_ref.x, _ref.y, 16, UCG_DRAW_UPPER_RIGHT);
-    MYUCG->drawCircle(_ref.x, _ref.y, 17, UCG_DRAW_UPPER_RIGHT);
+    Lcd.drawCircle(_ref.x, _ref.y, 9, UPPER_RIGHT);
+    Lcd.drawCircle(_ref.x, _ref.y, 10, UPPER_RIGHT);
+    Lcd.drawCircle(_ref.x, _ref.y, 16, UPPER_RIGHT);
+    Lcd.drawCircle(_ref.x, _ref.y, 17, UPPER_RIGHT);
     if (_hash.flarm_alive == ALIVE_OK) { // fixme really
-        MYUCG->setColor(COLOR_GREEN);
+        Lcd.setColor(COLOR_GREEN);
     }
-    MYUCG->drawDisc(_ref.x, _ref.y, 3, UCG_DRAW_ALL);
+    Lcd.fillDisc(_ref.x, _ref.y, 3);
 }
 
 void Connection::drawCable() {
@@ -73,26 +71,26 @@ void Connection::drawCable() {
     int16_t myy = (_side_by_side) ? _ref.y - CANH / 2 : _ref.y + 22;
     ESP_LOGI(FNAME, "Connection::drawCable %d %d", _hash.xcv_alive, xcv_alive.get());
 
-    (_hash.xcv_alive == ALIVE_OK) ? MYUCG->setColor(COLOR_LBLUE) : MYUCG->setColor(COLOR_MGREY);
+    (_hash.xcv_alive == ALIVE_OK) ? Lcd.setColor(COLOR_LBLUE) : Lcd.setColor(COLOR_MGREY);
     // lower horizontal line
     if (_hash.mags_alive == ALIVE_OK) {
-        MYUCG->setColor(COLOR_GREEN);
+        Lcd.setColor(COLOR_GREEN);
     }
-    MYUCG->drawLine(myx - CANW / 2, myy + CANH / 2, myx + 3, myy + CANH / 2);
-    MYUCG->drawLine(myx - CANW / 2, myy + CANH / 2 - 1, myx + 3, myy + CANH / 2 - 1);
-    MYUCG->drawDisc(myx - CANW / 2, myy + CANH / 2, 2, UCG_DRAW_ALL);
-    (_hash.mags_alive == ALIVE_OK) ? MYUCG->setColor(COLOR_LBLUE) : MYUCG->setColor(COLOR_MGREY);
+    Lcd.drawLine(myx - CANW / 2, myy + CANH / 2, myx + 3, myy + CANH / 2);
+    Lcd.drawLine(myx - CANW / 2, myy + CANH / 2 - 1, myx + 3, myy + CANH / 2 - 1);
+    Lcd.fillDisc(myx - CANW / 2, myy + CANH / 2, 2);
+    (_hash.mags_alive == ALIVE_OK) ? Lcd.setColor(COLOR_LBLUE) : Lcd.setColor(COLOR_MGREY);
     // Z diagonal line
     if (_hash.flarm_alive == ALIVE_OK) {
-        MYUCG->setColor(COLOR_GREEN);
+        Lcd.setColor(COLOR_GREEN);
     }
-    MYUCG->drawLine(myx + 2, myy + CANH / 2, myx - 4, myy - CANH / 2);
-    MYUCG->drawLine(myx + 3, myy + CANH / 2 - 1, myx - 3, myy - CANH / 2 - 1);
+    Lcd.drawLine(myx + 2, myy + CANH / 2, myx - 4, myy - CANH / 2);
+    Lcd.drawLine(myx + 3, myy + CANH / 2 - 1, myx - 3, myy - CANH / 2 - 1);
     // upper horizontal line
-    (_hash.xcv_alive == ALIVE_OK) ? MYUCG->setColor(COLOR_LBLUE) : MYUCG->setColor(COLOR_MGREY);
-    MYUCG->drawLine(myx - 3, myy - CANH / 2, myx + CANW / 2, myy - CANH / 2);
-    MYUCG->drawLine(myx - 3, myy - CANH / 2 - 1, myx + CANW / 2, myy - CANH / 2 - 1);
-    MYUCG->drawDisc(myx + CANW / 2, myy - CANH / 2, 2, UCG_DRAW_ALL);
+    (_hash.xcv_alive == ALIVE_OK) ? Lcd.setColor(COLOR_LBLUE) : Lcd.setColor(COLOR_MGREY);
+    Lcd.drawLine(myx - 3, myy - CANH / 2, myx + CANW / 2, myy - CANH / 2);
+    Lcd.drawLine(myx - 3, myy - CANH / 2 - 1, myx + CANW / 2, myy - CANH / 2 - 1);
+    Lcd.fillDisc(myx + CANW / 2, myy - CANH / 2, 2);
 }
 
 void Connection::draw()

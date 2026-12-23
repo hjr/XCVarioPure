@@ -30,7 +30,7 @@
 // 5...: Id'ed messages, preemping themselfes, not being queued, effectiv prio 1
 //
 // precondition:
-// - ucg adapter for the connected display
+// - Lcd, the connected display
 // - Clock timer
 // - screens it interfers with
 

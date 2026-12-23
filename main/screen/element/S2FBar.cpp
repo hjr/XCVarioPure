@@ -10,14 +10,13 @@
 
 #include "setup/SetupNG.h"
 #include "Colors.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "math/Floats.h"
 #include "logdefnone.h"
 
 #include <cmath>
 #include <algorithm>
 
-extern AdaptUGC *MYUCG;
 
 static constexpr const int16_t SYMBOL_SIZE = 10;
 
@@ -50,10 +49,10 @@ void S2FBar::drawArrow(int16_t x, int16_t y, int16_t level) const
     if (std::abs(level) == 4)
     {
         init = 2;
-        MYUCG->setColor(COLOR_WHITE);
+        Lcd.setColor(COLOR_WHITE);
     }
     else {
-        MYUCG->setColor(COLOR_S2F_ARROW);
+        Lcd.setColor(COLOR_S2F_ARROW);
     }
 
     int16_t l = level - init;
@@ -61,40 +60,39 @@ void S2FBar::drawArrow(int16_t x, int16_t y, int16_t level) const
         height = -height;
         l = level + init;
     }
-    MYUCG->drawTriangle(x, y + l * (_step + gap), x, y + l * (_step + gap) + height, x - _width_half, y + l * gap);
-    MYUCG->drawTriangle(x, y + l * (_step + gap), x + _width_half, y + l * gap, x, y + l * (_step + gap) + height);
+    Lcd.fillPolygon({Point(x, y + l * (_step + gap)), Point(x, y + l * (_step + gap) + height), Point(x - _width_half, y + l * gap)});
+    Lcd.fillPolygon({Point(x, y + l * (_step + gap)), Point(x + _width_half, y + l * gap), Point(x, y + l * (_step + gap) + height)});
 }
 
 void S2FBar::drawBlock(int16_t level) const
 {
     if ( level == 0 ) {
-        MYUCG->setColor(COLOR_DGREEN);
+        Lcd.setColor(COLOR_DGREEN);
     }
     else {
-        MYUCG->setColor(COLOR_S2F_ARROW);
+        Lcd.setColor(COLOR_S2F_ARROW);
     }
-    MYUCG->drawRBox(_ref.x - _width_half + 3, _ref.y - _gap_half + 1, 2 * _width_half - 6, 2 * _gap_half - 3, 2);
+    Lcd.fillRoundRect(_ref.x - _width_half + 3, _ref.y - _gap_half + 1, 2 * _width_half - 6, 2 * _gap_half - 2, 2);
 }
 
 void S2FBar::drawCircle(int16_t score) const
 {
     // draw circle
-    MYUCG->setColor(COLOR_S2F_ARROW);
-    MYUCG->fillRingAA(_ref.x, _ref.y + 4, SYMBOL_SIZE - 1.5f, SYMBOL_SIZE + .5f, UCG_DRAW_UPPER_RIGHT | UCG_DRAW_LOWER_RIGHT | UCG_DRAW_LOWER_LEFT);
+    Lcd.setColor(COLOR_S2F_ARROW);
+    Lcd.fillRingAA(_ref.x, _ref.y + 4, SYMBOL_SIZE - 1.5f, SYMBOL_SIZE + .5f, UPPER_RIGHT | LOWER_RIGHT | LOWER_LEFT);
     int tipx = _ref.x - SYMBOL_SIZE;
     constexpr const int16_t S2FTS = SYMBOL_SIZE/2;
-    MYUCG->drawTriangle(tipx - S2FTS +2, _ref.y + 4 + S2FTS +1, tipx + S2FTS+2, _ref.y + 4 + S2FTS -2, tipx, _ref.y + 4);
+    Lcd.fillPolygon({Point(tipx - S2FTS +2, _ref.y + 4 + S2FTS +1), Point(tipx + S2FTS+2, _ref.y + 4 + S2FTS -2), Point(tipx, _ref.y + 4)});
 
     if ( score < 25 ) {
         return;
     }
 
     // draw score
-    MYUCG->setFont(ucg_font_fub14_hr, true);
-    MYUCG->setColor(COLOR_WHITE);
+    Lcd.setFont(Font::Sans20);
+    Lcd.setColor(COLOR_WHITE);
 
-    MYUCG->setPrintPos(_ref.x - 12, _ref.y + 6);
-    MYUCG->print(score);
+    Lcd.printText(_ref.x - 12, _ref.y + 6, "%d", score);
 }
 
 // speed to fly delta given in m/s, s2fd > 0 means speed up

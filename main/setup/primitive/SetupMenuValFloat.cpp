@@ -8,7 +8,7 @@
 #include "SetupMenuValFloat.h"
 
 #include "SetupMenu.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "IpsDisplay.h"
 #include "math/Units.h"
 #include "Atmosphere.h"
@@ -16,7 +16,6 @@
 
 #include <algorithm>
 
-extern AdaptUGC *MYUCG;
 
 char SetupMenuValFloat::_val_str[50];
 
@@ -144,9 +143,9 @@ void SetupMenuValFloat::displayVal()
 		indentPrintLn(value());
 	}
 	else {
-		MYUCG->setFont(ucg_font_fub25_hf, true);
+		Lcd.setFont(Font::Sans32);
 		menuPrintLn(value(), 2);
-		MYUCG->setFont(ucg_font_fub14_hr);
+		Lcd.setFont(Font::Sans20);
 	}
 }
 

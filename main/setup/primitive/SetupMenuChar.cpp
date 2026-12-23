@@ -8,13 +8,12 @@
 #include "SetupMenuChar.h"
 #include "SetupMenu.h"
 
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "logdefnone.h"
 
 #include <cstring>
 #include <string_view>
 
-extern AdaptUGC *MYUCG;
 
 const std::string_view alternate_help[4] = {"Choose pos., press to edit", "Long press to exit", "Choose charachter", "Press to reposition"};
 

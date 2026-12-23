@@ -17,30 +17,29 @@
 #include "math/Units.h"
 #include "Atmosphere.h"
 #include "Colors.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "setup/SetupNG.h"
 #include "logdefnone.h"
 
 #include <cmath>
 #include <algorithm>
 
-extern AdaptUGC *MYUCG;
 
 // These helpers replace compile-time static arrays: COLOR_* macros now resolve
 // through the runtime g_skin pointer and cannot be used in static initializers.
 static void setBowColor(int cidx) {
     switch (std::clamp(cidx, 0, 3)) {
-        case 0:  MYUCG->setColor(COLOR_DGREEN); break;  // optimal / S2F
-        case 1:  MYUCG->setColor(COLOR_BLUE);   break;  // info / neutral
-        case 2:  MYUCG->setColor(COLOR_G_WARN);  break;  // G-meter warning
-        default: MYUCG->setColor(COLOR_G_LIMIT); break;  // G-meter limit
+        case 0:  Lcd.setColor(COLOR_DGREEN); break;  // optimal / S2F
+        case 1:  Lcd.setColor(COLOR_BLUE);   break;  // info / neutral
+        case 2:  Lcd.setColor(COLOR_G_WARN);  break;  // G-meter warning
+        default: Lcd.setColor(COLOR_G_LIMIT); break;  // G-meter limit
     }
 }
 static void setLneColor(int cidx) {
     switch (std::clamp(cidx, 0, 2)) {
-        case 0:  MYUCG->setColor(COLOR_LGREY); break;
-        case 1:  MYUCG->setColor(COLOR_MGREY); break;
-        default: MYUCG->setColor(COLOR_WHITE); break;
+        case 0:  Lcd.setColor(COLOR_LGREY); break;
+        case 1:  Lcd.setColor(COLOR_MGREY); break;
+        default: Lcd.setColor(COLOR_WHITE); break;
     }
 }
 
@@ -131,7 +130,7 @@ GaugeMark::GaugeMark(const PolarGauge &g) :
 {
 }
 
-void GaugeMark::set(float val, ucg_color_t color)
+void GaugeMark::set(float val, Color color)
 {
     _value = val;
     _color = color;
@@ -141,8 +140,8 @@ void GaugeMark::set(float val, ucg_color_t color)
 
 void GaugeMark::paint(const BoundingBox &area) const
 {
-    MYUCG->setColor(_color.color[0], _color.color[1], _color.color[2]);
-    MYUCG->drawDisc(_center.x, _center.y, 4, UCG_DRAW_ALL);
+    Lcd.setColor(_color);
+    Lcd.fillDisc(_center.x, _center.y, 4);
 }
 
 
@@ -316,11 +315,11 @@ void PolarGauge::drawAvgClimb() {
     }
 
     float T = mean_climb_major_change.get();
-    ucg_color_t color = {COLOR_FIGURE};
+    Color color = COLOR_FIGURE;
     if ( had && delta >= T ) {
-        color = {COLOR_GREEN};
+        color = COLOR_GREEN;
     } else if ( had && delta <= -T ) {
-        color = {COLOR_RED};
+        color = COLOR_RED;
     }
     _climb_mark->set(avclimb * _unit_fac, color);
     _climb_mark->setVisible(true);
@@ -446,7 +445,7 @@ void PolarGauge::drawBow(int16_t idx, int16_t old, int16_t w, int16_t off, int16
         box.add(quad + 1, 3);
         box.enlarge(1);
         if (box.intersects(area)) {
-            MYUCG->drawTetragon(x0, y0, x1, y1, x1 + xe, y1 + ye, x0 + xe, y0 + ye);
+            Lcd.fillPolygon({Point(x0, y0), Point(x1, y1), Point(x1 + xe, y1 + ye), Point(x0 + xe, y0 + ye)});
         }
         if (std::abs(inc) > 1 && std::abs(i - idx) < 8)
         {
@@ -480,8 +479,8 @@ PolarGauge::ScaleLabel PolarGauge::scaleLabel(float val, int16_t labl) const
         l.box = _bbox;
         return l;
     }
-    MYUCG->setFont(ucg_font_fub20_hn, false);
-    const int16_t w = MYUCG->getStrWidth(l.text);
+    Lcd.setFont(Font::Sans28);
+    const int16_t w = Lcd.textWidth(l.text);
     l.pos = Point(CosCenteredDeg2(dice_rad(val), _radius - 16) - w/2, SinCenteredDeg2(dice_rad(val), _radius - 16));
     l.box = BoundingBox(l.pos.x - 1, l.pos.y - 14, w + 2, 28);
     return l;
@@ -605,25 +604,24 @@ void PolarGauge::drawScale(const BoundingBox &area) const
     for (const ScaleLine &l : _scale_lines) {
         if ( l.box.intersects(area) ) {
             setLneColor(l.cidx);
-            MYUCG->fillPolygonAA(l.x, l.y, 4);
+            Lcd.fillPolygonAA(l.x, l.y, 4);
         }
     }
 
-    MYUCG->setFontPosCenter();
+    Lcd.setTextAlign(TextAlign::Center);
     if ( _flavor == XCVPRO ) {
-        MYUCG->setColor(COLOR_LBBLUE);
+        Lcd.setColor(COLOR_LBBLUE);
     }
     else {
-        MYUCG->setFont(ucg_font_fub20_hn, false);
-        MYUCG->setColor(COLOR_SCALE_NUM);
+        Lcd.setFont(Font::Sans28);
+        Lcd.setColor(COLOR_SCALE_NUM);
     }
     for (const ScaleLabel &l : _scale_labels) {
         if ( l.box.intersects(area) ) {
-            MYUCG->setPrintPos(l.pos.x, l.pos.y);
-            MYUCG->print(l.text);
+            Lcd.drawText(l.pos.x, l.pos.y, l.text);
         }
     }
-    MYUCG->setFontPosBottom();
+    Lcd.setTextAlign(TextAlign::Bottom);
 }
 
 // a [deg]; 0° ref on top
@@ -633,7 +631,7 @@ void PolarGauge::drawOneDot(int16_t a, int16_t size, int16_t cidx) const
     const float bx = fast_sin_idx(a*2) * _radius;
     const float by = fast_cos_idx(a*2) * _radius;
     setLneColor(cidx);
-    MYUCG->fillDiscAA(_ref.x + bx, _ref.y - by, size + 0.5f);
+    Lcd.fillDiscAA(_ref.x + bx, _ref.y - by, size + 0.5f);
 }
 
 void PolarGauge::drawRose() const
@@ -641,17 +639,14 @@ void PolarGauge::drawRose() const
     for (int16_t a = _range - 10.f; a >= 0; a-=10)
     {
         if ( a == 0 ) {
-            MYUCG->setColor(COLOR_LBBLUE);
+            Lcd.setColor(COLOR_LBBLUE);
             // Draw a blue triangle for heading-up, or N for north-up
             if ( wind_reference.get() == static_cast<int>(WindReference::WR_NORTH)) {
-                MYUCG->setFont(ucg_font_fub11_hr);
-                char c = 'N';
-                int16_t w2 = MYUCG->getCharWidth(c)/2;
-                MYUCG->setPrintPos(_ref.x-w2+1, _ref.y-_radius+9);
-                MYUCG->print(c);
+                Lcd.setFont(Font::Sans17);
+                Lcd.drawText(_ref.x - Lcd.charWidth('N')/2 + 1, _ref.y-_radius+9, "N");
             }
             else {
-                MYUCG->drawTriangle(_ref.x,_ref.y-_radius-6, _ref.x-4, _ref.y-_radius+2, _ref.x+4, _ref.y-_radius+2);
+                Lcd.fillPolygon({Point(_ref.x, _ref.y-_radius-6), Point(_ref.x-4, _ref.y-_radius+2), Point(_ref.x+4, _ref.y-_radius+2)});
             }
         }
         else if (!(a % 30)) {

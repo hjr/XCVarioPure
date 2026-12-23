@@ -15,6 +15,7 @@
 #include "Ili9341.h"
 
 #include <cstdint>
+#include <initializer_list>
 #include <mutex>
 
 enum Quadrant : uint8_t {
@@ -68,10 +69,12 @@ public:
     // convex, in any direction
     void fillPolygon(const Point *pts, int n);
     void fillPolygon(const Polygon &p) { fillPolygon(p.pts, p.n); }
+    void fillPolygon(std::initializer_list<Point> pts) { fillPolygon(pts.begin(), pts.size()); }
 
     // At sub-pixel positions, drawn in tiles only. Pixel centers are at integer positions.
     // inset moves edge i, from vertex i to the next one, inwards by inset[i]
     void fillPolygonAA(const float *xs, const float *ys, int n, const float *inset = nullptr);
+    void fillPolygonAA(std::initializer_list<Point> pts, const float *inset = nullptr) { fillPolygonAA(pts.begin(), pts.size(), inset); }
     void fillDiscAA(float x, float y, float r);
     // the outline of the given width along the inside only, when stroke > 0
     void fillRoundRectAA(float x0, float y0, float x1, float y1, float r, float stroke = 0.f);
@@ -81,10 +84,15 @@ public:
     void setFont(const Font &f) { _font = &f; }
     const Font &font() const { return *_font; }
     void setTextAlign(TextAlign a) { _align = a; }
-    // returns the advance
+    int16_t textWidth(const char *utf8) const { return _font->width(utf8); }
+    int16_t charWidth(char c) const { return _font->advance(uint8_t(c)); }
+    // both return the advance
     int16_t drawText(int16_t x, int16_t y, const char *utf8);
+    int16_t printText(int16_t x, int16_t y, const char *format, ...) __attribute__((format(printf, 4, 5)));
 
 private:
+    void fillPolygonAA(const Point *pts, int n, const float *inset);
+
     struct Clip {
         int16_t x0, y0, x1, y1; // x1 and y1 are outside
     };

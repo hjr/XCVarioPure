@@ -13,7 +13,7 @@
 #include "Webserver.h"
 #include "screen/ScreenRoot.h"
 #include "IpsDisplay.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "Colors.h"
 #include "driver/time/Clock.h"
 #include "comm/WifiApSta.h"
@@ -26,7 +26,6 @@
 #include <esp_netif.h>
 #include <esp_ota_ops.h>
 
-extern AdaptUGC *MYUCG;
 
 typedef void (*dpp_ota_qr_cb_t)(const char *uri);  // callback QR renderer
 
@@ -82,13 +81,13 @@ static bool drawQrCode(const char *textBuffer,int16_t xref, int16_t yref) {
         xref += (120 - (size * dotSize)) / 2;
 
         for (int16_t y = 0; y < size; y++) {
-            MYUCG->startBuffering(xref, yref + (y * dotSize), (size*dotSize)+1, dotSize+1);
+            Lcd.beginTile(BoundingBox(xref, yref + (y * dotSize), (size*dotSize)+1, dotSize+1));
             for (int16_t x = 0; x < size; x++) {
                 if (qrcodegen_getModule(qrcodeBuffer, x, y)) {
-                    MYUCG->drawBox(xref + (x * dotSize), yref + (y * dotSize), dotSize, dotSize);
+                    Lcd.fillRect(xref + (x * dotSize), yref + (y * dotSize), dotSize, dotSize);
                 }
             }
-            MYUCG->finishBuffering();
+            Lcd.endTile();
         }
     }
     free(tempBuffer);
@@ -120,8 +119,8 @@ void OTA::display(int some){
 
 	Display->clear();
 	int line=0;
-	MYUCG->setFont(ucg_font_fub14_hr, true );
-	MYUCG->setColor(COLOR_WHITE);
+	Lcd.setFont(Font::Sans20);
+	Lcd.setColor(COLOR_WHITE);
     menuPrintLn("Firmware Upload", line++, 30);
 	menuPrintLn("Use Wifi: XCVario OTA", line++);
 	menuPrintLn("Password: xcvario-21", line++);
@@ -134,14 +133,13 @@ void OTA::display(int some){
 	int16_t yOffset = 130;
 
 	const char *wifiText = "WIFI:";
-	int16_t strWidth = MYUCG->getStrWidth(wifiText);
-	MYUCG->setPrintPos((120 - strWidth) / 2, 130);
-	MYUCG->print(wifiText);
+	int16_t strWidth = Lcd.textWidth(wifiText);
+	Lcd.drawText((120 - strWidth) / 2, 130, wifiText);
 	snprintf(textBuffer, textBufferSize, "WIFI:S:%s;T:WPA;P:%s;;", OTA_SSID, AP_PASSPHARSE);
 
 	if( ! drawQrCode(textBuffer, xOffset, yOffset) ) {
         // In case of error draw empty rectangle
-		MYUCG->drawFrame(xOffset + ((120 - qrCodeMaxWidth) / 2), yOffset, qrCodeMaxWidth, qrCodeMaxWidth);
+		Lcd.drawFrame(xOffset + ((120 - qrCodeMaxWidth) / 2), yOffset, qrCodeMaxWidth + 1, qrCodeMaxWidth + 1);
 	}
 
 	// Generate URL QR Code using the AP IP-address
@@ -151,15 +149,14 @@ void OTA::display(int some){
 
 
 	const char *urlText = "URL:";
-	strWidth = MYUCG->getStrWidth(urlText);
-	MYUCG->setPrintPos(120 + (120 - strWidth) / 2, 130);
-	MYUCG->print(urlText);
+	strWidth = Lcd.textWidth(urlText);
+	Lcd.drawText(120 + (120 - strWidth) / 2, 130, urlText);
 	snprintf(textBuffer, textBufferSize, "http://" IPSTR, IP2STR(&ip_info.ip));
 
 	xOffset = 120;
 	if( ! drawQrCode(textBuffer, xOffset, yOffset) ) {
         // In case of error draw empty rectangle
-		MYUCG->drawFrame(xOffset + ((120 - qrCodeMaxWidth) / 2), yOffset, qrCodeMaxWidth, qrCodeMaxWidth);
+		Lcd.drawFrame(xOffset + ((120 - qrCodeMaxWidth) / 2), yOffset, qrCodeMaxWidth + 1, qrCodeMaxWidth + 1);
 	}
 
 	Webserver.start();

@@ -9,7 +9,7 @@
 #include "Battery.h"
 
 #include "Colors.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "setup/SetupNG.h"
 #include "math/Floats.h"
 
@@ -18,7 +18,6 @@
 #include <algorithm>
 
 
-extern AdaptUGC *MYUCG;
 
 Battery::Battery(int16_t cx, int16_t cy) :
     ScreenElement(cx, cy)
@@ -53,41 +52,41 @@ void Battery::paint(const BoundingBox &area) const
     char buf[32];
     char unit;
     if ( battery_display.get() == BAT_PERCENTAGE ){
-        MYUCG->setColor(COLOR_HEADER);
-        MYUCG->drawFrame( _ref.x-29,_ref.y-19, 42, 17  ); // Bat body square
-        MYUCG->drawBox( _ref.x+14, _ref.y-14, 3, 6  ); // Bat pluspole pimple
+        Lcd.setColor(COLOR_HEADER);
+        Lcd.drawFrame(_ref.x-29, _ref.y-19, 43, 18); // Bat body square
+        Lcd.fillRect(_ref.x+14, _ref.y-14, 3, 6); // Bat pluspole pimple
         float v_red    = bat_red_volt.get();
         float v_yellow = bat_yellow_volt.get();
         if (v_yellow < v_red)
             v_yellow = v_red;
         if (chargef >= v_yellow) {
-            MYUCG->setColor(DARK_GREY);  // gray = moderate to full 
+            Lcd.setColor(DARK_GREY);  // gray = moderate to full 
         } else if (chargef >= v_red) {
-            MYUCG->setColor(COLOR_YELLOW); // yellow = critical to moderate
+            Lcd.setColor(COLOR_YELLOW); // yellow = critical to moderate
         } else {
-            MYUCG->setColor(COLOR_RED);    // red = empty to critical
+            Lcd.setColor(COLOR_RED);    // red = empty to critical
         }
         int chgpos=(chargep*39)/100;
         if(chgpos <= 4) {
             chgpos = 4;
         }
-        MYUCG->drawBox( _ref.x-29+2, _ref.y-17, chgpos, 15  );  // Bat charge state
-        MYUCG->setFont(ucg_font_fub11_hr);
-        MYUCG->setColor(COLOR_WGREY);
+        Lcd.fillRect(_ref.x-29+2, _ref.y-17, chgpos, 15);  // Bat charge state
+        Lcd.setFont(Font::Sans17);
+        Lcd.setColor(COLOR_WGREY);
         sprintf(buf, "%3d", chargep);
         unit = '%';
     }
     else {
-        MYUCG->setColor(COLOR_WGREY);
-        MYUCG->setFont(ucg_font_fub14_hr);
+        Lcd.setColor(COLOR_WGREY);
+        Lcd.setFont(Font::Sans20);
         sprintf(buf, "%2.1f", chargef);
         unit = 'V';
     }
 
     // draw value and unit
-    MYUCG->setPrintPos(_ref.x - MYUCG->getStrWidth(buf), _ref.y);
-    MYUCG->print(buf);
-    MYUCG->setFont(ucg_font_fub11_hr);
-    MYUCG->setColor(COLOR_HEADER);
-    MYUCG->print(unit);
+    Lcd.drawText(_ref.x - Lcd.textWidth(buf), _ref.y, buf); // ends at the reference point
+    Lcd.setFont(Font::Sans17);
+    Lcd.setColor(COLOR_HEADER);
+    const char str[2] = {unit, 0};
+    Lcd.drawText(_ref.x, _ref.y, str);
 }

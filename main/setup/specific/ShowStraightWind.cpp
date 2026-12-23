@@ -21,11 +21,10 @@ Last update: 2021-04-18
 #include "ShowStraightWind.h"
 #include "Atmosphere.h"
 #include "setup/SetupNG.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 
 #include "logdefnone.h"
 
-extern AdaptUGC *MYUCG;
 
 StraightWind *straightWind = nullptr;
 

@@ -10,7 +10,7 @@
 
 #include "ScreenElement.h"
 #include "IpsDisplay.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "sensor/Filters.h"
 #include "math/Units.h"
 
@@ -49,9 +49,9 @@ public:
 private:
     struct Spot {
         int16_t radius = 0;     // of a thermal disc, or 1 for the glider shown
-        ucg_color_t color;
+        Color color;
         int16_t cg_radius = 0;  // the thermal CG mark on top, 0 for none
-        ucg_color_t cg_color;
+        Color cg_color;
         bool operator!=(const Spot &o) const;
     };
 

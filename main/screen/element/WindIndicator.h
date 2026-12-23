@@ -11,7 +11,7 @@
 #include "ScreenElement.h"
 #include "wind/Wind.h"
 #include "IpsDisplay.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 
 #include <cstdint>
 
@@ -27,7 +27,7 @@ public:
     WindIndicator(PolarGauge &g, bool live);
 
     // API
-    void setColor(ucg_color_t c) { _color = c; }
+    void setColor(Color c) { _color = c; }
     void set(WindData w);
     void paint(const BoundingBox &area) const override;
 
@@ -51,7 +51,7 @@ public:
     const PolarGauge &_gauge;  // ref to gauge the indicator belonges to
     WindData _wind; // current wind data
     bool _live = false;
-    ucg_color_t _color;
+    Color _color;
     static int16_t _cheight;
     static int16_t _cwidth;
 };

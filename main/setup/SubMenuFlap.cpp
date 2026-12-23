@@ -20,7 +20,7 @@
 #include "primitive/SetupMenuValFloat.h"
 #include "primitive/SetupAction.h"
 #include "Capability.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "sensor/Filters.h"
 #include "math/Floats.h"
 #include "logdefnone.h"
@@ -28,7 +28,6 @@
 #include <string>
 #include <cstdint>
 
-extern AdaptUGC *MYUCG;
 
 static int new_level_label;
 static SetupNG<mps_t> *new_level_speed = nullptr;
@@ -46,16 +45,13 @@ int select_flap_sens_check(SetupAction *p)
     if (flapSensor)
     {
         // ESP_LOGI(FNAME,"select_flap_sens_pin, have sensor");
-        MYUCG->setPrintPos(5, 50);
-        MYUCG->setFont(ucg_font_fub14_hr, true);
-        MYUCG->printf("Check Sensor Reading,");
-        MYUCG->setPrintPos(5, 80);
-        MYUCG->printf("Press Button to exit");
+        Lcd.setFont(Font::Sans20);
+        Lcd.drawText(5, 50, "Check Sensor Reading,");
+        Lcd.drawText(5, 80, "Press Button to exit");
         AdaptiveLowPassFilterT<float> alpf(0.08f,0.5f);
         while (! Rotary->readSwitch(200))
         {
-            MYUCG->setPrintPos(5, 120);
-            MYUCG->printf("Sensor: % 4d   ", fast_iroundf(alpf.filter(flapSensor->getHead())));
+            Lcd.printText(5, 120, "Sensor: % 4d   ", fast_iroundf(alpf.filter(flapSensor->getHead())));
         }
     }
     vTaskDelay(pdMS_TO_TICKS(800));
@@ -66,14 +62,12 @@ int select_flap_sens_check(SetupAction *p)
 
 static int wk_calib_level(SetupMenuSelect *p, int wk, AdaptiveLowPassFilterT<float> &alpf)
 {
-    MYUCG->setPrintPos(1, 60);
-    MYUCG->printf("Set Flap %s ", FLAP->getFL(wk)->label);
+    Lcd.printText(1, 60, "Set Flap %s ", FLAP->getFL(wk)->label);
     int sensval = 0;
     while (!Rotary->readSwitch(200))
     {
         sensval = fast_iroundf(alpf.filter(flapSensor->getHead()));
-        MYUCG->setPrintPos(1, 140);
-        MYUCG->printf("Sensor: % 4d    ", sensval);
+        Lcd.printText(1, 140, "Sensor: % 4d    ", sensval);
     }
     return sensval;
 }
@@ -88,8 +82,7 @@ static int flap_cal_act(SetupMenuSelect *p)
     if (!flapSensor)
     {
         p->clear();
-        MYUCG->setPrintPos(1, 60);
-        MYUCG->printf("No Sensor, Abort");
+        Lcd.drawText(1, 60, "No Sensor, Abort");
         vTaskDelay(pdMS_TO_TICKS(1000));
         ESP_LOGI(FNAME, "Abort calibration, no signal");
         return 0;
@@ -100,10 +93,9 @@ static int flap_cal_act(SetupMenuSelect *p)
     {
         // do calibration
         p->clear();
-        MYUCG->setPrintPos(1, 200);
-        MYUCG->setFont(ucg_font_fub14_hr, true);
-        MYUCG->printf("Press for next");
-        MYUCG->setFont(ucg_font_fub25_hf, true);
+        Lcd.setFont(Font::Sans20);
+        Lcd.drawText(1, 200, "Press for next");
+        Lcd.setFont(Font::Sans32);
         int sensval;
         for (int wk = 0; wk < FLAP->getNrPositions(); wk++)
         {
@@ -111,9 +103,8 @@ static int flap_cal_act(SetupMenuSelect *p)
             FLAP->setSensCal(wk, sensval);
         }
         FLAP->modLevels();
-        MYUCG->setPrintPos(1, 260);
-        MYUCG->setFont(ucg_font_fub14_hr, true);
-        MYUCG->printf("Saved");
+        Lcd.setFont(Font::Sans20);
+        Lcd.drawText(1, 260, "Saved");
         vTaskDelay(pdMS_TO_TICKS(800));
     }
     p->setSelect(0);

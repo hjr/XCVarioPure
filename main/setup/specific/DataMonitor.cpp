@@ -4,19 +4,18 @@
 #include "setup/primitive/SetupAction.h"
 #include "setup/SetupNG.h"
 #include "Colors.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "logdefnone.h"
 
 #include <mutex>
 
 constexpr int SCROLL_TOP = 20;
 
-extern AdaptUGC *MYUCG;
 DataMonitor *DM = nullptr;
 
 DataMonitor::DataMonitor() : MenuEntry(""),
-    LINE_WIDTH(MYUCG->getDisplayWidth()),
-    SCROLL_BOTTOM(MYUCG->getDisplayHeight())
+    LINE_WIDTH(Lcd.width()),
+    SCROLL_BOTTOM(Lcd.height())
 {
     DM = this;
 }
@@ -30,16 +29,16 @@ void DataMonitor::start(SetupAction *p, ItfTarget ch)
     rx_total = 0;
     channel = ch;
     bin_mode = false;
-    MYUCG->setColor(COLOR_BLACK);
-    MYUCG->drawBox(0, 0, LINE_WIDTH, SCROLL_BOTTOM);
-    MYUCG->setColor(COLOR_WHITE);
-    MYUCG->setFont(ucg_font_fub11_tr, true);
+    Lcd.setColor(COLOR_BLACK);
+    Lcd.fillRect(0, 0, LINE_WIDTH, SCROLL_BOTTOM);
+    Lcd.setColor(COLOR_WHITE);
+    Lcd.setFont(Font::Sans17);
     paused = false;
     header();
     if (display_orientation.get() == DISPLAY_TOPDOWN) {
-        MYUCG->scrollSetMargins(0, SCROLL_TOP);
+        Lcd.panel().setScrollMargins(0, SCROLL_TOP);
     } else {
-        MYUCG->scrollSetMargins(SCROLL_TOP, 0);
+        Lcd.panel().setScrollMargins(SCROLL_TOP, 0);
     }
     map_pos = SCROLL_TOP;
     paused = false;  // will resume with press()
@@ -70,8 +69,8 @@ void DataMonitor::longPress() {
     DEVMAN->stopMonitoring();        // stop the feed
     // sync with the display to ensure all scroll operations are completed before resetting
     std::lock_guard<SemaphoreMutex> lock(_mutex);
-    MYUCG->scrollLines(0);     // then reset scroll lines
-    MYUCG->scrollSetMargins(0, 0);
+    Lcd.panel().scrollTo(0);     // then reset scroll lines
+    Lcd.panel().setScrollMargins(0, 0);
     DM = nullptr;
     exit();  // pop back to the activating action parent menu
     delete this;
@@ -90,7 +89,7 @@ int DataMonitor::maxChar( const char *str, int pos, int len ) {
         } else {
             s[0] = str[i + pos];
         }
-        N += MYUCG->getStrWidth(s);
+        N += Lcd.textWidth(s);
         if (N < (LINE_WIDTH - 20) && (i + pos) < len) {
             i++;
         } else {
@@ -119,10 +118,9 @@ void DataMonitor::header( int len, e_dir_t dir )
         b = "B-";
     else
         b = "";
-    MYUCG->setColor(COLOR_WHITE);
-    MYUCG->setFont(ucg_font_fub11_tr, true);
-    MYUCG->setPrintPos(0, SCROLL_TOP);
-    MYUCG->printf("%s%s: RX:%d TX:%d %s  ", b, what, rx_total, tx_total, paused ? "hold" : "bytes");
+    Lcd.setColor(COLOR_WHITE);
+    Lcd.setFont(Font::Sans17);
+    Lcd.printText(0, SCROLL_TOP, "%s%s: RX:%d TX:%d %s  ", b, what, rx_total, tx_total, paused ? "hold" : "bytes");
 }
 
 void DataMonitor::printString(e_dir_t dir, const char *str, int len ) {
@@ -141,7 +139,7 @@ void DataMonitor::printString(e_dir_t dir, const char *str, int len ) {
     } else {
         dirsym = '<';
     }
-    MYUCG->setColor(COLOR_WHITE);
+    Lcd.setColor(COLOR_WHITE);
     header(len, dir);
 
     int hunklen = 0;
@@ -153,11 +151,10 @@ void DataMonitor::printString(e_dir_t dir, const char *str, int len ) {
             char hunk[64] = {0};
             memcpy((void*)hunk, (void*)(str + pos), hunklen);
             // ESP_LOGI(FNAME,"DM 2 hunklen: %d pos: %d  h:%s", hunklen, pos, hunk );
-            MYUCG->setColor(COLOR_BLACK);
-            MYUCG->drawBox(0, map_pos, LINE_WIDTH, clear_lines);
-            MYUCG->setColor(COLOR_WHITE);
-            MYUCG->setPrintPos(0, map_pos + scroll_lines);
-            MYUCG->setFont(ucg_font_fub11_tr, true);
+            Lcd.setColor(COLOR_BLACK);
+            Lcd.fillRect(0, map_pos, LINE_WIDTH, clear_lines);
+            Lcd.setColor(COLOR_WHITE);
+            Lcd.setFont(Font::Sans17);
             char txt[256];
             int hpos = 0;
             if (bin_mode) {  // format data as readable text
@@ -166,13 +163,13 @@ void DataMonitor::printString(e_dir_t dir, const char *str, int len ) {
                     hpos += sprintf(txt + hpos, "%02x ", hunk[i]);
                 }
                 txt[hpos] = 0;  // zero terminate string
-                MYUCG->print(txt);
+                Lcd.drawText(0, map_pos + scroll_lines, txt);
                 ESP_LOGI(FNAME, "DM binary ch:%d dir:%d string:%s", (int)channel.raw, dir, txt);
             } else {
                 hpos += sprintf(txt, "%c ", dirsym);
                 hpos += sprintf(txt + hpos, "%s", hunk);
                 txt[hpos] = 0;
-                MYUCG->print(txt);
+                Lcd.drawText(0, map_pos + scroll_lines, txt);
                 // ESP_LOGI(FNAME,"DM ascii ch:%d dir:%d data:%s", ch, dir, txt );
             }
             pos += hunklen;
@@ -187,5 +184,5 @@ void DataMonitor::scroll(int scroll) {
     if (map_pos >= SCROLL_BOTTOM) {
         map_pos = scroll;
     }
-    MYUCG->scrollLines(map_pos);  // set frame origin fixme
+    Lcd.panel().scrollTo(map_pos);  // set frame origin fixme
 }

@@ -14,14 +14,13 @@
 #include "setup/SetupNG.h"
 #include "math/Units.h"
 #include "Atmosphere.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "logdefnone.h"
 
 #include <cstdio>
 #include <cstring>
 
 
-extern AdaptUGC *MYUCG;
 
 constexpr int scale[] = { 1, 10, 100, 1000 }; // mantissa length right of the comma
 
@@ -46,20 +45,20 @@ void MultiGauge::setDisplay(MultiDisplay d)
 BoundingBox MultiGauge::valueBox() const
 {
     if ( _large ) {
-        return BoundingBox::ofText(_ref.x - 100, _ref.y, 101, AdaptUGC::fontBoxHeight(ucg_font_fub25_hn));
+        return BoundingBox::ofText(_ref.x - 100, _ref.y, 101, Font::Sans32.height());
     }
-    return BoundingBox::ofText(_ref.x - 80, _ref.y, 81, AdaptUGC::fontBoxHeight(ucg_font_fub20_hn));
+    return BoundingBox::ofText(_ref.x - 80, _ref.y, 81, Font::Sans28.height());
 }
 
 BoundingBox MultiGauge::unitBox() const
 {
-    const int16_t h = AdaptUGC::fontBoxHeight(ucg_font_fub11_hr);
+    const int16_t h = Font::Sans17.height();
     return BoundingBox::ofText(_ref.x + 2, _ref.y - (_large ? 3 : 12), 42, h);
 }
 
 BoundingBox MultiGauge::modeBox() const
 {
-    const int16_t h = AdaptUGC::fontBoxHeight(ucg_font_fub11_hr);
+    const int16_t h = Font::Sans17.height();
     if ( _large ) {
         return BoundingBox::ofText(_ref.x + 2, _ref.y - 17, 42, h);
     }
@@ -152,21 +151,20 @@ void MultiGauge::draw()
 void MultiGauge::paint(const BoundingBox &area) const
 {
     if ( _large ) {
-        MYUCG->setFont(ucg_font_fub25_hn, true);
+        Lcd.setFont(Font::Sans32);
     } else {
-        MYUCG->setFont(ucg_font_fub20_hn, true);
+        Lcd.setFont(Font::Sans28);
     }
-    MYUCG->setFontPosBottom();
-    MYUCG->setColor(COLOR_WGREY);
-    MYUCG->setPrintPos(_ref.x - MYUCG->getStrWidth(_text), _ref.y);
-    MYUCG->print(_text);
+    Lcd.setTextAlign(TextAlign::Bottom);
+    Lcd.setColor(COLOR_WGREY);
+    Lcd.drawText(_ref.x - Lcd.textWidth(_text), _ref.y, _text);
     paintUnit();
 }
 
 void MultiGauge::paintUnit() const
 {
-    MYUCG->setFont(ucg_font_fub11_hr);
-    MYUCG->setColor( COLOR_HEADER );
+    Lcd.setFont(Font::Sans17);
+    Lcd.setColor(COLOR_HEADER);
     const char *unit_str = "";
     const char *mode_str = "";
     switch (_display) {
@@ -217,16 +215,16 @@ void MultiGauge::paintUnit() const
         break;
     }
     if ( _large ) {
-        MYUCG->setPrintPos(_ref.x+3,_ref.y-3);
-        MYUCG->print(unit_str);
-        MYUCG->setPrintPos(_ref.x+3,_ref.y-17);
+        Lcd.drawText(_ref.x+3, _ref.y-3, unit_str);
     } else {
-        MYUCG->setPrintPos(_ref.x+3,_ref.y-12);
-        MYUCG->print(unit_str);
-        MYUCG->setPrintPos(4, _ref.y + 18);
+        Lcd.drawText(_ref.x+3, _ref.y-12, unit_str);
     }
     if ( _show_mode ) {
-        MYUCG->print(mode_str);
+        if ( _large ) {
+            Lcd.drawText(_ref.x+3, _ref.y-17, mode_str);
+        } else {
+            Lcd.drawText(4, _ref.y + 18, mode_str);
+        }
     }
 }
 

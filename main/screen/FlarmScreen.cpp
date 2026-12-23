@@ -21,12 +21,11 @@
 #include "math/Trigonometry.h"
 #include "math/Quaternion.h"
 #include "Atmosphere.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "logdefnone.h"
 
 #include <algorithm>
 
-extern AdaptUGC *MYUCG;
 FlarmScreen *FLARMSCREEN = nullptr;
 
 
@@ -111,10 +110,10 @@ void FlarmScreen::display(int mode)
     }
 
     // draw horizon
-    MYUCG->setColor( COLOR_SKYBLUE );
-    MYUCG->fillPolygon(above);
-    MYUCG->setColor( COLOR_EARTH );
-    MYUCG->fillPolygon(below);
+    Lcd.setColor(COLOR_SKYBLUE);
+    Lcd.fillPolygon(above);
+    Lcd.setColor(COLOR_EARTH);
+    Lcd.fillPolygon(below);
 
     // limit target to display area
     p = l.limitToScreen(p, true);
@@ -122,13 +121,13 @@ void FlarmScreen::display(int mode)
 
     // Put alarm level into color
     if ( Flarm::AlarmLevel <= 1 ) {
-        MYUCG->setColor(COLOR_LGREY);
+        Lcd.setColor(COLOR_LGREY);
     }
     else if ( Flarm::AlarmLevel == 2 ) {
-        MYUCG->setColor(COLOR_YELLOW);
+        Lcd.setColor(COLOR_YELLOW);
     }
     else if ( Flarm::AlarmLevel >= 3 ) {
-        MYUCG->setColor(COLOR_RED);
+        Lcd.setColor(COLOR_RED);
     }
 
     // draw target as a disc, depict the non linear compressed distance through the size
@@ -136,79 +135,69 @@ void FlarmScreen::display(int mode)
     if ( size < 20 ) {
         size = 20;
     }
-    MYUCG->drawDisc( p.x, p.y, size, UCG_DRAW_ALL);
+    Lcd.fillDisc(p.x, p.y, size);
     // Embedd a little glider symbol
     float roll = ahrsSensor ? -ahrsSensor->getRoll() : 0.f;
     if ( bearingVec.x > 0.f ) {
-        MYUCG->setColor(COLOR_WHITE);
+        Lcd.setColor(COLOR_WHITE);
         // fuselage as disc
-        MYUCG->drawDisc( p.x, p.y, size/3, UCG_DRAW_ALL);
+        Lcd.fillDisc(p.x, p.y, size/3);
         // draw little wings as tetragon rolled according to horizontal angle
         Point w1 = Point( size, 0 ).rotate(roll);
         Point th = Point(0, size/6).rotate(roll);
-        MYUCG->drawTetragon( p.x + w1.x + th.x, p.y + w1.y + th.y,
-                             p.x - w1.x + th.x, p.y - w1.y + th.y,
-                             p.x - w1.x - th.x, p.y - w1.y - th.y,
-                             p.x + w1.x - th.x, p.y + w1.y - th.y );
+        Lcd.fillPolygon({Point(p.x + w1.x + th.x, p.y + w1.y + th.y), Point(p.x - w1.x + th.x, p.y - w1.y + th.y),
+                          Point(p.x - w1.x - th.x, p.y - w1.y - th.y), Point(p.x + w1.x - th.x, p.y + w1.y - th.y)});
         p += Point(0, -size * 2 / 3).rotate(roll);
         w1 = Point(size / 3, 0).rotate(roll);
-        MYUCG->drawTetragon( p.x + w1.x + th.x, p.y + w1.y + th.y,
-                             p.x - w1.x + th.x, p.y - w1.y + th.y,
-                             p.x - w1.x, p.y - w1.y,
-                             p.x + w1.x, p.y + w1.y);
+        Lcd.fillPolygon({Point(p.x + w1.x + th.x, p.y + w1.y + th.y), Point(p.x - w1.x + th.x, p.y - w1.y + th.y),
+                          Point(p.x - w1.x, p.y - w1.y), Point(p.x + w1.x, p.y + w1.y)});
 
     }
     else {
-        MYUCG->setColor(COLOR_BLACK);
+        Lcd.setColor(COLOR_BLACK);
         // target is behind -> draw a black X and a circle around the disc
-        MYUCG->drawCircle( p.x, p.y, size, UCG_DRAW_ALL);
+        Lcd.drawCircle(p.x, p.y, size);
         // draw a diagonal X line
         Point x1 = Point(size, size).rotate(roll);
-        MYUCG->drawLine( p.x - x1.x, p.y - x1.y, p.x + x1.x, p.y + x1.y );
-        MYUCG->drawLine( p.x - x1.y, p.y + x1.x, p.x + x1.y, p.y - x1.x );
+        Lcd.drawLine( p.x - x1.x, p.y - x1.y, p.x + x1.x, p.y + x1.y );
+        Lcd.drawLine( p.x - x1.y, p.y + x1.x, p.x + x1.y, p.y - x1.x );
     }
     // write the alt difference to the target, left, or right of it
-    MYUCG->setFont(ucg_font_fub20_hr);
-    MYUCG->setFontPosCenter();
-    MYUCG->setColor(COLOR_WHITE);
+    Lcd.setFont(Font::Sans28);
+    Lcd.setTextAlign(TextAlign::Center);
+    Lcd.setColor(COLOR_WHITE);
     char buf[20];
     snprintf(buf, sizeof(buf), "%+d%s", (int)AltUnit->apply(Flarm::RelativeVertical), AltUnit->getName());
     p.y = std::clamp(p.y, (int16_t)20, (int16_t)(DISPLAY_H - 20));
-    int16_t swidth = MYUCG->getStrWidth(buf);
+    int16_t swidth = Lcd.textWidth(buf);
     if (l.fct(Point(p.x + swidth/2, p.y)) > 0.f) {
-        MYUCG->setColor(1, COLOR_SKYBLUE); // bg color sky
+        Lcd.setBackground(COLOR_SKYBLUE); // bg color sky
     } else {
-        MYUCG->setColor(1, COLOR_EARTH);   // bg color earth
+        Lcd.setBackground(COLOR_EARTH);   // bg color earth
     }
-    if ( p.x < DISPLAY_W / 2 ) {
-        MYUCG->setPrintPos(p.x + size + 5, p.y);
-    }
-    else {
-        MYUCG->setPrintPos(p.x - size - swidth - 5, p.y);
-    }
-    MYUCG->print(buf);
-    MYUCG->setFontPosBottom();
-    MYUCG->setColor(1, COLOR_BLACK); // bg color
+    Lcd.drawText(p.x < DISPLAY_W / 2 ? p.x + size + 5 : p.x - size - swidth - 5, p.y, buf);
+    Lcd.setTextAlign(TextAlign::Bottom);
+    Lcd.setBackground(COLOR_BLACK); // bg color
 
     // canope symbol transparent on top
     const int16_t cx = DISPLAY_W / 2;
     const int16_t cy = (DISPLAY_H - MBOX->getBoxHeight()) / 2;
-    MYUCG->setColor(COLOR_HEADER_LIGHT);
+    Lcd.setColor(COLOR_HEADER_LIGHT);
     // center ring
-    MYUCG->drawCircle(cx, cy, 3, UCG_DRAW_ALL);
-    MYUCG->drawCircle(cx, cy, 4, UCG_DRAW_ALL);
+    Lcd.drawCircle(cx, cy, 3);
+    Lcd.drawCircle(cx, cy, 4);
 
     // avionic panel
     constexpr int16_t panel_halfwidth = 27;
     constexpr int16_t panel_halfheight = 12;
-    MYUCG->drawRFrame(cx - panel_halfwidth, cy - panel_halfheight, 2 * panel_halfwidth, 2 * panel_halfheight, 3);
-    MYUCG->drawRFrame(cx - panel_halfwidth + 1, cy - panel_halfheight + 1, 2 * (panel_halfwidth - 1), 2 * (panel_halfheight - 1), 3);
+    Lcd.drawRoundFrame(cx - panel_halfwidth, cy - panel_halfheight, 2 * panel_halfwidth + 1, 2 * panel_halfheight + 1, 3);
+    Lcd.drawRoundFrame(cx - panel_halfwidth + 1, cy - panel_halfheight + 1, 2 * (panel_halfwidth - 1) + 1, 2 * (panel_halfheight - 1) + 1, 3);
 
     // sides
     constexpr int16_t side_len = 17;
     constexpr int16_t side_incl = 4;
-    MYUCG->drawLine(cx - panel_halfwidth, cy - side_incl, cx - panel_halfwidth - side_len, cy + side_incl);
-    MYUCG->drawLine(cx + panel_halfwidth, cy - side_incl, cx + panel_halfwidth + side_len, cy + side_incl);
+    Lcd.drawLine(cx - panel_halfwidth, cy - side_incl, cx - panel_halfwidth - side_len, cy + side_incl);
+    Lcd.drawLine(cx + panel_halfwidth, cy - side_incl, cx + panel_halfwidth + side_len, cy + side_incl);
 
     // start encoded audio alarm
     uint16_t alarm = Audio::encFlarmParam(AUDIO_ALARM_FCODE, Flarm::AlarmLevel, side_bear, alt_bear);

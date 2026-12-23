@@ -10,7 +10,7 @@
 
 #include "ScreenElement.h"
 #include "LargeFigure.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "wind/Wind.h"
 #include "math/Trigonometry.h"
 #include "math/Units.h"
@@ -48,7 +48,7 @@ class GaugeMark : public ScreenElement
 {
 public:
     explicit GaugeMark(const PolarGauge &g);
-    void set(float val, ucg_color_t color);
+    void set(float val, Color color);
     void rescale() { set(_value, _color); }
     void paint(const BoundingBox &area) const override;
 
@@ -56,7 +56,7 @@ private:
     const PolarGauge &_gauge;
     float _value = 0.f;
     Point _center;
-    ucg_color_t _color;
+    Color _color;
 };
 
 // map gauge values to gauge scale angles

@@ -22,10 +22,8 @@ Last update: 2021-04-18
 #include "wind/CircleWind.h"
 #include "Atmosphere.h"
 #include "setup/SetupNG.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "logdefnone.h"
-
-extern AdaptUGC *MYUCG;
 
 
 ShowCirclingWind::ShowCirclingWind( const char* title ) :

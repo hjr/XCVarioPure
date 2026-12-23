@@ -10,7 +10,7 @@
 #include "setup/SetupCommon.h"
 #include "Colors.h"
 #include "driver/audio/ESPAudio.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "logdefnone.h"
 
 #include <esp_memory_utils.h>
@@ -23,7 +23,6 @@
 #include <cstdio>
 #endif
 
-extern AdaptUGC *MYUCG;
 extern MenuEntry *MenuRoot;
 
 MenuEntry* MenuEntry::current = nullptr;
@@ -75,8 +74,8 @@ MenuEntry::~MenuEntry()
 
 void MenuEntry::grabDisplaySize()
 {
-	dwidth = MYUCG->getDisplayWidth();
-	dheight = MYUCG->getDisplayHeight();
+	dwidth = Lcd.width();
+	dheight = Lcd.height();
 }
 
 void MenuEntry::escape()
@@ -96,27 +95,26 @@ void MenuEntry::escape()
 // }
 
 // ln is the line enumeration, starting with 0
-void MenuEntry::menuPrintLn(const char* str, int ln, int x) const {
-    MYUCG->setPrintPos(x,(ln+1)*LINE_HEIGHT);
-    MYUCG->print(str);
+int16_t MenuEntry::menuPrintLn(const char* str, int ln, int x) const {
+    return x + Lcd.drawText(x, (ln+1)*LINE_HEIGHT, str);
 }
 
 void MenuEntry::menuClearLn(int ln) const {
-    MYUCG->setColor(COLOR_BLACK);
-    MYUCG->drawBox(1, ln * LINE_HEIGHT + 1, dwidth - 2, LINE_HEIGHT);
-    MYUCG->setColor(COLOR_WHITE);
+    Lcd.setColor(COLOR_BLACK);
+    Lcd.fillRect(1, ln * LINE_HEIGHT + 1, dwidth - 2, LINE_HEIGHT);
+    Lcd.setColor(COLOR_WHITE);
 }
 
 void MenuEntry::menuPrintChar(char chr, int ln, int x) const {
     if ( chr == ' ' ) {
         chr = '_';
     }
-    MYUCG->setPrintPos(x,(ln+1)*LINE_HEIGHT);
-    MYUCG->print(chr);
+    const char str[2] = {chr, 0};
+    Lcd.drawText(x, (ln+1)*LINE_HEIGHT, str);
 }
 
 void MenuEntry::printTitle() const {
-    MYUCG->setFont(ucg_font_fub14_hr, true);
+    Lcd.setFont(Font::Sans20);
     if ( _title[0] != '\0' ) {
         menuPrintLn("  <", 0);
         menuPrintLn(_title, 0, 30);
@@ -126,27 +124,24 @@ void MenuEntry::printTitle() const {
 void MenuEntry::reBoot(int s) {
     delete AUDIO;
     clear();
-    MYUCG->setPrintPos(10, 50);
-    MYUCG->print("...rebooting now");
+    Lcd.drawText(10, 50, "...rebooting now");
     SetupCommon::commitDirty();
     vTaskDelay(s * 1000 / portTICK_PERIOD_MS);
     esp_restart();
 }
 
 // void MenuEntry::uprint( int x, int y, const char* str ) {
-// 	MYUCG->setPrintPos(x,y);
-// 	MYUCG->print( str );
+// 	Lcd.drawText(x, y, str);
 // }
 
 void MenuEntry::SavedDelay(bool showit)
 {
 	if ( showit ) {
 		helpScreenDirty();
-		MYUCG->setColor( COLOR_BLACK );
-		MYUCG->drawBox(1, dheight-LINE_HEIGHT, dwidth, LINE_HEIGHT);
-		MYUCG->setPrintPos(1, dheight-3);
-		MYUCG->setColor( COLOR_WHITE );
-		MYUCG->print("Saved");
+		Lcd.setColor(COLOR_BLACK);
+		Lcd.fillRect(1, dheight-LINE_HEIGHT, dwidth, LINE_HEIGHT);
+		Lcd.setColor(COLOR_WHITE);
+		Lcd.drawText(1, dheight-3, "Saved");
 		vTaskDelay(pdMS_TO_TICKS(650));
 	}
 }
@@ -223,7 +218,7 @@ void MenuEntry::setHelp( const char *txt )
 // Returns the number of lines the text needs.
 int MenuEntry::layoutHelp(int16_t first_ln, bool draw) const
 {
-    MYUCG->setFont(ucg_font_fub14_hr);
+    Lcd.setFont(Font::Sans20);
     int lines = 0;
     const char *line = helptext;
     while ( *line ) {
@@ -234,7 +229,7 @@ int MenuEntry::layoutHelp(int16_t first_ln, bool draw) const
             if ( *p == ' ' ) {
                 space = p; // a space may overflow, it gets dropped at the break
             }
-            w += MYUCG->getCharWidth(*p);
+            w += Lcd.charWidth(*p);
             if ( w > dwidth ) {
                 break;
             }
@@ -268,31 +263,31 @@ int MenuEntry::layoutHelp(int16_t first_ln, bool draw) const
 
 void MenuEntry::doHighlight(int sel) const
 {
-	MYUCG->setColor(COLOR_WHITE);
-	MYUCG->drawFrame(1, (sel+1)*LINE_HEIGHT+2, dwidth-2, LINE_HEIGHT-1 );
+	Lcd.setColor(COLOR_WHITE);
+	Lcd.drawFrame(1, (sel+1)*LINE_HEIGHT+2, dwidth - 1, LINE_HEIGHT);
 }
 
 void MenuEntry::unHighlight(int sel) const
 {
-	MYUCG->setColor(COLOR_BLACK);
-	MYUCG->drawFrame(1, (sel+1)*LINE_HEIGHT+2, dwidth-2, LINE_HEIGHT-1 );
+	Lcd.setColor(COLOR_BLACK);
+	Lcd.drawFrame(1, (sel+1)*LINE_HEIGHT+2, dwidth - 1, LINE_HEIGHT);
 }
 
 void MenuEntry::indentHighlight(int sel)
 {
-	cur_indent = MYUCG->getStrWidth(_title) + 4;
+	cur_indent = Lcd.textWidth(_title) + 4;
 	cur_row = sel+1;
-	MYUCG->setColor(COLOR_BLACK);
-	MYUCG->drawFrame(1, cur_row*LINE_HEIGHT + 2, dwidth-2, LINE_HEIGHT-1);
-	MYUCG->setColor(COLOR_WHITE);
-	MYUCG->drawFrame(cur_indent, cur_row*LINE_HEIGHT + 2, dwidth-cur_indent-1, LINE_HEIGHT-1);
+	Lcd.setColor(COLOR_BLACK);
+	Lcd.drawFrame(1, cur_row*LINE_HEIGHT + 2, dwidth - 1, LINE_HEIGHT);
+	Lcd.setColor(COLOR_WHITE);
+	Lcd.drawFrame(cur_indent, cur_row*LINE_HEIGHT + 2, dwidth-cur_indent, LINE_HEIGHT);
 }
 
 void MenuEntry::indentPrintLn(const char *str) const
 {
-	MYUCG->setColor(COLOR_BLACK);
-	MYUCG->drawBox(cur_indent+3, cur_row*LINE_HEIGHT + 6, dwidth-3, 19);
-	MYUCG->setColor(COLOR_WHITE);
+	Lcd.setColor(COLOR_BLACK);
+	Lcd.fillRect(cur_indent+3, cur_row*LINE_HEIGHT + 6, dwidth-3, 19);
+	Lcd.setColor(COLOR_WHITE);
 	menuPrintLn(str, cur_row, cur_indent+7);
 }
 
@@ -300,9 +295,9 @@ void MenuEntry::focusPosLn(const char *str, int16_t pos, bool mode) const
 {
     indentPrintLn(str);
     if ( mode ) {
-        MYUCG->setColor(COLOR_RED);
+        Lcd.setColor(COLOR_RED);
     } else {
-        MYUCG->setColor(COLOR_YELLOW);
+        Lcd.setColor(COLOR_YELLOW);
     }
     int16_t len = strlen(str);
     if ( pos > len ) {
@@ -313,7 +308,7 @@ void MenuEntry::focusPosLn(const char *str, int16_t pos, bool mode) const
         char pbuf[100];
         strncpy(pbuf, str, pos);
         pbuf[pos] = '\0';
-        w = MYUCG->getStrWidth(pbuf);
+        w = Lcd.textWidth(pbuf);
     }
     // behind the end, e.g. of an empty value, there is no character to highlight: show a cursor mark
     menuPrintChar(pos < len ? str[pos] : '_', cur_row, cur_indent+7 + w);
@@ -352,15 +347,15 @@ bool MenuEntry::showHelp(bool inln)
     if ( s_help_txt && first_hln == s_help_ln ) {
         // clear only the lines of the previous help
         int16_t hy = first_hln * LINE_HEIGHT + 2;
-        MYUCG->setColor(COLOR_BLACK);
-        MYUCG->drawBox(0, hy, dwidth, std::min<int16_t>(s_help_cnt * LINE_HEIGHT, dheight - hy - 1));
+        Lcd.setColor(COLOR_BLACK);
+        Lcd.fillRect(0, hy, dwidth, std::min<int16_t>(s_help_cnt * LINE_HEIGHT, dheight - hy - 1));
     }
     else {
         clearHelpLines(first_hln);
     }
-    MYUCG->setColor(COLOR_BBLUE);
-    MYUCG->drawLine(30, first_hln * LINE_HEIGHT + 2, dwidth - 30, first_hln * LINE_HEIGHT + 2);  // separator
-    MYUCG->setColor(COLOR_WHITE);
+    Lcd.setColor(COLOR_BBLUE);
+    Lcd.drawLine(30, first_hln * LINE_HEIGHT + 2, dwidth - 30, first_hln * LINE_HEIGHT + 2);  // separator
+    Lcd.setColor(COLOR_WHITE);
 
     // option to fit the help under the menu lines
     int16_t lines = layoutHelp(first_hln, true);
@@ -374,9 +369,9 @@ bool MenuEntry::showHelp(bool inln)
 
 void MenuEntry::clear() {
     helpScreenDirty();
-    MYUCG->setColor(COLOR_BLACK);
-    MYUCG->drawBox(0, 0, dwidth, dheight);
-    MYUCG->setColor(COLOR_WHITE);
+    Lcd.setColor(COLOR_BLACK);
+    Lcd.fillRect(0, 0, dwidth, dheight);
+    Lcd.setColor(COLOR_WHITE);
 }
 
 void MenuEntry::clearHelpLines(int16_t ln) const
@@ -384,8 +379,8 @@ void MenuEntry::clearHelpLines(int16_t ln) const
 	ESP_LOGI(FNAME,"clearHelpLines %s", _title);
 	helpScreenDirty();
 	int16_t hy = ln * LINE_HEIGHT + 2;
-	MYUCG->setColor(COLOR_BLACK);
-	MYUCG->drawBox(0, hy, dwidth, dheight-hy-1);
-	MYUCG->setColor(COLOR_WHITE);
+	Lcd.setColor(COLOR_BLACK);
+	Lcd.fillRect(0, hy, dwidth, dheight-hy-1);
+	Lcd.setColor(COLOR_WHITE);
 	restoreScrollMarks(ln);
 }

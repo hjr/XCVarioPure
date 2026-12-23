@@ -46,7 +46,7 @@
 #include "sensor/adc/BatteryVoltage.h"
 #include "sensor/LeakTest.h"
 #include "Colors.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "sensor.h"
 #include "Skins.h"
 #include "screen/DrawDisplay.h"
@@ -62,8 +62,6 @@
 #include <algorithm>
 #include <array>
 #include <string_view>
-
-extern AdaptUGC *MYUCG;
 
 
 static int caid_reference(SetupMenuSelect* p) {
@@ -147,13 +145,13 @@ static int tube_swap(SetupMenuSelect* p) {
 }
 
 int do_display_test(SetupAction* p) {
-    MYUCG->setColor(0, 0, 0);
-    MYUCG->drawBox(0, 0, DISPLAY_W, DISPLAY_H);
+    Lcd.setColor(Color(0, 0, 0));
+    Lcd.fillRect(0, 0, DISPLAY_W, DISPLAY_H);
     while (!Rotary->readSwitch(300)) {
         ESP_LOGI(FNAME, "Wait for key press");
     }
-    MYUCG->setColor(255, 255, 255);
-    MYUCG->drawBox(0, 0, DISPLAY_W, DISPLAY_H);
+    Lcd.setColor(Color(255, 255, 255));
+    Lcd.fillRect(0, 0, DISPLAY_W, DISPLAY_H);
     while (!Rotary->readSwitch(300)) {
         ESP_LOGI(FNAME, "Wait for key press");
     }
@@ -204,26 +202,21 @@ int do_factory_test(SetupMenuSelect* p) {
         case 0:
             do_display_test(nullptr);
             // ask the operator, the prompt goes onto the white screen
-            MYUCG->setFont(ucg_font_fub14_hr);
-            MYUCG->setColor(0, 0, 0);
-            MYUCG->setPrintPos(10, 140);
-            MYUCG->print("Display all OK?");
-            MYUCG->setPrintPos(10, 175);
-            MYUCG->print("Short press: OK");
-            MYUCG->setPrintPos(10, 205);
-            MYUCG->print("Long press: defect");
+            Lcd.setFont(Font::Sans20);
+            Lcd.setColor(Color(0, 0, 0));
+            Lcd.drawText(10, 140, "Display all OK?");
+            Lcd.drawText(10, 175, "Short press: OK");
+            Lcd.drawText(10, 205, "Long press: defect");
             ft::set(ft::DISPLAY, operator_verdict());
             ft::commit();
             break;
         case 6: { // listening check of amplifier and speaker
             p->clear();
-            MYUCG->setFont(ucg_font_fub14_hr);
-            MYUCG->setColor(COLOR_WHITE);
+            Lcd.setFont(Font::Sans20);
+            Lcd.setColor(COLOR_WHITE);
             if (audio_mute_gen.get() == AUDIO_OFF || !AUDIO->isUp()) {
-                MYUCG->setPrintPos(10, 60);
-                MYUCG->print(AUDIO->isUp() ? "Speaker is off," : "Audio not working");
-                MYUCG->setPrintPos(10, 90);
-                MYUCG->print(AUDIO->isUp() ? "enable it first" : "see boot log");
+                Lcd.drawText(10, 60, AUDIO->isUp() ? "Speaker is off," : "Audio not working");
+                Lcd.drawText(10, 90, AUDIO->isUp() ? "enable it first" : "see boot log");
                 if (!AUDIO->isUp()) {
                     ft::set(ft::AUDIO_OUT, false);
                     ft::commit();
@@ -231,12 +224,9 @@ int do_factory_test(SetupMenuSelect* p) {
                 operator_verdict(); // any press continues
                 break;
             }
-            MYUCG->setPrintPos(10, 60);
-            MYUCG->print("Check tone audible?");
-            MYUCG->setPrintPos(10, 95);
-            MYUCG->print("Short press: OK");
-            MYUCG->setPrintPos(10, 125);
-            MYUCG->print("Long press: defect");
+            Lcd.drawText(10, 60, "Check tone audible?");
+            Lcd.drawText(10, 95, "Short press: OK");
+            Lcd.drawText(10, 125, "Long press: defect");
             // same sequence as the speaker on/off menu: bring the audio into its normal running state first,
             // then the check sound at full volume (the speaker volume is restored when the sound ends)
             AUDIO->applySetup();
@@ -303,14 +293,13 @@ int qnh_adj(SetupMenuValFloat* p) {
     // catch the 10 samples from the pressure sensor self test
     alt = (baroSensor) ? Units::calcAltitude(p->get(), baroSensor->getAVG(5000)) : altitude.get();
     ESP_LOGI(FNAME, "Setup BA alt=%f QNH=%f Pa", alt, p->get());
-    MYUCG->setFont(ucg_font_fub25_hf, true);
+    Lcd.setFont(Font::Sans32);
     alt = AltUnit->apply(alt);
 
-    MYUCG->setPrintPos(1, 120);
-    MYUCG->setColor(COLOR_WHITE);
-    MYUCG->printf("% 5d   %s ", fast_iroundf(alt), AltUnit->getName());
+    Lcd.setColor(COLOR_WHITE);
+    Lcd.printText(1, 120, "% 5d   %s ", fast_iroundf(alt), AltUnit->getName());
 
-    MYUCG->setFont(ucg_font_fub14_hr);
+    Lcd.setFont(Font::Sans20);
     return 0;
 }
 
@@ -320,10 +309,9 @@ int factv_adj(SetupMenuValFloat *p) {
 	ESP_LOGI(FNAME,"factv_adj");
 	batSensor->setAdjust(factory_volt_adjust.get());
 	float bat = batSensor->adjusted(); // damped reading, new adjustment applied right away
-	MYUCG->setFont(ucg_font_fub14_hr, true);
-	MYUCG->setPrintPos(1, 100);
-	MYUCG->setColor( COLOR_WHITE );
-	MYUCG->printf("%0.2f Volt", bat);
+	Lcd.setFont(Font::Sans20);
+	Lcd.setColor(COLOR_WHITE);
+	Lcd.printText(1, 100, "%0.2f Volt", bat);
 	return 0;
 }
 

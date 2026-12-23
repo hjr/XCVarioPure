@@ -12,7 +12,7 @@
 #include "math/Floats.h"
 #include "math/Units.h"
 #include "Atmosphere.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "setup/SetupNG.h"
 #include "logdefnone.h"
 
@@ -20,7 +20,6 @@
 #include <cstring>
 #include <algorithm>
 
-extern AdaptUGC *MYUCG;
 
 static const Units::unit_t* AU[] = { &Units::meter, &Units::foot, &Units::flightlevel };
 static const int16_t QantTable[] = { 0, 2, 5, 10, 20 };
@@ -30,12 +29,12 @@ Altimeter::Altimeter(int16_t cx, int16_t cy, bool big) :
     _aattr(big ? 0 : ATTR_SMALL)
 {
     if ( _aattr & ATTR_SMALL ) {
-        MYUCG->setFont(ucg_font_fub20_hn, true);
+        Lcd.setFont(Font::Sans28);
     } else {
-        MYUCG->setFont(ucg_font_fub25_hf, true);
+        Lcd.setFont(Font::Sans32);
     }
-    _char_width = MYUCG->getStrWidth("2");
-    _char_height = MYUCG->getFontAscent() - MYUCG->getFontDescent() - ((_aattr&ATTR_SMALL) ? 2 : 4);
+    _char_width = Lcd.textWidth("2");
+    _char_height = Lcd.font().height() - ((_aattr&ATTR_SMALL) ? 2 : 4);
     _unit = _unit_drawn = (alt_unit_t)alt_unit.get();
     _bbox = valueBox().unite(unitBox());
 }
@@ -58,7 +57,7 @@ BoundingBox Altimeter::rollBox() const
 
 BoundingBox Altimeter::unitBox() const
 {
-    const int16_t h = AdaptUGC::fontBoxHeight(ucg_font_fub11_hr);
+    const int16_t h = Font::Sans17.height();
     if ( _aattr & ATTR_SMALL ) {
         return BoundingBox::ofText(_ref.x + 2, _ref.y, 30, h).unite(BoundingBox::ofText(1, _ref.y - _char_height - 2, 45, h));
     }
@@ -68,18 +67,12 @@ BoundingBox Altimeter::unitBox() const
 void Altimeter::paintUnit() const
 {
     // 'm', 'ft', ..
-    MYUCG->setFont(ucg_font_fub11_hr, false);
-    MYUCG->setFontPosBottom();
-    MYUCG->setColor( COLOR_HEADER );
-    MYUCG->setPrintPos(_ref.x + ((_aattr&ATTR_SMALL) ? 3 : 5), _ref.y+ ((_aattr&ATTR_SMALL) ? 0 : 3+16));
-    MYUCG->print(AU[(int)_unit_drawn]->getName()); // e.g. 'm', 'ft' ..
+    Lcd.setFont(Font::Sans17);
+    Lcd.setTextAlign(TextAlign::Bottom);
+    Lcd.setColor(COLOR_HEADER);
+    Lcd.drawText(_ref.x + ((_aattr&ATTR_SMALL) ? 3 : 5), _ref.y+ ((_aattr&ATTR_SMALL) ? 0 : 3+16), AU[(int)_unit_drawn]->getName()); // e.g. 'm', 'ft' ..
 
     // QNH, QFE
-    if ( ! (_aattr & ATTR_SMALL) ) {
-        MYUCG->setPrintPos(_ref.x+5, _ref.y+3);
-    } else {
-        MYUCG->setPrintPos(4, _ref.y - _char_height - 2);
-    }
     const char *dmode = "";
     if (_isa_alt) {
         dmode = "STD";
@@ -90,7 +83,11 @@ void Altimeter::paintUnit() const
     else if (alt_display_mode.get() == MODE_QNH) {
         dmode = "QNH";
     }
-    MYUCG->print(dmode);
+    if ( ! (_aattr & ATTR_SMALL) ) {
+        Lcd.drawText(_ref.x+5, _ref.y+3, dmode);
+    } else {
+        Lcd.drawText(4, _ref.y - _char_height - 2, dmode);
+    }
 
     if ( _aattr & ATTR_SMALL ) {
         return; // no more in small mode
@@ -107,9 +104,8 @@ void Altimeter::paintUnit() const
         sprintf(s, "%.2f", qnh);
     else
         sprintf(s, "%d", fast_iroundf_positive(qnh));
-    MYUCG->setPrintPos(_ref.x+5, _ref.y+3-16);
-    MYUCG->setColor(COLOR_WGREY);
-    MYUCG->print(s);
+    Lcd.setColor(COLOR_WGREY);
+    Lcd.drawText(_ref.x+5, _ref.y+3-16, s);
 }
 
 
@@ -238,11 +234,11 @@ void Altimeter::paintValue() const
     const float altitude = _altitude;
     const int used_quant = _used_quant;
     if ( _aattr & ATTR_SMALL ) {
-        MYUCG->setFont(ucg_font_fub20_hn, true);
+        Lcd.setFont(Font::Sans28);
     } else {
-        MYUCG->setFont(ucg_font_fub25_hf, true);
+        Lcd.setFont(Font::Sans32);
     }
-    MYUCG->setColor(COLOR_WGREY);
+    Lcd.setColor(COLOR_WGREY);
 
     char s[32];
     const int nr_digits = split(altitude, used_quant, s);
@@ -250,8 +246,7 @@ void Altimeter::paintValue() const
     {
         // Plain plot of altitude for m and ft
         sprintf(s, "%d", fast_iroundf(altitude));
-        MYUCG->setPrintPos(_ref.x - MYUCG->getStrWidth(s), _ref.y);
-        MYUCG->print(s);
+        Lcd.drawText(_ref.x - Lcd.textWidth(s), _ref.y, s);
         return;
     }
 
@@ -259,7 +254,7 @@ void Altimeter::paintValue() const
     // for meter and feet
     int nr_rolling_digits = (used_quant > 9) ? 2 : 1; // maximum two rolling last digits
     if ( _aattr & ATTR_SMALL ) {
-        MYUCG->setClipRange(_ref.x - 4*_char_width, _ref.y - _char_height*1.1, 4*_char_width, _char_height*1.1);
+        Lcd.setClip(BoundingBox(_ref.x - 4*_char_width, _ref.y - _char_height*1.1, 4*_char_width, _char_height*1.1));
     }
 
     // Quantized altitude, strip and save sign
@@ -275,18 +270,15 @@ void Altimeter::paintValue() const
     int lastdigit = alt % mod;
     int16_t m = sign * ((1.f - fraction) * _char_height - _char_height / 2); // to pixel offest
     int16_t xp = _ref.x - nr_rolling_digits * _char_width;
-    if (!(_aattr&ATTR_SMALL)) MYUCG->setClipRange(xp, _ref.y - _char_height * 1.35, _char_width * nr_rolling_digits - 1, _char_height * 1.8); // space to get 2 digits displayed uncut
-    MYUCG->setPrintPos(xp, _ref.y - m - _char_height);
+    if (!(_aattr&ATTR_SMALL)) Lcd.setClip(BoundingBox(xp, _ref.y - _char_height * 1.35, _char_width * nr_rolling_digits - 1, _char_height * 1.8)); // space to get 2 digits displayed uncut
     char tmp[32];
     sprintf(tmp, "%0*u", nr_rolling_digits, abs((lastdigit + (sign * used_quant)) % mod));
-    MYUCG->print(tmp); // one above
-    MYUCG->setPrintPos(xp, _ref.y - m);
+    Lcd.drawText(xp, _ref.y - m - _char_height, tmp); // one above
     sprintf(tmp, "%0*u", nr_rolling_digits, lastdigit);
-    MYUCG->print(tmp);
-    MYUCG->setPrintPos(xp, _ref.y - m + _char_height);
+    Lcd.drawText(xp, _ref.y - m, tmp);
     sprintf(tmp, "%0*u", nr_rolling_digits, abs((lastdigit + mod - (sign * used_quant)) % mod));
-    MYUCG->print(tmp); // one below
-    if (!(_aattr&ATTR_SMALL)) MYUCG->undoClipRange();
+    Lcd.drawText(xp, _ref.y - m + _char_height, tmp); // one below
+    if (!(_aattr&ATTR_SMALL)) Lcd.undoClip();
 
     // Roll leading digit independant of quant setting in 2 * (mod/10) range
     if (nr_digits > nr_rolling_digits)
@@ -298,17 +290,14 @@ void Altimeter::paintValue() const
         int lead_digit = ((alt + lead_quant) / mod) % 10;
         xp -= _char_width;   // one to the left
 
-        if (!(_aattr&ATTR_SMALL)) MYUCG->setClipRange(xp, _ref.y - _char_height, _char_width - 1, _char_height - 1);
-        MYUCG->setPrintPos(xp, _ref.y + m - _char_height);
-        MYUCG->print(lead_digit); // one above
-        MYUCG->setPrintPos(xp, _ref.y + m);
-        MYUCG->print((lead_digit + 9) % 10);
-        if (!(_aattr&ATTR_SMALL)) MYUCG->undoClipRange();
+        if (!(_aattr&ATTR_SMALL)) Lcd.setClip(BoundingBox(xp, _ref.y - _char_height, _char_width - 1, _char_height - 1));
+        Lcd.printText(xp, _ref.y + m - _char_height, "%d", lead_digit); // one above
+        Lcd.printText(xp, _ref.y + m, "%d", (lead_digit + 9) % 10);
+        if (!(_aattr&ATTR_SMALL)) Lcd.undoClip();
     }
-    MYUCG->setPrintPos(_ref.x - MYUCG->getStrWidth(s) - nr_digits * _char_width, _ref.y);
-    MYUCG->print(s);
+    Lcd.drawText(_ref.x - Lcd.textWidth(s) - nr_digits * _char_width, _ref.y, s);
 
     if ( _aattr & ATTR_SMALL ) {
-        MYUCG->undoClipRange();
+        Lcd.undoClip();
     }
 }

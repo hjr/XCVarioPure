@@ -9,7 +9,7 @@
 #include "LargeFigure.h"
 
 #include "Colors.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "Atmosphere.h"
 #include "math/Floats.h"
 #include "setup/CruiseMode.h"
@@ -20,8 +20,6 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
-
-extern AdaptUGC *MYUCG;
 
 
 ////////////////////////////
@@ -37,17 +35,17 @@ LargeFigure::LargeFigure(int16_t x, int16_t y) :
 
 int16_t LargeFigure::unitBottom() const
 {
-    return valueBox().bottom() + AdaptUGC::fontBoxHeight(ucg_font_fub11_hr) + 5;
+    return valueBox().bottom() + Font::Sans17.height() + 5;
 }
 
 BoundingBox LargeFigure::labelBox() const
 {
-    return BoundingBox::ofText(_ref.x - 45, labelBottom(), 90, AdaptUGC::fontBoxHeight(ucg_font_fub11_hr));
+    return BoundingBox::ofText(_ref.x - 45, labelBottom(), 90, Font::Sans17.height());
 }
 
 BoundingBox LargeFigure::unitBox() const
 {
-    return BoundingBox::ofText(_ref.x - 30, unitBottom(), 60, AdaptUGC::fontBoxHeight(ucg_font_fub11_hr));
+    return BoundingBox::ofText(_ref.x - 30, unitBottom(), 60, Font::Sans17.height());
 }
 
 BoundingBox LargeFigure::fullBox() const
@@ -120,20 +118,20 @@ void LargeFigure::valueText(char *s, int16_t value)
 // the digits centered, the sign left of them; set the font before
 int16_t LargeFigure::textLeft(const char *s)
 {
-    return 2 - MYUCG->getStrWidth(s + 1) / 2 - MYUCG->getCharWidth(s[0]);
+    return 2 - Lcd.textWidth(s + 1) / 2 - Lcd.charWidth(s[0]);
 }
 
 // the sign sticks out of a box around the digits, so the box spans the widest text of every value
 void LargeFigure::measureValueBox()
 {
-    MYUCG->setFont(ucg_font_fub35_hn);
+    Lcd.setFont(Font::Sans48);
     int16_t left = 0, right = 0;
     char s[32];
     auto span = [&](int16_t value) {
         valueText(s, value);
         const int16_t l = textLeft(s);
         left = std::min(left, l);
-        right = std::max<int16_t>(right, l + MYUCG->getStrWidth(s));
+        right = std::max<int16_t>(right, l + Lcd.textWidth(s));
     };
     for (int16_t sign : {-1, 1}) {
         for (int16_t d = 0; d <= 9; d++) {
@@ -149,26 +147,23 @@ void LargeFigure::measureValueBox()
 void LargeFigure::paintValue() const
 {
     char s[32];
-    MYUCG->setFont(ucg_font_fub35_hn);
-    MYUCG->setFontPosCenter();
-    MYUCG->setColor(COLOR_WHITE);
+    Lcd.setFont(Font::Sans48);
+    Lcd.setTextAlign(TextAlign::Center);
+    Lcd.setColor(COLOR_WHITE);
     valueText(s, _value);
-    MYUCG->setPrintPos(_ref.x + textLeft(s), _ref.y + 2);
-    MYUCG->print(s);
-    MYUCG->setFontPosBottom();
+    Lcd.drawText(_ref.x + textLeft(s), _ref.y + 2, s);
+    Lcd.setTextAlign(TextAlign::Bottom);
 }
 
 void LargeFigure::paintExtras(const BoundingBox &area) const
 {
-    MYUCG->setFont(ucg_font_fub11_hr, true);
-    MYUCG->setFontPosBottom();
-    MYUCG->setColor(COLOR_HEADER);
+    Lcd.setFont(Font::Sans17);
+    Lcd.setTextAlign(TextAlign::Bottom);
+    Lcd.setColor(COLOR_HEADER);
     if ( labelBox().intersects(area) ) {
-        MYUCG->setPrintPos(_ref.x - MYUCG->getStrWidth(_label) / 2, labelBottom());
-        MYUCG->print(_label);
+        Lcd.drawText(_ref.x - Lcd.textWidth(_label) / 2, labelBottom(), _label);
     }
     if ( unitBox().intersects(area) ) {
-        MYUCG->setPrintPos(_ref.x - MYUCG->getStrWidth(_unit) / 2, unitBottom());
-        MYUCG->print(_unit);
+        Lcd.drawText(_ref.x - Lcd.textWidth(_unit) / 2, unitBottom(), _unit);
     }
 }

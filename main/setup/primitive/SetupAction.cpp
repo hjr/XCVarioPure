@@ -9,10 +9,8 @@
 #include "SetupAction.h"
 
 #include "SetupMenu.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "logdefnone.h"
-
-extern AdaptUGC *MYUCG;
 
 
 SetupAction::SetupAction(const char *title, int (*action)(SetupAction *), int code) :

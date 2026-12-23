@@ -18,7 +18,7 @@
 #include "vector.h"
 #include "sensor/imu/Gyroscope.h"
 #include "setup/SetupNG.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "Colors.h"
 #include "screen/MessageBox.h"
 #include "logdefnone.h"
@@ -52,7 +52,6 @@ constexpr rad_t    ROLL_STEADY = Units::deg_to_rad(5.f); // [/s] max. roll rate 
 constexpr rad_t    ROLL_ONSET = Units::deg_to_rad(8.f);  // [/s] pilot starts to roll out
 constexpr rad_t    CMD_HOLDOFF_TURN = 2.5f * My_PIf;     // 1.25 circles to re-observe after a maneuver
 
-extern AdaptUGC *MYUCG;
 ThermalAssist  *thrmAssist = nullptr;
 
 enum class circdir_t : uint8_t {
@@ -129,8 +128,7 @@ int ThermalAssist::slotDir(int i) const {
 
 bool ThermalAssist::Spot::operator!=(const Spot &o) const
 {
-    return radius != o.radius || color.r != o.color.r || color.g != o.color.g || color.b != o.color.b
-        || cg_radius != o.cg_radius || cg_color.r != o.cg_color.r || cg_color.g != o.cg_color.g || cg_color.b != o.cg_color.b;
+    return radius != o.radius || color != o.color || cg_radius != o.cg_radius || cg_color != o.cg_color;
 }
 
 Point ThermalAssist::spotCenter(int i) const
@@ -162,16 +160,16 @@ void ThermalAssist::drawGlider(Point center) const {
     constexpr int16_t A = -3;
     constexpr int16_t B = 3;
     constexpr int16_t W = 8;
-    static const int16_t triangle[3][6] = { { A, -W, A, W, B, 0}, {-A, -W, -B, 0, -A, W}, {-W, B, W, B, 0, A} }; // left, right, tail
+    static constexpr Point triangle[3][3] = { {{A, -W}, {A, W}, {B, 0}}, {{-A, -W}, {-B, 0}, {-A, W}}, {{-W, B}, {W, B}, {0, A}} }; // left, right, tail
 
     // select triangle for circling direction
-    const int16_t *trptr = triangle[2];
+    const Point *trptr = triangle[2];
     if (_shown_on_top) {
         trptr = (_shown_cdir == (uint8_t)circdir_t::circlRight) ? triangle[0] : triangle[1];
     }
-    MYUCG->setColor(COLOR_WHITE);
+    Lcd.setColor(COLOR_WHITE);
     // the corners reach the edge of the spot box already, so the edges stay on them
-    MYUCG->fillTriangleAA(center.x + trptr[0], center.y + trptr[1], center.x + trptr[2], center.y + trptr[3], center.x + trptr[4], center.y + trptr[5], nullptr);
+    Lcd.fillPolygonAA({center + trptr[0], center + trptr[1], center + trptr[2]});
 }
 
 // int ThermalAssist::maxClimbIndex() {
@@ -286,19 +284,13 @@ void ThermalAssist::update() {
     spots[0].radius = (_confidence.get() > 0.7f) ? 1 : 0;
     for (int i = 1; i < CA_NUM_DIRS; i++) {
         // a green thermal spot that brightens with increasing thermal strength (up to 10%)
-        ucg_color_t col = { COLOR_GREEN };
-        col.fadeTo(col, ths[i] * 1.2f);
-        spots[i].color = col;
+        spots[i].color = COLOR_GREEN.faded(ths[i] * 1.2f);
         spots[i].radius = std::clamp((int16_t)fast_iroundf_positive(ths[i] * MAX_DISK_RAD), (int16_t)1, MAX_DISK_RAD);
         if (i == cg.slot) {
             // the CG mark grows with the CG offset up to the full spot size, dominating the green spot,
             // and turns from white to red
             spots[i].cg_radius = CG_MIN_DISK_RAD + fast_iroundf_positive(cg.level * (MAX_DISK_RAD - CG_MIN_DISK_RAD));
-            const ucg_color_t white = { COLOR_WHITE }; // runtime display variant
-            const ucg_color_t red = { COLOR_RED };
-            for (int k = 0; k < 3; k++) {
-                spots[i].cg_color.color[k] = (uint8_t)(white.color[k] + (red.color[k] - white.color[k]) * cg.level);
-            }
+            spots[i].cg_color = Color::mixed(COLOR_WHITE, COLOR_RED, cg.level);
         }
     }
 
@@ -328,13 +320,11 @@ void ThermalAssist::paint(const BoundingBox &area) const
             }
         }
         else {
-            const ucg_color_t &col = _spots[i].color;
-            MYUCG->setColor(col.color[0], col.color[1], col.color[2]);
-            MYUCG->drawDisc(c.x, c.y, _spots[i].radius, UCG_DRAW_ALL);
+            Lcd.setColor(_spots[i].color);
+            Lcd.fillDisc(c.x, c.y, _spots[i].radius);
             if (_spots[i].cg_radius) {
-                const ucg_color_t &mc = _spots[i].cg_color;
-                MYUCG->setColor(mc.color[0], mc.color[1], mc.color[2]);
-                MYUCG->drawDisc(c.x, c.y, _spots[i].cg_radius, UCG_DRAW_ALL);
+                Lcd.setColor(_spots[i].cg_color);
+                Lcd.fillDisc(c.x, c.y, _spots[i].cg_radius);
             }
         }
     }

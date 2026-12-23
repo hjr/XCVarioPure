@@ -12,12 +12,11 @@
 #include "DrawDisplay.h"
 #include "UiEvents.h"
 #include "driver/time/Clock.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "logdefnone.h"
 
 #include <mutex>
 
-extern AdaptUGC *MYUCG;
 MessageBox *MBOX; // the global representation
 
 constexpr int CLOCK_DIVIDER = 8;
@@ -148,9 +147,9 @@ bool MessageBox::nextMsg()
         current->text += ", please confirm";
     }
 
-    const int16_t dwidth = MYUCG->getDisplayWidth();
-    MYUCG->setFont(ucg_font_fub14_hr, true);
-    const int16_t w = MYUCG->getStrWidth(current->text.c_str());
+    const int16_t dwidth = Lcd.width();
+    Lcd.setFont(Font::Sans20);
+    const int16_t w = Lcd.textWidth(current->text.c_str());
     _print_pos = 1;
     if  ( current->alert_level == 4 && w < dwidth ) {
         _print_pos = (dwidth - w) / 2; // center text
@@ -170,10 +169,10 @@ bool MessageBox::nextMsg()
 void MessageBox::clip(bool on)
 {
     if ( on && !_clipped ) {
-        MYUCG->setClipRange(0, 0, MYUCG->getDisplayWidth(), MYUCG->getDisplayHeight() - MSG_BOX_HEIGHT);
+        Lcd.setClip(BoundingBox(0, 0, Lcd.width(), Lcd.height() - MSG_BOX_HEIGHT));
     }
     else if ( !on && _clipped ) {
-        MYUCG->undoClipRange();
+        Lcd.undoClip();
     }
     _clipped = on;
 }
@@ -205,34 +204,33 @@ void MessageBox::hide()
 
 void MessageBox::clearBox() const
 {
-    MYUCG->setColor(COLOR_BLACK);
-    MYUCG->drawBox(0, MYUCG->getDisplayHeight() - MSG_BOX_HEIGHT, MYUCG->getDisplayWidth(), MSG_BOX_HEIGHT);
+    Lcd.setColor(COLOR_BLACK);
+    Lcd.fillRect(0, Lcd.height() - MSG_BOX_HEIGHT, Lcd.width(), MSG_BOX_HEIGHT);
 }
 
 void MessageBox::paintText() const
 {
-    const int16_t dheight = MYUCG->getDisplayHeight();
+    const int16_t dheight = Lcd.height();
     if ( current->alert_level == 1 || current->alert_level >= 5 ) {
-        MYUCG->setColor(COLOR_BLUE);
+        Lcd.setColor(COLOR_BLUE);
     }
     else if ( current->alert_level == 2 ) {
-        MYUCG->setColor(COLOR_WARN);
+        Lcd.setColor(COLOR_WARN);
     }
     else {
-        MYUCG->setColor(COLOR_RED);
+        Lcd.setColor(COLOR_RED);
     }
-    MYUCG->drawHLine(0, dheight - MSG_BOX_HEIGHT, MYUCG->getDisplayWidth());
+    Lcd.fillRect(0, dheight - MSG_BOX_HEIGHT, Lcd.width(), 1);
 
-    MYUCG->setFont(ucg_font_fub14_hr, true);
-    MYUCG->setFontPosBottom();
-    MYUCG->setPrintPos(_print_pos, dheight-2);
+    Lcd.setFont(Font::Sans20);
+    Lcd.setTextAlign(TextAlign::Bottom);
     if ( _flash_red ) {
-        MYUCG->setColor(COLOR_RED);
+        Lcd.setColor(COLOR_RED);
     }
     else {
-        MYUCG->setColor(COLOR_WHITE);
+        Lcd.setColor(COLOR_WHITE);
     }
-    MYUCG->print(current->text.c_str());
+    Lcd.drawText(_print_pos, dheight-2, current->text.c_str());
 }
 
 void MessageBox::paint(const BoundingBox &area) const
@@ -248,8 +246,8 @@ void MessageBox::attached(bool on)
 {
     if ( on ) {
         clip(false);
-        const int16_t dheight = MYUCG->getDisplayHeight();
-        setBounds(BoundingBox(0, dheight - MSG_BOX_HEIGHT, MYUCG->getDisplayWidth(), MSG_BOX_HEIGHT));
+        const int16_t dheight = Lcd.height();
+        setBounds(BoundingBox(0, dheight - MSG_BOX_HEIGHT, Lcd.width(), MSG_BOX_HEIGHT));
     }
     else if ( current ) {
         show(true);
@@ -291,13 +289,13 @@ void MessageBox::draw()
 
 int16_t MessageBox::getBoxWidth() const
 {
-    return MYUCG->getDisplayWidth();
+    return Lcd.width();
 }
 
 int16_t MessageBox::getCharWidth(char c) const
 {
-    MYUCG->setFont(ucg_font_fub14_hr, true);
-    return MYUCG->getCharWidth(c);
+    Lcd.setFont(Font::Sans20);
+    return Lcd.charWidth(c);
 }
 
 bool MessageBox::tick()

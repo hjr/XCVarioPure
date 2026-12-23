@@ -11,13 +11,11 @@
 #include "PolarGauge.h"
 #include "math/Trigonometry.h"
 #include "Colors.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "math/Floats.h"
 #include "logdefnone.h"
 
 #include <cmath>
-
-extern AdaptUGC *MYUCG;
 
 
 ////////////////////////////
@@ -53,12 +51,12 @@ void ArrowIndicator::set(int16_t val)
 void ArrowIndicator::paint(const BoundingBox &area) const
 {
     static constexpr float outline[NR_CORNERS] = {1.f, 1.f, 1.f, 1.f, 1.f};
-    MYUCG->setColor(COLOR_NEEDLE_EDGE);
-    MYUCG->fillPolygonAA(_x, _y, NR_CORNERS);
+    Lcd.setColor(COLOR_NEEDLE_EDGE);
+    Lcd.fillPolygonAA(_x, _y, NR_CORNERS);
     if (_gauge._flavor == PolarGauge::GLOAD) {
-        MYUCG->setColor(COLOR_G_NEEDLE);
+        Lcd.setColor(COLOR_G_NEEDLE);
     } else {
-        MYUCG->setColor(COLOR_ORANGE);
+        Lcd.setColor(COLOR_ORANGE);
     }
-    MYUCG->fillPolygonAA(_x, _y, NR_CORNERS, outline);
+    Lcd.fillPolygonAA(_x, _y, NR_CORNERS, outline);
 }

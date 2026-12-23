@@ -10,14 +10,13 @@
 
 #include "Colors.h"
 #include "Atmosphere.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "sensor/gps/GpsVSensor.h"
 #include "setup/SetupNG.h"
 #include "logdefnone.h"
 
 #include <cstdio>
 
-extern AdaptUGC *MYUCG;
 
 WindIcon::WindIcon(int16_t cx, int16_t cy, int16_t radius) :
     ScreenElement(cx, cy),
@@ -95,27 +94,25 @@ void WindIcon::paint(const BoundingBox &area) const
 
     // put the wind strength behind
     int wstrength = fast_iroundf(SpeedUnit->apply(_wind.getVal()));
-    MYUCG->setColor(COLOR_WGREY);
-    MYUCG->setFont(ucg_font_fub20_hn, true);
+    Lcd.setColor(COLOR_WGREY);
+    Lcd.setFont(Font::Sans28);
     char s[16] = {"--"};
     if (_wind.isValid()) {
         snprintf(s, sizeof(s), "%2d", wstrength);
     }
-    MYUCG->setPrintPos(_ref.x, _ref.y + 3);
-    MYUCG->print(s);
-    int16_t str_width = MYUCG->getStrWidth(s);
-    MYUCG->setPrintPos(_ref.x + str_width, _ref.y);
-    MYUCG->setFont(ucg_font_fub11_hr);
-    MYUCG->setColor( COLOR_HEADER );
-    MYUCG->print(SpeedUnit->getName());
+    Lcd.drawText(_ref.x, _ref.y + 3, s);
+    int16_t str_width = Lcd.textWidth(s);
+    Lcd.setFont(Font::Sans17);
+    Lcd.setColor(COLOR_HEADER);
+    Lcd.drawText(_ref.x + str_width, _ref.y, SpeedUnit->getName());
 }
 
 // 0° reference on top of the icon
 void WindIcon::drawIcon(int16_t deg2) const
 {
     Point center = iconCenter();
-    MYUCG->setColor(COLOR_MARINE);
-    MYUCG->drawDisc(center.x, center.y, _radius, UCG_DRAW_ALL);
+    Lcd.setColor(COLOR_MARINE);
+    Lcd.fillDisc(center.x, center.y, _radius);
 
     // an arrow tip in direction the wind is blowing (180° other direction)
     Point tmp[4];
@@ -124,32 +121,30 @@ void WindIcon::drawIcon(int16_t deg2) const
     for (int i = 0; i < 4; i++) {
         tmp[i] += center;
     }
-    MYUCG->setColor(COLOR_WHITE);
+    Lcd.setColor(COLOR_WHITE);
     // the halves overlap at their common edge 0-1, so it shows no seam
     static constexpr float first[3] = {-.5f, 0.f, 0.f};
     static constexpr float second[3] = {0.f, 0.f, -.5f};
-    MYUCG->fillTriangleAA(tmp[0].x, tmp[0].y, tmp[1].x, tmp[1].y, tmp[2].x, tmp[2].y, first);
-    MYUCG->fillTriangleAA(tmp[0].x, tmp[0].y, tmp[3].x, tmp[3].y, tmp[1].x, tmp[1].y, second);
+    Lcd.fillPolygonAA({tmp[0], tmp[1], tmp[2]}, first);
+    Lcd.fillPolygonAA({tmp[0], tmp[3], tmp[1]}, second);
 }
 
 void WindIcon::drawStatic() const
 {
     if ( wind_reference.get() == static_cast<int>(WindReference::WR_NORTH)) {
-        MYUCG->setFont(ucg_font_fub11_hr);
-        MYUCG->setColor( COLOR_HEADER );
-        MYUCG->setPrintPos(_ref.x - _radius - MYUCG->getCharWidth('N')/2 - 2, _ref.y - 2 * _radius - 1);
-        MYUCG->print("N");
+        Lcd.setFont(Font::Sans17);
+        Lcd.setColor(COLOR_HEADER);
+        Lcd.drawText(_ref.x - _radius - Lcd.charWidth('N')/2 - 2, _ref.y - 2 * _radius - 1, "N");
     }
 }
 
 void WindIcon::drawDirection() const
 {
-    MYUCG->setFont(ucg_font_fub11_hr, true);
-    MYUCG->setColor(COLOR_WGREY);
+    Lcd.setFont(Font::Sans17);
+    Lcd.setColor(COLOR_WGREY);
     char s[16] = {"---"};
     if ( _wind.isValid() ) {
        sprintf(s, "%03d'", _wind.getDeg());
     }
-    MYUCG->setPrintPos(_ref.x - _radius - MYUCG->getStrWidth(s)/2 - 2, _ref.y - 2 * _radius - 1);
-    MYUCG->print(s);
+    Lcd.drawText(_ref.x - _radius - Lcd.textWidth(s)/2 - 2, _ref.y - 2 * _radius - 1, s);
 }

@@ -92,7 +92,7 @@ public:
 	static void helpScreenDirty(); // the help area got overdrawn, next showHelp() draws it fully
 	void clearHelpLines(int16_t ln) const;
 	// const MenuEntry* findMenu(const char *title) const;
-	void menuPrintLn(const char* str, int ln, int x=1) const;
+	int16_t menuPrintLn(const char* str, int ln, int x=1) const;
 	void menuClearLn(int ln) const;
 	void menuPrintChar(char chr, int ln, int x) const;
     void printTitle() const;

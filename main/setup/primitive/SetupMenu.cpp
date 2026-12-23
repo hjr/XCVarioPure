@@ -8,7 +8,7 @@
 #include "SetupMenu.h"
 
 #include "Colors.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 
 #include "setup/SetupNG.h"
 #include "SetupMenuSelect.h"
@@ -27,7 +27,6 @@
 #include <algorithm>
 #include <cstdint>
 
-extern AdaptUGC *MYUCG;
 
 // some menu helper functions
 char small_buf[64];
@@ -165,8 +164,8 @@ void SetupMenu::display(int mode)
 	ESP_LOGI(FNAME,"SetupMenu display %d", highlight );
 	clear();
 	ESP_LOGI(FNAME,"Title: %s child size:%d", _title, _childs.size());
-	MYUCG->setFont(ucg_font_fub14_hr, true);
-	MYUCG->setFontPosBottom();
+	Lcd.setFont(Font::Sans20);
+	Lcd.setTextAlign(TextAlign::Bottom);
 	printTitle();
 	if ( dirty ) {
 		// cope with potential external change to the e.g. nvs representation of values
@@ -187,16 +186,16 @@ void SetupMenu::drawEntry(int i) const
 
 	// Section header
 	if ( child->isHeader() ) {
-		MYUCG->setColor(COLOR_WHITE);
+		Lcd.setColor(COLOR_WHITE);
 		menuPrintLn(child->getTitle(), ln, 10);
 		return;
 	}
 
 	// Menu entry
-	MYUCG->setColor(COLOR_MENU_TEXT);
+	Lcd.setColor(COLOR_MENU_TEXT);
 	const char *cv = child->value();
 	if ( ! child->isLeaf()  || cv ) {
-		MYUCG->setColor(COLOR_MENU_BRANCH);
+		Lcd.setColor(COLOR_MENU_BRANCH);
 	}
 	menuPrintLn(child->getTitle(), ln);
 
@@ -205,18 +204,18 @@ void SetupMenu::drawEntry(int i) const
 	{
 		// Detail seperator
 		const char *sep = "> ";
-		int entry_len = MYUCG->getStrWidth(child->getTitle());
+		int entry_len = Lcd.textWidth(child->getTitle());
 		if ( child->isLeaf() ) {
 			sep = ": ";
 		}
 		menuPrintLn(sep, ln, 1+entry_len);
 
 		if (child->isLeaf() ) {
-			MYUCG->setColor(COLOR_MENU_TEXT);
+			Lcd.setColor(COLOR_MENU_TEXT);
 		} else {
-			MYUCG->setColor(COLOR_MENU_VALUE);
+			Lcd.setColor(COLOR_MENU_VALUE);
 		}
-		menuPrintLn(cv, ln, 1 + entry_len + MYUCG->getStrWidth(sep));
+		menuPrintLn(cv, ln, 1 + entry_len + Lcd.textWidth(sep));
 		ESP_LOGI(FNAME,"Child V: %s", cv );
 	}
 }
@@ -225,15 +224,15 @@ void SetupMenu::drawEntry(int i) const
 void SetupMenu::drawEntries()
 {
 	const int rows = visibleRows();
-	MYUCG->setColor(COLOR_BLACK);
-	MYUCG->drawBox(0, LINE_HEIGHT + 1, dwidth, rows * LINE_HEIGHT);
-	MYUCG->setFont(ucg_font_fub14_hr, true);
-	MYUCG->setFontPosBottom();
+	Lcd.setColor(COLOR_BLACK);
+	Lcd.fillRect(0, LINE_HEIGHT + 1, dwidth, rows * LINE_HEIGHT);
+	Lcd.setFont(Font::Sans20);
+	Lcd.setTextAlign(TextAlign::Bottom);
 	for (int i = _top; i < _top + rows; i++) {
 		drawEntry(i);
 	}
 	drawScrollMarks();
-	MYUCG->setColor(COLOR_WHITE);
+	Lcd.setColor(COLOR_WHITE);
 }
 
 // Scroll indication, only when entries are hidden:
@@ -264,38 +263,37 @@ void SetupMenu::drawScrollMarks() const
 	} else {
 		snprintf(cnt, sizeof(cnt), "-/%d", total);
 	}
-	MYUCG->setFont(ucg_font_fub11_tr, true);
-	MYUCG->setFontPosBottom();
-	const int16_t cw = MYUCG->getStrWidth("88/88"); // reserve a fixed width, avoids left overs
+	Lcd.setFont(Font::Sans17);
+	Lcd.setTextAlign(TextAlign::Bottom);
+	const int16_t cw = Lcd.textWidth("88/88"); // reserve a fixed width, avoids left overs
 	const int16_t cx = x - AW - 6 - cw;
-	MYUCG->setFont(ucg_font_fub14_hr, true);
-	const int16_t title_end = 30 + MYUCG->getStrWidth(_title);
-	MYUCG->setColor(COLOR_BLACK);
+	Lcd.setFont(Font::Sans20);
+	const int16_t title_end = 30 + Lcd.textWidth(_title);
+	Lcd.setColor(COLOR_BLACK);
 	const int16_t clr_x = std::max<int16_t>(cx, title_end + 2); // never wipe the title
-	MYUCG->drawBox(clr_x, 1, dwidth - clr_x, LINE_HEIGHT);
+	Lcd.fillRect(clr_x, 1, dwidth - clr_x, LINE_HEIGHT);
 	if ( title_end + 4 < cx ) {
 		// only when it does not collide with a long title
-		MYUCG->setFont(ucg_font_fub11_tr, true);
-		MYUCG->setColor(COLOR_HEADER_LIGHT);
-		MYUCG->setPrintPos(cx + cw - MYUCG->getStrWidth(cnt), LINE_HEIGHT - 4);
-		MYUCG->print(cnt);
+		Lcd.setFont(Font::Sans17);
+		Lcd.setColor(COLOR_HEADER_LIGHT);
+		Lcd.drawText(cx + cw - Lcd.textWidth(cnt), LINE_HEIGHT - 4, cnt);
 	}
-	MYUCG->setColor(COLOR_ORANGE); // needle colour, stands out in every skin
+	Lcd.setColor(COLOR_ORANGE); // needle colour, stands out in every skin
 	if ( _top > 0 ) {
 		const int16_t y = (LINE_HEIGHT - AH) / 2;
-		MYUCG->drawTriangle(x, y, x - AW, y + AH, x + AW, y + AH);
+		Lcd.fillPolygon({Point(x, y), Point(x - AW, y + AH), Point(x + AW, y + AH)});
 	}
 
 	// bottom edge: lower arrow hangs below the help separator line, the separator spares the right end
 	const int16_t ys = firstHelpLine() * LINE_HEIGHT + 2;
-	MYUCG->setColor(COLOR_BLACK);
-	MYUCG->drawBox(x - AW, ys + 1, 2 * AW + 1, AH);
+	Lcd.setColor(COLOR_BLACK);
+	Lcd.fillRect(x - AW, ys + 1, 2 * AW + 1, AH);
 	if ( _top + menuRows() < n ) {
-		MYUCG->setColor(COLOR_ORANGE);
-		MYUCG->drawTriangle(x - AW, ys + 1, x + AW, ys + 1, x, ys + AH);
+		Lcd.setColor(COLOR_ORANGE);
+		Lcd.fillPolygon({Point(x - AW, ys + 1), Point(x + AW, ys + 1), Point(x, ys + AH)});
 	}
-	MYUCG->setFont(ucg_font_fub14_hr, true);
-	MYUCG->setColor(COLOR_WHITE);
+	Lcd.setFont(Font::Sans20);
+	Lcd.setColor(COLOR_WHITE);
 }
 
 // Move the scroll window so the highlighted entry is visible,

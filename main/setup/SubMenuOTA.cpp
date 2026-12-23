@@ -16,7 +16,7 @@
 #include "primitive/SetupMenuDisplay.h"
 #include "SetupNG.h"
 #include "Colors.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "logdef.h"
 
 #include <freertos/FreeRTOS.h>
@@ -26,7 +26,6 @@
 #include <cstring>
 #include <string>
 
-extern AdaptUGC *MYUCG;
 
 wifi_ap_record_t *wifi_scan_results = nullptr;
 constexpr const uint16_t MAX_WIFI_SCAN_RESULTS = 20;

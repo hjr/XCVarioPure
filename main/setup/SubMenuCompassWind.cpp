@@ -9,12 +9,10 @@
 #include "Capability.h"
 #include "SetupNG.h"
 #include "wind/WindCalcTask.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "logdefnone.h"
 
 #include <cstdlib>
-
-extern AdaptUGC *MYUCG;
 
 
 // static float tesla=0;
@@ -23,7 +21,7 @@ extern AdaptUGC *MYUCG;
 // 	const vector_f &raw = *magSensor->getHeadPtr();
 // 	ESP_LOGI( FNAME, "showSensorRawData() %.2f %.2f %.2f", raw.x, raw.y, raw.z );
 // 	char buf[100];
-// 	MYUCG->setColor( COLOR_WHITE );
+// 	Lcd.setColor(COLOR_WHITE);
 // 	sprintf(buf, "X = %.2f  ", raw.x);
 // 	p->menuPrintLn(buf, 3);
 // 	sprintf(buf, "Y = %.2f  ", raw.y);
@@ -54,42 +52,33 @@ static inline int16_t absmax_sign(int16_t a, int16_t b)
 // {
 // 	// X
 // 	if( data.bits.xmax_green && data.bits.xmin_green ) {
-// 		MYUCG->setColor( COLOR_GREEN );
+// 		Lcd.setColor(COLOR_GREEN);
 // 	} else {
-// 		MYUCG->setColor( COLOR_WHITE );
+// 		Lcd.setColor(COLOR_WHITE);
 // 	}
-// 	MYUCG->setPrintPos( 1, 60 );
-// 	MYUCG->printf( "X-Scale=%3.1f  ", data.scale.x * 100 );
-// 	MYUCG->setPrintPos( 160, 60 );
-// 	MYUCG->printf( "(%.1f)  ", data.sample.x * 100.f/32768.f );
-// 	MYUCG->setPrintPos( 1, 135 );
-// 	MYUCG->printf( "X-Bias=%3.1f  ", data.bias.x * 100.f/32768.f );
+// 	Lcd.printText(1, 60, "X-Scale=%3.1f  ", data.scale.x * 100);
+// 	Lcd.printText(160, 60, "(%.1f)  ", data.sample.x * 100.f/32768.f);
+// 	Lcd.printText(1, 135, "X-Bias=%3.1f  ", data.bias.x * 100.f/32768.f);
 
 // 	// Y
 // 	if( data.bits.ymax_green && data.bits.ymin_green ) {
-// 		MYUCG->setColor( COLOR_GREEN );
+// 		Lcd.setColor(COLOR_GREEN);
 // 	} else {
-// 		MYUCG->setColor( COLOR_WHITE );
+// 		Lcd.setColor(COLOR_WHITE);
 // 	}
-// 	MYUCG->setPrintPos( 1, 85 );
-// 	MYUCG->printf( "Y-Scale=%3.1f  ", data.scale.y * 100);
-// 	MYUCG->setPrintPos( 160, 85 );
-// 	MYUCG->printf( "(%.1f)  ", data.sample.y * 100.f/32768.f );
-// 	MYUCG->setPrintPos( 1, 160 );
-// 	MYUCG->printf( "Y-Bias=%3.1f  ", data.bias.y * 100.f/32768.f );
+// 	Lcd.printText(1, 85, "Y-Scale=%3.1f  ", data.scale.y * 100);
+// 	Lcd.printText(160, 85, "(%.1f)  ", data.sample.y * 100.f/32768.f);
+// 	Lcd.printText(1, 160, "Y-Bias=%3.1f  ", data.bias.y * 100.f/32768.f);
 
 // 	// Z
 // 	if( data.bits.zmax_green && data.bits.zmin_green ) {
-// 		MYUCG->setColor( COLOR_GREEN );
+// 		Lcd.setColor(COLOR_GREEN);
 // 	} else {
-// 		MYUCG->setColor( COLOR_WHITE );
+// 		Lcd.setColor(COLOR_WHITE);
 // 	}
-// 	MYUCG->setPrintPos( 1, 110 );
-// 	MYUCG->printf( "Z-Scale=%3.1f  ", data.scale.z * 100 );
-// 	MYUCG->setPrintPos( 160, 110 );
-// 	MYUCG->printf( "(%.1f)  ", data.sample.z * 100.f/32768.f );
-// 	MYUCG->setPrintPos( 1, 185 );
-// 	MYUCG->printf( "Z-Bias=%3.1f  ", data.bias.z * 100.f/32768.f );
+// 	Lcd.printText(1, 110, "Z-Scale=%3.1f  ", data.scale.z * 100);
+// 	Lcd.printText(160, 110, "(%.1f)  ", data.sample.z * 100.f/32768.f);
+// 	Lcd.printText(1, 185, "Z-Bias=%3.1f  ", data.bias.z * 100.f/32768.f);
 
 // 	if( !print ){
 // 		const int16_t X = 180;
@@ -102,10 +91,10 @@ static inline int16_t absmax_sign(int16_t a, int16_t b)
 
 // 		// remove old circles
 // 		static vector_i16 old = { 0,0,0 };
-// 		MYUCG->setColor( COLOR_BLACK );
-// 		MYUCG->drawCircle( X+old.x, Y-old.x, 2 );
-// 		MYUCG->drawCircle( X+old.y, Y, 2 );
-// 		MYUCG->drawCircle( X, Y+old.z,2 );
+// 		Lcd.setColor(COLOR_BLACK);
+// 		Lcd.drawCircle(X+old.x, Y-old.x, 2);
+// 		Lcd.drawCircle(X+old.y, Y, 2);
+// 		Lcd.drawCircle(X, Y+old.z, 2);
 
 // 		// draw lines 3 pixel longer than max(old, new) to overdraw old circles
 // 		vector_i16 axes;
@@ -114,39 +103,39 @@ static inline int16_t absmax_sign(int16_t a, int16_t b)
 // 		axes.z = absmax_sign(peak.z, old.z);
 
 // 		// draw mag X alias the glider nose
-// 		MYUCG->setColor( COLOR_RED );
+// 		Lcd.setColor(COLOR_RED);
 // 		if ( peak.x > 0 && data.bits.xmax_green) {
-// 			MYUCG->setColor( COLOR_GREEN );
+// 			Lcd.setColor(COLOR_GREEN);
 // 		}
 // 		else if ( peak.x < 0 && data.bits.xmin_green) {
-// 			MYUCG->setColor( COLOR_GREEN );
+// 			Lcd.setColor(COLOR_GREEN);
 // 		}
-// 		MYUCG->drawLine( X, Y, X+axes.x+3, Y-axes.x-3);    // 45 degree
+// 		Lcd.drawLine( X, Y, X+axes.x+3, Y-axes.x-3);    // 45 degree
 
 // 		// draw mag Y alias right wing
-// 		MYUCG->setColor( COLOR_RED );
+// 		Lcd.setColor(COLOR_RED);
 // 		if ( peak.y > 0 && data.bits.ymax_green ) {
-// 			MYUCG->setColor( COLOR_GREEN );
+// 			Lcd.setColor(COLOR_GREEN);
 // 		}
 // 		else if ( peak.y < 0 && data.bits.ymin_green ) {
-// 			MYUCG->setColor( COLOR_GREEN );
+// 			Lcd.setColor(COLOR_GREEN);
 // 		}
-// 		MYUCG->drawLine( X, Y, X+axes.y+3, Y );
+// 		Lcd.drawLine( X, Y, X+axes.y+3, Y );
 
 // 		// draw mag Z alias down
-// 		MYUCG->setColor( COLOR_RED );
+// 		Lcd.setColor(COLOR_RED);
 // 		if( peak.z > 0 && data.bits.zmax_green ) {
-// 			MYUCG->setColor( COLOR_GREEN );
+// 			Lcd.setColor(COLOR_GREEN);
 // 		}
 // 		else if ( peak.z < 0 && data.bits.zmin_green ) {
-// 			MYUCG->setColor( COLOR_GREEN );
+// 			Lcd.setColor(COLOR_GREEN);
 // 		}
-// 		MYUCG->drawLine( X, Y, X, Y+axes.z+3);
+// 		Lcd.drawLine( X, Y, X, Y+axes.z+3);
 
-// 		MYUCG->setColor( COLOR_WHITE );
-// 		MYUCG->drawCircle( X+peak.x, Y-peak.x, 2 );
-// 		MYUCG->drawCircle( X+peak.y, Y, 2);
-// 		MYUCG->drawCircle( X, Y+peak.z, 2 );
+// 		Lcd.setColor(COLOR_WHITE);
+// 		Lcd.drawCircle(X+peak.x, Y-peak.x, 2);
+// 		Lcd.drawCircle(X+peak.y, Y, 2);
+// 		Lcd.drawCircle(X, Y+peak.z, 2);
 // 		old = peak;
 // 	}
 // }
@@ -161,32 +150,24 @@ static inline int16_t absmax_sign(int16_t a, int16_t b)
 // 	p->clear();
 // 	switch(p->getSelect()) {
 // 	case 1: // Start
-// 		MYUCG->setFont( ucg_font_fub14_hr, true );
-// 		MYUCG->setPrintPos( 1, 30 );
-// 		MYUCG->printf( "Calibration started" );
-// 		MYUCG->setPrintPos( 1, 220 );
-// 		MYUCG->printf( "Now rotate sensor until" );
-// 		MYUCG->setPrintPos( 1, 245 );
-// 		MYUCG->printf( "all numbers are green" );
-// 		MYUCG->setPrintPos( 1, 270 );
-// 		MYUCG->printf( "Press button to abort" );
+// 		Lcd.setFont(Font::Sans20);
+// 		Lcd.drawText(1, 30, "Calibration started");
+// 		Lcd.drawText(1, 220, "Now rotate sensor until");
+// 		Lcd.drawText(1, 245, "all numbers are green");
+// 		Lcd.drawText(1, 270, "Press button to abort");
 // 		magSensor->calibrate( calibrationReport, false);
-// 		MYUCG->setPrintPos( 1, 30 );
-// 		MYUCG->printf( "Calibration finished !" );
-// 		MYUCG->setPrintPos( 1, 250 );
+// 		Lcd.drawText(1, 30, "Calibration finished !");
 // 		vTaskDelay(pdMS_TO_TICKS(3000));
 // 		p->clear();
 // 		magSensor->calibrate( calibrationReport, true );
-// 		MYUCG->setPrintPos( 1, 270 );
-// 		MYUCG->setColor( COLOR_WHITE );
-// 		MYUCG->printf( "Press button to finish" );
+// 		Lcd.setColor(COLOR_WHITE);
+// 		Lcd.drawText(1, 270, "Press button to finish");
 // 		while( ! Rotary->readSwitch(100) ) ;
 // 		break;
 // 	case 2: // Show
 // 		magSensor->calibrate( calibrationReport, true );
-// 		MYUCG->setColor( COLOR_WHITE );
-// 		MYUCG->setPrintPos( 1, 270 );
-// 		MYUCG->printf( "Press button to continue" );
+// 		Lcd.setColor(COLOR_WHITE);
+// 		Lcd.drawText(1, 270, "Press button to continue");
 // 		while( ! Rotary->readSwitch(100) ) ;
 // 		break;
 // 	case 3: // Show Raw Data

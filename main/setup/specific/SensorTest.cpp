@@ -21,11 +21,10 @@
 #include "Colors.h"
 #include "IpsDisplay.h"
 #include "Atmosphere.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "logdefnone.h"
 
 
-extern AdaptUGC *MYUCG;
 
 constexpr int16_t LINEHIGHT = 25;
 
@@ -63,8 +62,8 @@ void SensorTest::display(int mode)
     }
 
     // draw item list and start timer
-    MYUCG->setColor(COLOR_LBBLUE);
-    MYUCG->setFont(ucg_font_fub14_hr, true);
+    Lcd.setColor(COLOR_LBBLUE);
+    Lcd.setFont(Font::Sans20);
     
     int16_t line = 1;
     menuPrintLn("STp", line++, 1);
@@ -78,7 +77,7 @@ void SensorTest::display(int mode)
     line++;
     menuPrintLn("press button to return", line, 10);
 
-    MYUCG->setColor( COLOR_WHITE );
+    Lcd.setColor(COLOR_WHITE);
     Clock::start(this);
 }
 
@@ -87,50 +86,50 @@ void SensorTest::draw()
 {
 
     ESP_LOGI(FNAME, "sensor test draw");
-    MYUCG->setColor( COLOR_WHITE );
-    MYUCG->setFont(ucg_font_fub14_hr, true);
+    Lcd.setColor(COLOR_WHITE);
+    Lcd.setFont(Font::Sans20);
 
     int16_t line = 1;
     char buf[120];
     if ( baroSensor ) {
         sprintf(buf, "%.1f %s ", baroSensor->getHeadValid() ? AltUnit->apply(altitude_isa.get()) : 0.f, AltUnit->getName());
-        menuPrintLn(buf, line, 42);
+        const int16_t x = menuPrintLn(buf, line, 42);
         if (baroSensor && SetupCommon::isMaster()) {
             sprintf(buf, "%7.1f Pa  ", baroSensor->getHead());
-            MYUCG->print(buf);
+            Lcd.drawText(x, (line+1)*LINE_HEIGHT, buf);
         }
     }
     line++;
     if ( teSensor ) {
         sprintf(buf, "%.1f m ", teSensor->getHeadValid() ? Units::calcAltitudeISA(teSensor->get()) : 0.f);
-        menuPrintLn(buf, line, 42);
+        const int16_t x = menuPrintLn(buf, line, 42);
         if (SetupCommon::isMaster()) {
             sprintf(buf, "%7.1f Pa  ", teSensor->getHead());
-            MYUCG->print(buf);
+            Lcd.drawText(x, (line+1)*LINE_HEIGHT, buf);
         }
     }
     line++;
     if ( asSensor ) {
         sprintf(buf, "%.1f %s ", SpeedUnit->apply(asSensor->getHeadValid() ? ias.get() : 0.f), SpeedUnit->getName());
-        menuPrintLn(buf, line, 42);
+        const int16_t x = menuPrintLn(buf, line, 42);
         if (SetupCommon::isMaster()) {
             sprintf(buf, "%+7.2f Pa  ", asSensor->getHead());
-            MYUCG->print(buf);
+            Lcd.drawText(x, (line+1)*LINE_HEIGHT, buf);
         }
     }
     line++;
     sprintf(buf, "%4.1f %s ", (oatSensor && oatSensor->getHeadValid()) || !oatSensor ? TempUnit->apply(OAT.get()) : 0.f, TempUnit->getName());
-    menuPrintLn(buf, line, 42);
+    int16_t x = menuPrintLn(buf, line, 42);
     if ( oatSensor ) {
         sprintf(buf, "% 5.2f K  ", oatSensor->getHead());
-        MYUCG->print(buf);
+        Lcd.drawText(x, (line+1)*LINE_HEIGHT, buf);
     }
     line++;
     sprintf(buf, "%.1f V ", battery_voltage.get());
-    menuPrintLn(buf, line, 42);
+    x = menuPrintLn(buf, line, 42);
     if ( batSensor ) {
         sprintf(buf, "%5.2f V ", batSensor->getHead());
-        MYUCG->print(buf);
+        Lcd.drawText(x, (line+1)*LINE_HEIGHT, buf);
     }
     line += 2;
     if ( accSensor ) {

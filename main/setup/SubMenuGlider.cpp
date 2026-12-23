@@ -11,10 +11,9 @@
 #include "screen/DrawDisplay.h"
 #include "Flap.h"
 #include "S2F.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "logdefnone.h"
 
-extern AdaptUGC *MYUCG;
 
 static int polar_select(SetupMenuSelect *p) {
 	ESP_LOGI(FNAME,"glider-index %d", p->getValue());
@@ -28,10 +27,9 @@ static int polar_select(SetupMenuSelect *p) {
 int start_weight_adj(SetupMenuValFloat *p) {
 	float wingload = (ballast_kg.get() + crew_weight.get() + empty_weight.get()) / polar_wingarea.get();
 	ESP_LOGI(FNAME,"wingload:%.1f empty: %.1f cw:%.1f water:%.1f", wingload, empty_weight.get(), crew_weight.get(), ballast_kg.get() );
-	MYUCG->setFont(ucg_font_fub25_hf, true);
-	MYUCG->setPrintPos(1, 110);
-	MYUCG->printf("%0.2f kg/m2  ", wingload);
-	MYUCG->setFont(ucg_font_fub14_hr);
+	Lcd.setFont(Font::Sans32);
+	Lcd.printText(1, 110, "%0.2f kg/m2  ", wingload);
+	Lcd.setFont(Font::Sans20);
 	return 0;
 }
 

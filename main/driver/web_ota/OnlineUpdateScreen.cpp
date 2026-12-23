@@ -9,7 +9,7 @@
 #include "OnlineUpdateScreen.h"
 
 #include "driver/time/Clock.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "Colors.h"
 #include "version.h"
 #include "logdef.h"
@@ -17,7 +17,6 @@
 #include <esp_system.h>
 #include <cstdio>
 
-extern AdaptUGC *MYUCG;
 
 using namespace OnlineUpdate;
 
@@ -41,8 +40,8 @@ OnlineUpdateScreen::~OnlineUpdateScreen()
 void OnlineUpdateScreen::display(int)
 {
     clear();
-    MYUCG->setFont(ucg_font_fub14_hr, true);
-    MYUCG->setColor(COLOR_WHITE);
+    Lcd.setFont(Font::Sans20);
+    Lcd.setColor(COLOR_WHITE);
     menuPrintLn("Online Update", 0, 30);
     char txt[40];
     snprintf(txt, sizeof(txt), "Running %.24s", FW_VERSION);
@@ -119,9 +118,9 @@ void OnlineUpdateScreen::longPress()
 static void setRowColor(bool selected)
 {
     if (selected) {
-        MYUCG->setColor(COLOR_GREEN);
+        Lcd.setColor(COLOR_GREEN);
     } else {
-        MYUCG->setColor(COLOR_WHITE);
+        Lcd.setColor(COLOR_WHITE);
     }
 }
 
@@ -146,7 +145,7 @@ void OnlineUpdateScreen::drawOffers()
     setRowColor(row == _sel);
     snprintf(txt, sizeof(txt), "%c Cancel", row == _sel ? '>' : ' ');
     menuPrintLn(txt, line++);
-    MYUCG->setColor(COLOR_WHITE);
+    Lcd.setColor(COLOR_WHITE);
 
     int sel = offerOfRow(_sel);
     if (sel >= 0 && !offers[sel].date.empty()) {
@@ -208,16 +207,16 @@ void OnlineUpdateScreen::drawState(Phase ph)
         menuPrintLn("Verifying signature", 2);
         break;
     case Phase::DONE:
-        MYUCG->setColor(COLOR_GREEN);
+        Lcd.setColor(COLOR_GREEN);
         snprintf(txt, sizeof(txt), "Installed %.24s", cl.message());
         menuPrintLn(txt, 3);
-        MYUCG->setColor(COLOR_WHITE);
+        Lcd.setColor(COLOR_WHITE);
         menuPrintLn("Rebooting ...", 5);
         break;
     case Phase::FAILED:
-        MYUCG->setColor(COLOR_RED);
+        Lcd.setColor(COLOR_RED);
         menuPrintLn("Update failed:", 2);
-        MYUCG->setColor(COLOR_WHITE);
+        Lcd.setColor(COLOR_WHITE);
         menuPrintLn(cl.message(), 3);
         menuPrintLn("Firmware unchanged", 5);
         menuPrintLn("Press to restart", 6);

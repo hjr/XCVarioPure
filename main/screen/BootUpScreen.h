@@ -16,7 +16,7 @@ class SetupMenuDisplay;
 
 // draw a startup XCV logo
 // precondition:
-// - ucg adapter for the connected display
+// - Lcd, the connected display
 // - Clock timer
 
 class BootUpScreen final : public Clock_I

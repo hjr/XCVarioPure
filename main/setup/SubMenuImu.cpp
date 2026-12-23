@@ -19,14 +19,13 @@
 #include "math/Trigonometry.h"
 #include "math/Floats.h"
 #include "Colors.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "sensor.h"
 #include <ft_log.h>
 #include "logdefnone.h"
 
 #include <cstdint>
 
-extern AdaptUGC *MYUCG;
 
 std::string imu_menu_help;
 
@@ -53,25 +52,25 @@ static int set_ahrs_defaults(SetupMenuSelect *p) {
 static void drawGliderPic(int16_t lev) {
     int X = DISPLAY_W / 2;
     int Y = DISPLAY_H / 2;
-    MYUCG->setColor(COLOR_BLACK);
-    MYUCG->drawBox(X-70, Y-20, 140, 40);
-    MYUCG->setColor(COLOR_WHITE);
-    MYUCG->drawDisc(X, Y+4, 6, UCG_DRAW_ALL);
-    MYUCG->drawLine(X-50, Y+7*lev, X+50, Y-7*lev); // wing
-    MYUCG->drawLine(X, Y, X-1*lev, Y-10);
-    MYUCG->drawLine(X-9-1*lev, Y-10+1*lev, X+9+1*lev, Y-10-1*lev); // tail wing
+    Lcd.setColor(COLOR_BLACK);
+    Lcd.fillRect(X-70, Y-20, 140, 40);
+    Lcd.setColor(COLOR_WHITE);
+    Lcd.fillDisc(X, Y+4, 6);
+    Lcd.drawLine(X-50, Y+7*lev, X+50, Y-7*lev); // wing
+    Lcd.drawLine(X, Y, X-1*lev, Y-10);
+    Lcd.drawLine(X-9-1*lev, Y-10+1*lev, X+9+1*lev, Y-10-1*lev); // tail wing
     if ( lev != 0 ) {
         // some dots depicting the motion
-        MYUCG->setColor(COLOR_RED);
-        MYUCG->drawDisc(X+61*lev, Y-15, 2, UCG_DRAW_ALL);
-        MYUCG->drawDisc(X+64*lev, Y-7, 2, UCG_DRAW_ALL);
-        MYUCG->drawDisc(X+63*lev, Y+1, 2, UCG_DRAW_ALL);
-        MYUCG->drawTriangle(X+62*lev, Y+12, X+62*lev+5, Y+7, X+62*lev-5, Y+7);
+        Lcd.setColor(COLOR_RED);
+        Lcd.fillDisc(X+61*lev, Y-15, 2);
+        Lcd.fillDisc(X+64*lev, Y-7, 2);
+        Lcd.fillDisc(X+63*lev, Y+1, 2);
+        Lcd.fillPolygon({Point(X+62*lev, Y+12), Point(X+62*lev+5, Y+7), Point(X+62*lev-5, Y+7)});
     }
 }
 
 static void doImuCalibration(SetupMenuSelect* p) {
-    MYUCG->setFont(ucg_font_fub14_hr, true);
+    Lcd.setFont(Font::Sans20);
     p->clear();
     p->menuPrintLn("IMU Glider Reference", 2, 18);
     constexpr int16_t next_step = 4;
@@ -130,18 +129,18 @@ static void doImuCalibration(SetupMenuSelect* p) {
             else if (i == 1) {
                 // second wing down
                 p->menuClearLn(next_step);
-                MYUCG->setColor(COLOR_RED);
+                Lcd.setColor(COLOR_RED);
                 p->menuPrintLn("Move other wing down    ", next_step);
                 drawGliderPic(-1);
             }
             else if (i == 2) {
                 // wings level
                 p->menuClearLn(next_step);
-                MYUCG->setColor(COLOR_RED);
+                Lcd.setColor(COLOR_RED);
                 p->menuPrintLn("Hold wings level      ", next_step);
                 drawGliderPic(0);
             }
-            MYUCG->setColor(COLOR_WHITE);
+            Lcd.setColor(COLOR_WHITE);
             nlidx = next_step + 3;
             p->menuClearLn(nlidx);
             p->menuPrintLn("Start with button press.", nlidx);
@@ -198,10 +197,8 @@ static void doImuCalibration(SetupMenuSelect* p) {
 
     p->clear();
     p->menuPrintLn("Success !", 2, 20);
-    MYUCG->setPrintPos(1, 150);
-    MYUCG->printf("Wing Angle: %.1f°", rad2deg(angle));
-    MYUCG->setPrintPos(1, 175);
-    MYUCG->printf("Ground Angle: %.1f°", rad2deg(ground_angle));
+    Lcd.printText(1, 150, "Wing Angle: %.1f°", rad2deg(angle));
+    Lcd.printText(1, 175, "Ground Angle: %.1f°", rad2deg(ground_angle));
     p->menuPrintLn("press button to return", 10, 1);
     while (!Rotary->readSwitch(100))
         ;
@@ -209,7 +206,7 @@ static void doImuCalibration(SetupMenuSelect* p) {
 
 
 static void factoryAccCalibration(SetupMenuSelect* p, bool check_only=false) {
-    MYUCG->setFont(ucg_font_fub14_hr, true);
+    Lcd.setFont(Font::Sans20);
     p->clear();
     p->menuPrintLn("Factory Acc. Calibration", 1, 18);
     constexpr int16_t next_step = 3;

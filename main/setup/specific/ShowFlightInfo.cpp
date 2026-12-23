@@ -11,12 +11,11 @@
 #include "SensorMgr.h"
 #include "comm/DeviceMgr.h"
 #include "driver/time/Clock.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "logdef.h"
 
 #include <time.h>
 
-extern AdaptUGC *MYUCG;
 
 void ShowFlightInfo::display(int mode) {
     ESP_LOGI(FNAME, "display() mode=%d", mode);

@@ -18,12 +18,11 @@ Last update: 2021-02-25
  ****************************************************************************/
 
 #include "SetupMenuDisplay.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "logdefnone.h"
 
 #include <esp_system.h>
 
-extern AdaptUGC *MYUCG;
 
 SetupMenuDisplay::SetupMenuDisplay(const char *title, int (*action)(SetupMenuDisplay *p, int mode)) :
     MenuEntry(title),

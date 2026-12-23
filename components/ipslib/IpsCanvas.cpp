@@ -12,6 +12,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdarg>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
@@ -327,13 +329,9 @@ void IpsCanvas::fillPolygon(const Point *p, int n)
     }
     if (_in_tile) {
         // the edge pixels are inside, so the edges lie half a pixel further out
-        float xs[MAX_VERTICES], ys[MAX_VERTICES], inset[MAX_VERTICES];
-        for (int i = 0; i < n; i++) {
-            xs[i] = p[i].x;
-            ys[i] = p[i].y;
-            inset[i] = -.5f;
-        }
-        fillPolygonAA(xs, ys, n, inset);
+        float inset[MAX_VERTICES];
+        std::fill_n(inset, n, -.5f);
+        fillPolygonAA(p, n, inset);
         return;
     }
     int top = p[0].y, bottom = p[0].y;
@@ -399,6 +397,19 @@ void IpsCanvas::rowAA(int y, int x0, int x1, int full0, int full1, const Cover &
     for (int x = full1 + 1; x <= x1; x++) {
         blendCovered(row[x], _color, cover(x));
     }
+}
+
+void IpsCanvas::fillPolygonAA(const Point *pts, int n, const float *inset)
+{
+    float xs[MAX_VERTICES], ys[MAX_VERTICES];
+    if (n > MAX_VERTICES) {
+        return;
+    }
+    for (int i = 0; i < n; i++) {
+        xs[i] = pts[i].x;
+        ys[i] = pts[i].y;
+    }
+    fillPolygonAA(xs, ys, n, inset);
 }
 
 void IpsCanvas::fillPolygonAA(const float *xs, const float *ys, int n, const float *inset)
@@ -652,4 +663,14 @@ int16_t IpsCanvas::drawText(int16_t x, int16_t y, const char *utf8)
         }
     }
     return x - start;
+}
+
+int16_t IpsCanvas::printText(int16_t x, int16_t y, const char *format, ...)
+{
+    char buf[128];
+    va_list arg;
+    va_start(arg, format);
+    vsnprintf(buf, sizeof(buf), format, arg);
+    va_end(arg);
+    return drawText(x, y, buf);
 }

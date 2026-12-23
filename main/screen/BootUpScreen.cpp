@@ -15,14 +15,13 @@
 #include "setup/specific/ShowBootMsg.h"
 #include "setup/primitive/SetupMenuDisplay.h"
 #include "setup/SetupNG.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 
 #include <esp_random.h>
 
 #include <cstdint>
 #include <ctime>
 
-extern AdaptUGC *MYUCG;
 
 BootUpScreen *BootUpScreen::inst = nullptr;
 
@@ -30,7 +29,7 @@ constexpr int16_t LOGO_WIDTH = 154;
 constexpr int16_t LOGO_HEIGHT = 25;
 constexpr int16_t BYTE_PER_LINE = 39; // 154 pixels, 2 bit per pixel, rounded up to full byte
 
-ucg_color_t logo_palette[] = {
+static constexpr Color logo_palette[] = {
     {255-  0, 255-  0, 255-  0},
     {255- 95, 255- 96, 255- 94},
     {255-151, 255-152, 255-150},
@@ -72,14 +71,14 @@ constexpr const int16_t MAX_PIXELS_PER_FRAME = 12;
 BootUpScreen::BootUpScreen() :
     Clock_I(10)
 {
-    int16_t width = MYUCG->getDisplayWidth()/2;
-    int16_t height = MYUCG->getDisplayHeight()/2;
+    int16_t width = Lcd.width()/2;
+    int16_t height = Lcd.height()/2;
 
     // offset to pic
     x_offset = width-LOGO_WIDTH/2;
     y_offset = height-LOGO_HEIGHT;
 
-    MYUCG->setColor(COLOR_WHITE);
+    Lcd.setColor(COLOR_WHITE);
 
     if ( normal_setup.get() == 0 ) {
         // do not show the logo animation in factory mode
@@ -88,23 +87,23 @@ BootUpScreen::BootUpScreen() :
     }
     else {
         // paint logo
-        MYUCG->startBuffering(x_offset, y_offset, LOGO_WIDTH+1, LOGO_HEIGHT+1);
+        Lcd.beginTile(BoundingBox(x_offset, y_offset, LOGO_WIDTH+1, LOGO_HEIGHT+1));
         for (int16_t y = 0; y < LOGO_HEIGHT; y++) {
             for (int16_t x = 0; x < LOGO_WIDTH; x++) {
                 int byte = logo_bitmap[y*BYTE_PER_LINE + x/4];
                 int pix = (byte >> (6 - (x % 4) * 2)) & 0x03; // 2 bit per pixel
-                ucg_color_t c = logo_palette[pix];
+                Color c = logo_palette[pix];
                 if (x<=10 && y<=8 && pix!=0) {
                     // extra pointer color for the "indicator" corner
-                    c = {COLOR_ORANGE};
+                    c = COLOR_ORANGE;
                     if ( pix < 3 ) {
-                        c.fadeTo(c, logo_palette[pix].r / 255.f);
+                        c = c.faded(logo_palette[pix].r() / 255.f);
                     }
                 }
-                MYUCG->drawPixelColor(x + x_offset, y + y_offset, c);
+                Lcd.drawPixel(x + x_offset, y + y_offset, c);
             }
         }
-        MYUCG->finishBuffering();
+        Lcd.endTile();
     }
 
     Clock::start(this);
@@ -142,15 +141,12 @@ void BootUpScreen::animate()
         return; // no logo, just log lines
     }
 
-    ucg_color_t c;
     _fadein += 0.1f;
     if (_fadein <= 1.f) {
-        c.fadeTo(ucg_color_t(COLOR_BOOT_LOGO), _fadein);
-        MYUCG->setColor(c.r, c.g, c.b);
-        MYUCG->setFont(ucg_font_fub20_hr);
-        MYUCG->setPrintPos(MYUCG->getDisplayWidth()/2 - 22, MYUCG->getDisplayHeight()/2 + 34);
-        MYUCG->print("pur");
-        MYUCG->setColor(COLOR_WHITE);
+        Lcd.setColor(COLOR_BOOT_LOGO.faded(_fadein));
+        Lcd.setFont(Font::Sans28);
+        Lcd.drawText(Lcd.width()/2 - 22, Lcd.height()/2 + 34, "pur");
+        Lcd.setColor(COLOR_WHITE);
     }
 }
 

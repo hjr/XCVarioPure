@@ -4,7 +4,7 @@
 #include "sensor/pressure/PressureSensor.h"
 #include "screen/DrawDisplay.h"
 #include "setup/SetupNG.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "math/Units.h"
 #include "sensor.h"
 #include "logdefnone.h"
@@ -14,7 +14,6 @@
 
 #define LOOPS 150
 
-extern AdaptUGC *MYUCG;
 
 //
 // This test checks for leaks in the pressure system by monitoring the stability of the 

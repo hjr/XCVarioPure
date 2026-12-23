@@ -11,12 +11,10 @@
 #include "sensor/imu/ImuSensor.h"
 #include "Atmosphere.h"
 #include "Colors.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "logdefnone.h"
 
 #include <cstdio>
-
-extern AdaptUGC *MYUCG;
 
 
 void Temperature::draw(temp_status_t mputemp)
@@ -28,17 +26,17 @@ void Temperature::draw(temp_status_t mputemp)
         if (changed || _dirty) {
             _temp = t;
             if (_large) {
-                MYUCG->setFont(ucg_font_fub20_hn, false);
+                Lcd.setFont(Font::Sans28);
             } else {
-                MYUCG->setFont(ucg_font_fub14_hn, false);
+                Lcd.setFont(Font::Sans18);
             }
             char s[32];
             if (t != -1000.f) {
                 float tu = std::roundf(TempUnit->apply(t) * 10.f) / 10.f;
                 if (tu < -0.05f) {
-                    MYUCG->setColor(COLOR_BBLUE);
+                    Lcd.setColor(COLOR_BBLUE);
                 } else {
-                    MYUCG->setColor(COLOR_WGREY);
+                    Lcd.setColor(COLOR_WGREY);
                 }
                 tu = std::fabsf(tu);
                 if ( tu < 100.f ) {
@@ -48,12 +46,11 @@ void Temperature::draw(temp_status_t mputemp)
                 }
             } else {
                 strcpy(s, "     --- ");
-                MYUCG->setColor(COLOR_WGREY);
+                Lcd.setColor(COLOR_WGREY);
             }
             ESP_LOGI(FNAME,"drawTemperature: %d,%d %s", _ref.x, _ref.y, s);
-            int16_t fl = MYUCG->getStrWidth(s);
-            MYUCG->setPrintPos(_ref.x + _x_offset - fl, _ref.y - (_large ? 0 : 7));
-            MYUCG->print(s);
+            int16_t fl = Lcd.textWidth(s);
+            Lcd.drawText(_ref.x + _x_offset - fl, _ref.y - (_large ? 0 : 7), s);
         }
         // the number overlapps the little ° symbol, so alway repaint
     // }
@@ -63,20 +60,19 @@ void Temperature::draw(temp_status_t mputemp)
         // Color of unit shows if MPU silicon temperature is locked, too high or too low
         switch (mputemp) {
             case temp_status_t::MPU_T_LOCKED:
-                MYUCG->setColor(COLOR_HEADER);
+                Lcd.setColor(COLOR_HEADER);
                 break;
             case temp_status_t::MPU_T_LOW:
-                MYUCG->setColor(COLOR_LBLUE);
+                Lcd.setColor(COLOR_LBLUE);
                 break;
             case temp_status_t::MPU_T_HIGH:
-                MYUCG->setColor(COLOR_RED);
+                Lcd.setColor(COLOR_RED);
                 break;
             default:
-                MYUCG->setColor(COLOR_HEADER);
+                Lcd.setColor(COLOR_HEADER);
         }
-        MYUCG->setFont(ucg_font_fub11_hr, false);
-        MYUCG->setPrintPos(_ref.x + _x_offset - 3, _ref.y - 9);
-        MYUCG->print(TempUnit->getName());
+        Lcd.setFont(Font::Sans17);
+        Lcd.drawText(_ref.x + _x_offset - 3, _ref.y - 9, TempUnit->getName());
         _dirty = false;
     }
 }

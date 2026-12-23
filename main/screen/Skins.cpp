@@ -1,23 +1,21 @@
 // Skins.cpp — 9 built-in colour presets for the XCVario Pure display
 //
-// All RGB values are INVERTED as required by the ILI9341 driver running in
-// ILI9341_COLOR_18_BIT mode:  stored = (255-R, 255-G, 255-B).
-// Pass them directly to ucg->setColor(r, g, b).
+// All RGB values are INVERTED, as the display shows them inverted:  stored = (255-R, 255-G, 255-B).
+// They are packed to RGB565 at compile time.
 //
 // Original (non-inverted) hex values are noted in each comment so the
 // xcvario-color-scheme-demo.html tool stays the authoritative reference.
 
 #include "Skins.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 
-extern AdaptUGC *MYUCG;
 
 // -- Definition of the global skin pointer --------------------------------
 const skin_t* g_skin = nullptr;   // set by skin_apply() at startup
 
 // -- Preset definitions ----------------------------------------------------
 
-static const skin_t skin_grass_strip = {
+static constexpr skin_t skin_grass_strip = {
     .bg          = {255,255,255},  // #000000
     .surface     = {229,229,229},  // #1A1A1A
     .primary     = {  0,  0,  0},  // #FFFFFF
@@ -45,7 +43,7 @@ static const skin_t skin_grass_strip = {
     .earth       = {245,245,245},  // #0A0A0A
 };  // Grass Strip
 
-static const skin_t skin_cross_country = {
+static constexpr skin_t skin_cross_country = {
     .bg          = {255,255,255},  // #000000
     .surface     = {239,219,197},  // #10243A
     .primary     = {  0,  0,  0},  // #FFFFFF
@@ -73,7 +71,7 @@ static const skin_t skin_cross_country = {
     .earth       = {204,215,240},  // #33280F
 };  // Cross Country
 
-static const skin_t skin_energy_line = {
+static constexpr skin_t skin_energy_line = {
     .bg          = {255,255,255},  // #000000
     .surface     = {240,229,189},  // #0F1A42
     .primary     = { 30, 19,  0},  // #E1ECFF
@@ -101,7 +99,7 @@ static const skin_t skin_energy_line = {
     .earth       = {205,216,235},  // #322714
 };  // Energy Line
 
-static const skin_t skin_vintage = {
+static constexpr skin_t skin_vintage = {
     .bg          = {255,255,255},  // #000000
     .surface     = {225,225,229},  // #1E1E1A
     .primary     = { 10, 15, 35},  // #F5F0DC
@@ -129,7 +127,7 @@ static const skin_t skin_vintage = {
     .earth       = {198,216,240},  // #39270F
 };  // Vintage
 
-static const skin_t skin_luftfahrt = {
+static constexpr skin_t skin_luftfahrt = {
     .bg          = {255,255,255},  // #000000
     .surface     = {233,222,163},  // #16215C
     .primary     = {  0,  0,  0},  // #FFFFFF
@@ -157,7 +155,7 @@ static const skin_t skin_luftfahrt = {
     .earth       = {101,184,239},  // #9A4710
 };  // Luftfahrt
 
-static const skin_t skin_rieti_rossa = {
+static constexpr skin_t skin_rieti_rossa = {
     .bg          = {255,255,255},  // #000000
     .surface     = {227,227,227},  // #1C1C1C
     .primary     = {  0,  0,  0},  // #FFFFFF
@@ -185,7 +183,7 @@ static const skin_t skin_rieti_rossa = {
     .earth       = {197,213,229},  // #3A2A1A
 };  // Rieti Rossa
 
-static const skin_t skin_gold_badge = {
+static constexpr skin_t skin_gold_badge = {
     .bg          = {255,255,255},  // #000000
     .surface     = {241,213,229},  // #0E2A1A
     .primary     = { 18, 40,101},  // #EDD79A
@@ -213,7 +211,7 @@ static const skin_t skin_gold_badge = {
     .earth       = {204,215,229},  // #33281A
 };  // Gold Badge
 
-static const skin_t skin_vol_a_voile = {
+static constexpr skin_t skin_vol_a_voile = {
     .bg          = {255,255,255},  // #000000
     .surface     = {235,219,167},  // #142458
     .primary     = {  0,  0,  0},  // #FFFFFF
@@ -241,7 +239,7 @@ static const skin_t skin_vol_a_voile = {
     .earth       = {101,184,239},  // #9A4710
 };  // Vol a Voile
 
-static const skin_t skin_benalla = {
+static constexpr skin_t skin_benalla = {
     .bg          = {255,255,255},  // #000000
     .surface     = {203,215,179},  // #34284C
     .primary     = { 11, 19, 11},  // #F4ECF4
@@ -301,5 +299,5 @@ void skin_apply(int index) {
     if (index < 0 || index >= SKIN_COUNT)
         index = 0;
     g_skin = SKIN_PRESETS[index];
-    MYUCG->setColor(1, COLOR_BLACK);
+    Lcd.setBackground(COLOR_BLACK);
 }

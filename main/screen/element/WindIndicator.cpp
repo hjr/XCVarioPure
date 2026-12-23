@@ -11,13 +11,12 @@
 #include "math/Floats.h"
 #include "PolarGauge.h"
 #include "Colors.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "setup/SetupNG.h"
 #include "logdefnone.h"
 
 #include <cstdio>
 
-extern AdaptUGC *MYUCG;
 
 int16_t WindIndicator::_cheight = 0;
 int16_t WindIndicator::_cwidth = 0;
@@ -28,15 +27,15 @@ WindIndicator::WindIndicator(PolarGauge &g, bool live) :
     _gauge(g),
     _live(live)
 {
-    MYUCG->setFont(ucg_font_fub14_hr);
-    _cheight = MYUCG->getFontAscent() - MYUCG->getFontDescent();
-    _cwidth = MYUCG->getStrWidth("0");
+    Lcd.setFont(Font::Sans20);
+    _cheight = Lcd.font().height();
+    _cwidth = Lcd.textWidth("0");
 
     if ( _live ) {
-        _color = { COLOR_ORANGE};
+        _color = COLOR_ORANGE;
     }
     else {
-        _color = { COLOR_LBBLUE };
+        _color = COLOR_LBBLUE;
     }
 }
 
@@ -130,18 +129,17 @@ void WindIndicator::paint(const BoundingBox &area) const
     // a number at where the wind is coming from, on a dark plate to stay readable over the thermal assist
     const BoundingBox text = textBox(g);
     if (text.intersects(area)) {
-        MYUCG->setColor(COLOR_BLACK);
-        MYUCG->fillRoundRectAA(text.origin.x - .5f, text.origin.y - .5f, text.right() - .5f, text.bottom() - .5f, 3.5f);
+        Lcd.setColor(COLOR_BLACK);
+        Lcd.fillRoundRectAA(text.origin.x - .5f, text.origin.y - .5f, text.right() - .5f, text.bottom() - .5f, 3.5f);
     }
     setWindColor();
     if (text.intersects(area)) {
         char buf[8];
         sprintf(buf, "%d", g.value);
-        MYUCG->setFont(ucg_font_fub14_hr);
-        MYUCG->setFontPosCenter();
-        MYUCG->setPrintPos(g.text.x, g.text.y);
-        MYUCG->print(buf);
-        MYUCG->setFontPosBottom();
+        Lcd.setFont(Font::Sans20);
+        Lcd.setTextAlign(TextAlign::Center);
+        Lcd.drawText(g.text.x, g.text.y, buf);
+        Lcd.setTextAlign(TextAlign::Bottom);
     }
     if (!tipBox(g).intersects(area)) {
         return;
@@ -151,21 +149,21 @@ void WindIndicator::paint(const BoundingBox &area) const
     if (_live) {
         // black along the slanted sides only, the base edge stays bare
         static constexpr float outline[3] = {0.f, OUTLINE, OUTLINE};
-        MYUCG->setColor(COLOR_BLACK);
-        MYUCG->fillPolygonAA(g.live_x, g.live_y, 3);
+        Lcd.setColor(COLOR_BLACK);
+        Lcd.fillPolygonAA(g.live_x, g.live_y, 3);
         setWindColor();
-        MYUCG->fillPolygonAA(g.live_x, g.live_y, 3, outline);
+        Lcd.fillPolygonAA(g.live_x, g.live_y, 3, outline);
     } else {
         const Point *t = g.tip;
-        MYUCG->drawTetragon(t[0].x, t[0].y, t[1].x, t[1].y, t[2].x, t[2].y, t[3].x, t[3].y);
+        Lcd.fillPolygon({t[0], t[1], t[2], t[3]});
     }
 }
 
 void WindIndicator::setWindColor() const
 {
     if (_wind.isDegraded()) {
-        MYUCG->setColor(COLOR_LGREY);
+        Lcd.setColor(COLOR_LGREY);
     } else {
-        MYUCG->setColor(_color.color[0], _color.color[1], _color.color[2]);
+        Lcd.setColor(_color);
     }
 }

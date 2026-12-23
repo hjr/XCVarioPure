@@ -40,7 +40,7 @@
 #include "wind/Wind.h"
 #include "driver/time/AliveMonitor.h"
 #include "setup/SetupNG.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "Colors.h"
 #include "Skins.h"
 #include "sensor.h"
@@ -93,8 +93,6 @@ constexpr const float OPT_Y_IN = 0.217f;
 static int16_t INNER_RIGHT_ALIGN;
 static int16_t LOAD_MPG_POS;
 static int16_t LOAD_MIAS_POS;
-
-AdaptUGC *IpsDisplay::ucg = 0;
 
 static union {
     struct {
@@ -224,12 +222,11 @@ static bool instantWindShown()
 
 ////////////////////////////
 // IpsDisplay implementation
-IpsDisplay::IpsDisplay( AdaptUGC *aucg ) {
-	ucg = aucg;
+IpsDisplay::IpsDisplay() {
 	tick = 0;
-    DISPLAY_W = ucg->getDisplayWidth();
-    DISPLAY_H = ucg->getDisplayHeight();
-    compositor = new Compositor(ucg->canvas(), BoundingBox(0, 0, DISPLAY_W, DISPLAY_H), IpsCanvas::TILE_PIXELS);
+    DISPLAY_W = Lcd.width();
+    DISPLAY_H = Lcd.height();
+    compositor = new Compositor(Lcd, BoundingBox(0, 0, DISPLAY_W, DISPLAY_H), IpsCanvas::TILE_PIXELS);
 
     setGlobalColors();
     initRefs();
@@ -285,25 +282,23 @@ IpsDisplay::~IpsDisplay() {
 
 void IpsDisplay::writeText( int line, const char *text )
 {
-	ucg->setFont(ucg_font_fub14_hr, true );
-	ucg->setPrintPos( 1, 26*line );
-	ucg->setColor(COLOR_WHITE);
-	ucg->print(text);
+	Lcd.setFont(Font::Sans20);
+	Lcd.setColor(COLOR_WHITE);
+	Lcd.drawText(1, 26*line, text);
 }
 
 void IpsDisplay::writeText( int line, std::string &text ){
-	ucg->setFont(ucg_font_fub14_hr, true );
-	ucg->setPrintPos( 1, 26*line );
-	ucg->setColor(COLOR_WHITE);
-	ucg->print(text.c_str());
+	Lcd.setFont(Font::Sans20);
+	Lcd.setColor(COLOR_WHITE);
+	Lcd.drawText(1, 26*line, text.c_str());
 }
 
 
 void IpsDisplay::clear(){
 	// ESP_LOGI(FNAME,"display clear()");
 	compositor->clear();
-	ucg->setColor( COLOR_BLACK );
-	ucg->drawBox( 0,0,DISPLAY_W,DISPLAY_H );
+	Lcd.setColor(COLOR_BLACK);
+	Lcd.fillRect(0, 0, DISPLAY_W, DISPLAY_H);
 	screens_init = INIT_DISPLAY_NULL;
 }
 
@@ -317,12 +312,12 @@ void IpsDisplay::releaseScreen()
 }
 
 void IpsDisplay::setupDisplay() {
-    ucg->begin();
+    beginLcd();
     setGlobalColors();
-	ucg->setColor(1, COLOR_BLACK );
-	ucg->setColor(0, COLOR_WHITE );
+	Lcd.setBackground(COLOR_BLACK);
+	Lcd.setColor(COLOR_WHITE);
 	clear();
-	ucg->setFont(ucg_font_fub11_tr);
+	Lcd.setFont(Font::Sans17);
 }
 
 void IpsDisplay::setGlobalColors() {
@@ -398,7 +393,7 @@ void IpsDisplay::initDisplay() {
         }
     }
 
-    ucg->setFontPosBottom();
+    Lcd.setTextAlign(TextAlign::Bottom);
 
     if (!WNDgauge) {
         // create it always, because also the center aid is using it

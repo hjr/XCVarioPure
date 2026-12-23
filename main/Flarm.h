@@ -3,7 +3,6 @@
 
 #include "math/Units.h"
 
-class AdaptUGC;
 class FlarmMsg;
 class GarminMsg;
 // class GpsMsg;

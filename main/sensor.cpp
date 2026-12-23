@@ -58,7 +58,7 @@
 #include "comm/CanBus.h"
 #include "comm/DeviceMgr.h"
 // #include "protocol/TestQuery.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "logdef.h"
 #include "comm/Messages.h"
 
@@ -89,7 +89,6 @@
 TaskHandle_t ReadSensorsLoop = nullptr;
 SemaphoreHandle_t spiMutex = nullptr;
 
-AdaptUGC *MYUCG = 0;  // ( SPI_DC, CS_Display, RESET_Display );
 WatchDog_C *uiMonitor = nullptr;
 
 // the i2c bus resource
@@ -458,9 +457,8 @@ void system_startup(void *args){
     battery_voltage.set(12.0); // set initial value, to not have 0V or a nan somewhere.
 	ESP_ERROR_CHECK(spi_bus_initialize(SPI3_HOST, &buscfg, SPI_DMA_CH_AUTO));
 
-	MYUCG = new AdaptUGC();
-	MYUCG->begin();
-	Display = new IpsDisplay( MYUCG );
+	beginLcd();
+	Display = new IpsDisplay();
 	Display->setupDisplay();
 
     // MBOX instance, used from everywher and depends on the display

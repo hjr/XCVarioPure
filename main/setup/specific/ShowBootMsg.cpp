@@ -8,13 +8,12 @@
 
 #include "setup/primitive/SetupMenuDisplay.h"
 
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "sensor.h"
 #include "logdefnone.h"
 
 #include <string>
 
-extern AdaptUGC *MYUCG;
 
 int show_boot_log(SetupMenuDisplay *p,int mode)
 {
@@ -25,7 +24,7 @@ int show_boot_log(SetupMenuDisplay *p,int mode)
     }
     ESP_LOGI(FNAME, "show_boot_log called with mode=%d, updateln=%d", mode, updateln);
 
-    MYUCG->setFont(ucg_font_fub11_tr);
+    Lcd.setFont(Font::Sans17);
 
     const std::string log = logged_tests.str(); // snapshot, the startup task may still append
     const int LINE_HEIGHT = 20;
@@ -39,8 +38,7 @@ int show_boot_log(SetupMenuDisplay *p,int mode)
         ln += LINE_HEIGHT;
 
         if ( ln >= updateln ) {
-            MYUCG->setPrintPos(0, ln);
-            MYUCG->print(log.substr(start, end - start).c_str());
+            Lcd.drawText(0, ln, log.substr(start, end - start).c_str());
         }
 
         start = end + 1;
@@ -48,8 +46,7 @@ int show_boot_log(SetupMenuDisplay *p,int mode)
     p->setUserAttr(ln);
 
     if ( mode == 0 ) {
-        MYUCG->setPrintPos(20, ln+LINE_HEIGHT);
-        MYUCG->print("Press button to exit");
+        Lcd.drawText(20, ln+LINE_HEIGHT, "Press button to exit");
     }
     return 0;
 }

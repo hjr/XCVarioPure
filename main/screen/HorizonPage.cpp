@@ -15,7 +15,7 @@
 #include "sensor/imu/FlightAHRS.h"
 #include "sensor/gps/GpsVSensor.h"
 #include "setup/SetupNG.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "Colors.h"
 #include "logdefnone.h"
 
@@ -23,7 +23,6 @@
 
 // #define HORIZON_TEST 1
 
-extern AdaptUGC *MYUCG;
 
 static int heading_old = -1;
 bool BasePage::_DIRTY = true;
@@ -78,50 +77,50 @@ void HorizonPage::draw( Quaternion q )
             shifted._d += 1.0f;   // 1 Pixel down 
 
             clipPolygonByLine(above.pts, above.n, shifted, optb, opta);
-            MYUCG->setColor( COLOR_SKYBLUE );
-            MYUCG->fillPolygon(opta);
+            Lcd.setColor(COLOR_SKYBLUE);
+            Lcd.fillPolygon(opta);
             shifted._d -= 2.0f;   // 1-2 = -1 so 1 pixel up 
             clipPolygonByLine(below.pts, below.n, shifted, optb, opta);
-            MYUCG->setColor( COLOR_EARTH );
-            MYUCG->fillPolygon(optb);
+            Lcd.setColor(COLOR_EARTH);
+            Lcd.fillPolygon(optb);
         }
         else {
             ESP_LOGI(FNAME, "First draw full horizon");
-            MYUCG->setColor( COLOR_SKYBLUE );
-            MYUCG->fillPolygon(above);
-            MYUCG->setColor( COLOR_EARTH );
-            MYUCG->fillPolygon(below);
+            Lcd.setColor(COLOR_SKYBLUE);
+            Lcd.fillPolygon(above);
+            Lcd.setColor(COLOR_EARTH);
+            Lcd.fillPolygon(below);
         }
 
         // --- aircraft symbol ---
         const int16_t cx = DISPLAY_W / 2;
         const int16_t cy = DISPLAY_H / 2;
-        MYUCG->setColor(COLOR_WHITE);
+        Lcd.setColor(COLOR_WHITE);
         // center ring
-        MYUCG->drawCircle(cx, cy, 3, UCG_DRAW_ALL);
-        MYUCG->drawCircle(cx, cy, 4, UCG_DRAW_ALL);
+        Lcd.drawCircle(cx, cy, 3);
+        Lcd.drawCircle(cx, cy, 4);
 
         // small top post
-        MYUCG->drawVLine(cx, cy - 9, 4);
+        Lcd.fillRect(cx, cy - 9, 1, 4);
 
         // wings
-        MYUCG->drawHLine(cx + 13, cy,     30);
-        MYUCG->drawHLine(cx + 13, cy + 1, 30);
+        Lcd.fillRect(cx + 13, cy, 30, 1);
+        Lcd.fillRect(cx + 13, cy + 1, 30, 1);
 
-        MYUCG->drawHLine(cx - 43, cy,     30);
-        MYUCG->drawHLine(cx - 43, cy + 1, 30);
+        Lcd.fillRect(cx - 43, cy, 30, 1);
+        Lcd.fillRect(cx - 43, cy + 1, 30, 1);
 
         // vertical hooks near fuselage
-        MYUCG->drawVLine(cx + 13, cy, 4);
-        MYUCG->drawVLine(cx + 14, cy, 4);
-        MYUCG->drawVLine(cx - 13, cy, 4);
-        MYUCG->drawVLine(cx - 14, cy, 4);
+        Lcd.fillRect(cx + 13, cy, 1, 4);
+        Lcd.fillRect(cx + 14, cy, 1, 4);
+        Lcd.fillRect(cx - 13, cy, 1, 4);
+        Lcd.fillRect(cx - 14, cy, 1, 4);
 
         // wing tips upwards
-        MYUCG->drawLine(cx + 43, cy, cx + 49, cy - 4);
-        MYUCG->drawLine(cx + 43, cy + 1, cx + 49, cy - 4);
-        MYUCG->drawLine(cx - 43, cy, cx - 49, cy - 4);
-        MYUCG->drawLine(cx - 43, cy + 1, cx - 49, cy - 4);
+        Lcd.drawLine(cx + 43, cy, cx + 49, cy - 4);
+        Lcd.drawLine(cx + 43, cy + 1, cx + 49, cy - 4);
+        Lcd.drawLine(cx - 43, cy, cx - 49, cy - 4);
+        Lcd.drawLine(cx - 43, cy + 1, cx - 49, cy - 4);
 
 
         constexpr int16_t full_len = 44;
@@ -129,75 +128,72 @@ void HorizonPage::draw( Quaternion q )
         constexpr float PX_PER_5DEG = 9.0f;
 
         // text config
-        MYUCG->setFont(ucg_font_fub11_hr, false );   // small, readable
-        MYUCG->setFontPosCenter();
+        Lcd.setFont(Font::Sans17);   // small, readable
+        Lcd.setTextAlign(TextAlign::Center);
         constexpr int16_t gap = 8; // space between line and number
 
         for (int16_t deg = -45; deg <= 45; deg += 5) {
 
             if (deg == 0) continue;
             if (deg == 5)
-                MYUCG->setColor(COLOR_WHITE);
+                Lcd.setColor(COLOR_WHITE);
             else
-                MYUCG->setColor(COLOR_ORANGE);
+                Lcd.setColor(COLOR_ORANGE);
 
             int16_t y = cy - (int)((deg / 5.0f) * PX_PER_5DEG);
             int16_t len = (!(deg % 10) ? full_len : short_len);
 
             // draw pitch tick line
-            MYUCG->drawHLine(cx - len/2, y, len);
+            Lcd.fillRect(cx - len/2, y, len, 1);
 
             // numbers only for 20deg
             int absDeg = abs(deg);
             if (absDeg == 30) {
                 char buf[4];
                 sprintf(buf, "%d", absDeg);
-                int16_t str_w = MYUCG->getStrWidth(buf);
+                int16_t str_w = Lcd.textWidth(buf);
 
                 // left number
                 int tx = cx - len/2 - gap - str_w;
                 // choose background color
                 if (l.fct(Point(tx + str_w / 2, y)) > 0.f) {
-                    MYUCG->setColor(1, COLOR_SKYBLUE); // bg color sky
+                    Lcd.setBackground(COLOR_SKYBLUE); // bg color sky
                 } else {
-                    MYUCG->setColor(1, COLOR_EARTH);   // bg color earth
+                    Lcd.setBackground(COLOR_EARTH);   // bg color earth
                 }
-                MYUCG->setPrintPos(cx - len/2 - gap - str_w, y);
-                MYUCG->print(buf);
+                Lcd.drawText(cx - len/2 - gap - str_w, y, buf);
 
                 // right number
                 tx = cx + len/2 + gap;
                 // choose background color
                 if (l.fct(Point(tx + str_w / 2, y)) > 0.f) {
-                    MYUCG->setColor(1, COLOR_SKYBLUE); // bg color sky
+                    Lcd.setBackground(COLOR_SKYBLUE); // bg color sky
                 } else {
-                    MYUCG->setColor(1, COLOR_EARTH);   // bg color earth
+                    Lcd.setBackground(COLOR_EARTH);   // bg color earth
                 }
-                MYUCG->setPrintPos(cx + len/2 + gap, y);
-                MYUCG->print(buf);
+                Lcd.drawText(cx + len/2 + gap, y, buf);
             }
         }
-        MYUCG->setColor(1, COLOR_BLACK);
+        Lcd.setBackground(COLOR_BLACK);
 
         // --- bank label ---
-        MYUCG->setColor(1, COLOR_BLACK); // bg color
-        MYUCG->setFont(ucg_font_fub14_hn, true);
-        MYUCG->setFontPosBottom();
-        MYUCG->setColor(COLOR_HEADER);
+        Lcd.setBackground(COLOR_BLACK); // bg color
+        Lcd.setFont(Font::Sans18);
+        Lcd.setTextAlign(TextAlign::Bottom);
+        Lcd.setColor(COLOR_HEADER);
         int baseY = DISPLAY_H / 2 - BOX_SIZE / 2 - 10;
-        MYUCG->setPrintPos((DISPLAY_W-BOX_SIZE)/2, baseY-4);
-        MYUCG->print("BANK");
+        Lcd.drawText((DISPLAY_W-BOX_SIZE)/2, baseY-4, "BANK");
         char buf[20];
         // --- bank value
         int roll = fast_iroundf(ahrsSensor->getRollDeg());
-        MYUCG->setFont(ucg_font_fub20_hn, true);
+        Lcd.setFont(Font::Sans28);
         snprintf(buf, sizeof(buf), " % 4d", roll);
-        int strWidth = MYUCG->getStrWidth(buf);
-        MYUCG->setColor(COLOR_WGREY);
-        MYUCG->setPrintPos(DISPLAY_W / 2 - strWidth / 2 +5, baseY);
-        MYUCG->print(buf);
-        MYUCG->setColor(COLOR_HEADER);
-        MYUCG->print("°  ");
+        int strWidth = Lcd.textWidth(buf);
+        Lcd.setColor(COLOR_WGREY);
+        int16_t x = DISPLAY_W / 2 - strWidth / 2 +5;
+        x += Lcd.drawText(x, baseY, buf);
+        Lcd.setColor(COLOR_HEADER);
+        Lcd.drawText(x, baseY, "°  ");
 
         previous_horizon_line = l;
     }
@@ -208,15 +204,15 @@ void HorizonPage::draw( Quaternion q )
     bool valid = heading_tru.getValid() && GpsVSensor::getValid();
     if ( _show_adjustment > 0 ) {
         // show GAA adjustment for a few seconds
-        MYUCG->setFont(ucg_font_fub14_hr, true);
+        Lcd.setFont(Font::Sans20);
         char buf[30];
         snprintf(buf, sizeof(buf), "% 2.0f°  ", glider_ground_aa.get());
         int16_t ypos = std::min((DISPLAY_H + BOX_SIZE) / 2 + 25, DISPLAY_H - 10);
-        MYUCG->setPrintPos((DISPLAY_W - BOX_SIZE) / 2, ypos);
-        MYUCG->setColor(COLOR_LBBLUE);
-        MYUCG->print("Pitch Adjust: ");
-        MYUCG->setColor(COLOR_WHITE);
-        MYUCG->print(buf);
+        Lcd.setColor(COLOR_LBBLUE);
+        int16_t x = (DISPLAY_W - BOX_SIZE) / 2;
+        x += Lcd.drawText(x, ypos, "Pitch Adjust: ");
+        Lcd.setColor(COLOR_WHITE);
+        Lcd.drawText(x, ypos, buf);
         _show_adjustment--;
         if ( _show_adjustment == 0 ) {
             _DIRTY = true;
@@ -236,18 +232,16 @@ void HorizonPage::draw( Quaternion q )
             if (heading >= 0 && (heading != heading_old || !was_valid)) {
                 int16_t baseY = (DISPLAY_H + BOX_SIZE) / 2 + 25;
                 // hdg/trk label
-                MYUCG->setFont(ucg_font_fub14_hn, true);
-                MYUCG->setColor(COLOR_HEADER);
-                MYUCG->setPrintPos((DISPLAY_W - BOX_SIZE) / 2, baseY + 3);
-                MYUCG->print(isMag ? "HDG" : "TRK");
+                Lcd.setFont(Font::Sans18);
+                Lcd.setColor(COLOR_HEADER);
+                Lcd.drawText((DISPLAY_W - BOX_SIZE) / 2, baseY + 3, isMag ? "HDG" : "TRK");
                 // hdg/trk value
-                MYUCG->setFont(ucg_font_fub20_hn, true);
-                MYUCG->setColor(COLOR_WGREY);
+                Lcd.setFont(Font::Sans28);
+                Lcd.setColor(COLOR_WGREY);
                 char buf[20];
                 snprintf(buf, sizeof(buf), " % 4d°", heading);
-                int16_t strWidth = MYUCG->getStrWidth(buf);
-                MYUCG->setPrintPos((DISPLAY_W / 2) - strWidth / 2 +5, baseY + 7);
-                MYUCG->print(buf);
+                int16_t strWidth = Lcd.textWidth(buf);
+                Lcd.drawText((DISPLAY_W / 2) - strWidth / 2 +5, baseY + 7, buf);
                 heading_old = heading;
             }
 
@@ -255,8 +249,8 @@ void HorizonPage::draw( Quaternion q )
             // clear display when signal lost ---
             if (was_valid) {
                 int baseY = DISPLAY_H / 2 + BOX_SIZE / 2;
-                MYUCG->setColor(COLOR_BLACK);
-                MYUCG->drawBox((DISPLAY_W - BOX_SIZE) / 2, baseY, BOX_SIZE, 40);
+                Lcd.setColor(COLOR_BLACK);
+                Lcd.fillRect((DISPLAY_W - BOX_SIZE) / 2, baseY, BOX_SIZE, 40);
                 heading_old = -1;   // force redraw when signal returns
             }
         }
@@ -281,35 +275,32 @@ void HorizonPage::draw( Quaternion q )
     // ESP_LOGI(FNAME, "East %d,%d", pe.x, pe.y);
     // ESP_LOGI(FNAME, "Down %d,%d", pd.x, pd.y);
 
-    MYUCG->setPrintPos(pn.x, pn.y);
-    MYUCG->setColor(COLOR_RED);
-    MYUCG->print("N");
-    MYUCG->setPrintPos(pe.x, pe.y);
-    MYUCG->setColor(COLOR_GREEN);
-    MYUCG->print("E");
-    MYUCG->setPrintPos(pd.x, pd.y);
-    MYUCG->setColor(COLOR_BLUE);
-    MYUCG->print("D");
+    Lcd.setColor(COLOR_RED);
+    Lcd.drawText(pn.x, pn.y, "N");
+    Lcd.setColor(COLOR_GREEN);
+    Lcd.drawText(pe.x, pe.y, "E");
+    Lcd.setColor(COLOR_BLUE);
+    Lcd.drawText(pd.x, pd.y, "D");
 
     // target point test on horizon line
     vector_f test_nav = {1000,0,0};
     Point p = centralProjection(test_nav, 1000.f);
     p = l.mapToHorizon(p);
-    MYUCG->setColor(COLOR_MGREY);
-    MYUCG->drawDisc( p.x, p.y, 7, UCG_DRAW_ALL);
+    Lcd.setColor(COLOR_MGREY);
+    Lcd.fillDisc(p.x, p.y, 7);
 
     // above / below test
     vector_f above = {1000,0,-50};
     p = centralProjection(above, 1000.f);
     p = l.mapToHorizon(p);
-    MYUCG->setColor(COLOR_RED);
-    MYUCG->drawDisc( p.x, p.y, 7, UCG_DRAW_ALL);
+    Lcd.setColor(COLOR_RED);
+    Lcd.fillDisc(p.x, p.y, 7);
 
     vector_f below = {1000,0,50};
     p = centralProjection(below, 1000.f);
     p = l.mapToHorizon(p);
-    MYUCG->setColor(COLOR_BLUE);
-    MYUCG->drawDisc( p.x, p.y, 7, UCG_DRAW_ALL);
+    Lcd.setColor(COLOR_BLUE);
+    Lcd.fillDisc(p.x, p.y, 7);
 #endif
 }
 

@@ -10,7 +10,7 @@
 
 #include "Flap.h"
 #include "Colors.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "comm/DeviceMgr.h"
 #include "protocol/NMEA.h"
 #include "driver/audio/ESPAudio.h"
@@ -22,8 +22,6 @@
 
 #include <cstdio>
 #include <algorithm>
-
-extern AdaptUGC *MYUCG;
 
 
 constexpr const int16_t BAND_OFF   = 26;
@@ -62,9 +60,9 @@ FlapsBox::FlapsBox(Flap* flap, int16_t cx, int16_t cy, bool vertical) :
     _last_event(0,0),
     _vertical(vertical)
 {
-    MYUCG->setFont(ucg_font_fub11_hr);
-    _LFH = MYUCG->getFontAscent() - MYUCG->getFontDescent() + 4;
-    ESP_LOGI(FNAME, "FlapsBox label height %d, a%d d%d", _LFH, MYUCG->getFontAscent(), MYUCG->getFontDescent());
+    Lcd.setFont(Font::Sans17);
+    _LFH = Lcd.font().height() + 4;
+    ESP_LOGI(FNAME, "FlapsBox label height %d, a%d d%d", _LFH, Lcd.font().ascent, Lcd.font().descent);
     _bbox = BoundingBox(_ref.x - 5, _ref.y - BOX_LENGTH/2 - BOX_CORNER, BOX_WIDTH + 6, BOX_LENGTH + 2 * BOX_CORNER + 1);
 }
 
@@ -81,14 +79,14 @@ BoundingBox FlapsBox::bandBox() const
 
 void FlapsBox::paint(const BoundingBox &area) const
 {
-    MYUCG->setColor(DARK_DGREY);
-    MYUCG->drawRBox(_ref.x, _ref.y - BOX_LENGTH/2 - BOX_CORNER, BOX_WIDTH, 2 * BOX_CORNER, BOX_CORNER);
-    MYUCG->drawRBox(_ref.x, _ref.y + BOX_LENGTH/2 - BOX_CORNER, BOX_WIDTH, 2 * BOX_CORNER, BOX_CORNER);
+    Lcd.setColor(DARK_DGREY);
+    Lcd.fillRoundRect(_ref.x, _ref.y - BOX_LENGTH/2 - BOX_CORNER, BOX_WIDTH, 2 * BOX_CORNER + 1, BOX_CORNER);
+    Lcd.fillRoundRect(_ref.x, _ref.y + BOX_LENGTH/2 - BOX_CORNER, BOX_WIDTH, 2 * BOX_CORNER + 1, BOX_CORNER);
 
-    MYUCG->setColor(COLOR_WHITE);
-    MYUCG->setClipRange(_ref.x - 5, _ref.y - BOX_WIDTH/2, 6, BOX_WIDTH + 1);
-    MYUCG->drawRFrame(_ref.x - 5, _ref.y - BOX_WIDTH/2, 10, BOX_WIDTH, 4);
-    MYUCG->undoClipRange();
+    Lcd.setColor(COLOR_WHITE);
+    Lcd.setClip(BoundingBox(_ref.x - 5, _ref.y - BOX_WIDTH/2, 6, BOX_WIDTH + 1));
+    Lcd.drawRoundFrame(_ref.x - 5, _ref.y - BOX_WIDTH/2, 11, BOX_WIDTH + 1, 4);
+    Lcd.undoClip();
 
     drawLabels(_state);
 }
@@ -97,20 +95,20 @@ void FlapsBox::drawLabels(FBoxStateHash cs) const
 {
     ESP_LOGI(FNAME, "draw wkf=%.1f, %d", cs.wkidx10/10.f, cs.center_pix);
     const BoundingBox band = bandBox();
-    MYUCG->setClipRange(band.origin.x, band.origin.y, band.size.x, band.size.y);
+    Lcd.setClip(band);
 
     // background speed band
-    MYUCG->setColor(DARK_DGREY);
-    MYUCG->drawBox(band.origin.x, band.origin.y, band.size.x, band.size.y);
+    Lcd.setColor(DARK_DGREY);
+    Lcd.fillRect(band.origin.x, band.origin.y, band.size.x, band.size.y);
     int16_t green_top =  _ref.y + cs.center_pix - BOX_WIDTH/2;
     if ( green_top < band.bottom() ) { // the green part
-        MYUCG->setColor(COLOR_DGREEN);
-        MYUCG->drawBox(band.origin.x, green_top, band.size.x, BOX_WIDTH);
+        Lcd.setColor(COLOR_DGREEN);
+        Lcd.fillRect(band.origin.x, green_top, band.size.x, BOX_WIDTH);
     }
-    MYUCG->setColor(1, COLOR_BLACK);
+    Lcd.setBackground(COLOR_BLACK);
 
     // max. three foreground labels
-    MYUCG->setFont(ucg_font_fub14_hr);
+    Lcd.setFont(Font::Sans20);
     const int from = std::max((int)(fast_floorf(cs.getWk() - 0.8)), 0);
     const int to   = std::min(fast_iroundf(cs.getWk() + 1.3), _flap->getNrPositions() - 1);
     for (int wk = from; wk <= to; wk++)
@@ -118,21 +116,20 @@ void FlapsBox::drawLabels(FBoxStateHash cs) const
         const char *label = _flap->getFL(wk)->label;
         int16_t pixoff = -(cs.getWk() - wk) * LABEL_SPACING; // 20 pixels per flap step
         // ESP_LOGI(FNAME, "wk %d, pixoff %d", wk, pixoff);
-        int16_t lwidth = MYUCG->getStrWidth(label);
-        MYUCG->setPrintPos(_ref.x + (BOX_WIDTH - lwidth)/2 + 1, _ref.y + pixoff + _LFH/2);
+        int16_t lwidth = Lcd.textWidth(label);
         if ( cs.wkidx10/10 == wk ) {
-            MYUCG->setColor(COLOR_WHITE); // highlight the recommendation, or current position
+            Lcd.setColor(COLOR_WHITE); // highlight the recommendation, or current position
         } else {
-            MYUCG->setColor(COLOR_HEADER_LIGHT);
+            Lcd.setColor(COLOR_HEADER_LIGHT);
         }
-        MYUCG->print(label);
+        Lcd.drawText(_ref.x + (BOX_WIDTH - lwidth)/2 + 1, _ref.y + pixoff + _LFH/2, label);
     }
 
     // box frame
-    MYUCG->setColor(COLOR_WHITE);
-    MYUCG->drawHLine(band.origin.x, _ref.y - 14, BOX_WIDTH);
-    MYUCG->drawHLine(band.origin.x, _ref.y + 14, BOX_WIDTH);
-    MYUCG->undoClipRange();
+    Lcd.setColor(COLOR_WHITE);
+    Lcd.fillRect(band.origin.x, _ref.y - 14, BOX_WIDTH, 1);
+    Lcd.fillRect(band.origin.x, _ref.y + 14, BOX_WIDTH, 1);
+    Lcd.undoClip();
 }
 
 // currently called ca. every 0,3sec, 

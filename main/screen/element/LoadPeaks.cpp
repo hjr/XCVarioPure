@@ -1,14 +1,12 @@
 #include "LoadPeaks.h"
 
 #include "Colors.h"
-#include "AdaptUGC.h"
+#include "Lcd.h"
 #include "Atmosphere.h"
 #include "math/Floats.h"
 #include "setup/SetupNG.h"
 
 #include <cstdio>
-
-extern AdaptUGC *MYUCG;
 
 
 LoadPeaks::LoadPeaks(int16_t right, int16_t g_y, int16_t ias_y) :
@@ -34,19 +32,17 @@ void LoadPeaks::set(float gmax, float gmin, float ias_max)
 
 void LoadPeaks::printRight(const char *text, int16_t y) const
 {
-    MYUCG->setPrintPos(_ref.x - MYUCG->getStrWidth(text), y);
-    MYUCG->print(text);
+    Lcd.drawText(_ref.x - Lcd.textWidth(text), y, text);
 }
 
 void LoadPeaks::paint(const BoundingBox &area) const
 {
-    MYUCG->setFont(ucg_font_fub11_hr);
+    Lcd.setFont(Font::Sans17);
     if ( titleBox().intersects(area) ) {
-        MYUCG->setColor( COLOR_HEADER );
-        MYUCG->setPrintPos(20,20);
-        MYUCG->print("G-Force");
+        Lcd.setColor(COLOR_HEADER);
+        Lcd.drawText(20, 20, "G-Force");
     }
-    MYUCG->setColor( COLOR_HEADER_LIGHT );
+    Lcd.setColor(COLOR_HEADER_LIGHT);
     if ( lineBox(_g_y).intersects(area) ) {
         printRight("Peak G-Loads", _g_y);
     }
@@ -55,23 +51,23 @@ void LoadPeaks::paint(const BoundingBox &area) const
     }
 
     char buf[60];
-    MYUCG->setFont(ucg_font_fub14_hr, true);
+    Lcd.setFont(Font::Sans20);
     if ( lineBox(_g_y + 24).intersects(area) ) {
         if ( _gmax < gload_pos_limit.get() && _gmin > gload_neg_limit.get() ) {
-            MYUCG->setColor( COLOR_LGREY );
+            Lcd.setColor(COLOR_LGREY);
         }
         else {
-            MYUCG->setColor( COLOR_RED );
+            Lcd.setColor(COLOR_RED);
         }
         snprintf( buf, sizeof(buf), "%+1.1f / %+1.1f g", _gmax, _gmin );
         printRight(buf, _g_y + 24);
     }
     if ( lineBox(_ias_y + 24).intersects(area) ) {
         if ( _ias_max < v_max.get() ) {
-            MYUCG->setColor( COLOR_LGREY );
+            Lcd.setColor(COLOR_LGREY);
         }
         else {
-            MYUCG->setColor( COLOR_RED );
+            Lcd.setColor(COLOR_RED);
         }
         snprintf( buf, sizeof(buf), "%3d %s", fast_iroundf_positive(SpeedUnit->apply(_ias_max)), SpeedUnit->getName() );
         printRight(buf, _ias_y + 24);

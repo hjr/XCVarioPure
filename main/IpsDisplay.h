@@ -19,7 +19,6 @@
 typedef enum e_sreens { INIT_DISPLAY_NULL, INIT_DISPLAY_RETRO=1, INIT_DISPLAY_FLARM=2, INIT_DISPLAY_GLOAD=4, INIT_DISPLAY_HORIZON=8 } e_screens_t;
 extern int screens_init;
 
-class AdaptUGC;
 class PolarGauge;
 class WindIndicator;
 class WindIcon;
@@ -54,7 +53,7 @@ struct Horizon : public Line {
 //
 class IpsDisplay {
 public:
-	IpsDisplay( AdaptUGC *aucg );
+	IpsDisplay();
 	~IpsDisplay();
 	static void setupDisplay();
 	static void setGlobalColors();
@@ -73,8 +72,6 @@ public:
 	static void setCruiseChanged();
     static void setQnhChanged();
 
-	static inline AdaptUGC *getDisplay() { return ucg; };
-	static AdaptUGC *ucg;
 
   private:
     static PolarGauge *MAINgauge;

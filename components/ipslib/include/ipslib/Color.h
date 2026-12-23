@@ -31,9 +31,16 @@ struct Color
     // from the display's inverted black at 0 to this color at 1
     constexpr Color faded(float fade) const { return Color(fadeChannel(r(), fade), fadeChannel(g(), fade), fadeChannel(b(), fade)); }
 
+    // from a at 0 to b at 1
+    static constexpr Color mixed(Color a, Color b, float t)
+    {
+        return Color(mixChannel(a.r(), b.r(), t), mixChannel(a.g(), b.g(), t), mixChannel(a.b(), b.b(), t));
+    }
+
     constexpr bool operator==(Color c) const { return rgb565 == c.rgb565; }
     constexpr bool operator!=(Color c) const { return rgb565 != c.rgb565; }
 
 private:
+    static constexpr uint8_t mixChannel(int a, int b, float t) { return uint8_t(a + (b - a) * t); }
     static constexpr uint8_t fadeChannel(int target, float fade) { return uint8_t(255 - std::clamp(int((256 - target) * fade), 0, 255)); }
 };
