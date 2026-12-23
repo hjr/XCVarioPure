@@ -67,6 +67,9 @@ void delayMs(int ms)
 
 void Ili9341::begin(const Config &c)
 {
+    if (_spi) {
+        return;
+    }
     _mutex = c.bus_mutex;
     _cs = c.cs;
     _dc = c.dc;
@@ -193,17 +196,15 @@ void Ili9341::transmit(const void *data, int bytes)
 {
     spi_transaction_t t = {};
     t.length = bytes * 8;
-    esp_err_t err;
     if (bytes <= 4) {
-        // within the transaction, and polled: a few bytes take less time than a task switch
         t.flags = SPI_TRANS_USE_TXDATA;
         memcpy(t.tx_data, data, bytes);
-        err = spi_device_polling_transmit(_spi, &t);
     }
     else {
         t.tx_buffer = data;
-        err = spi_device_transmit(_spi, &t);
     }
+    // not spi_device_polling_transmit(), it would take short transfers faster but the IRAM is full
+    const esp_err_t err = spi_device_transmit(_spi, &t);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "SPI transfer failed: %s", esp_err_to_name(err));
     }

@@ -100,6 +100,7 @@ void IpsCanvas::begin(const Ili9341::Config &config)
 
 bool IpsCanvas::beginTile(const BoundingBox &area)
 {
+    Lock lock(_mutex);
     if (_in_tile) {
         ESP_LOGE(TAG, "beginTile() already in a tile");
         return false;
@@ -111,6 +112,7 @@ bool IpsCanvas::beginTile(const BoundingBox &area)
     if (!setClip(area)) {
         return false;
     }
+    _mutex.lock(); // until endTile()
     _tile = area;
     _in_tile = true;
     fillPixels(_pixels, _background.wire(), area.area());
@@ -119,6 +121,7 @@ bool IpsCanvas::beginTile(const BoundingBox &area)
 
 void IpsCanvas::endTile()
 {
+    Lock lock(_mutex);
     if (!_in_tile) {
         return;
     }
@@ -133,10 +136,12 @@ void IpsCanvas::endTile()
     }
     _in_tile = false;
     undoClip();
+    _mutex.unlock();
 }
 
 bool IpsCanvas::setClip(const BoundingBox &a)
 {
+    Lock lock(_mutex);
     if (_clip_level >= CLIP_LEVELS) {
         ESP_LOGE(TAG, "clip stack overflow");
         return false;
@@ -151,6 +156,7 @@ bool IpsCanvas::setClip(const BoundingBox &a)
 
 void IpsCanvas::undoClip()
 {
+    Lock lock(_mutex);
     if (_clip_level > 0) {
         _clip = _clips[--_clip_level];
     }
@@ -183,14 +189,22 @@ void IpsCanvas::fill(int x, int y, int w, int h, Color c)
     }
 }
 
+void IpsCanvas::fillRect(int16_t x, int16_t y, int16_t w, int16_t h)
+{
+    Lock lock(_mutex);
+    fill(x, y, w, h, _color);
+}
+
 void IpsCanvas::drawPixel(int16_t x, int16_t y, Color c)
 {
+    Lock lock(_mutex);
     fill(x, y, 1, 1, c);
 }
 
 // Bresenham, in runs of pixels along the longer axis
 void IpsCanvas::drawLine(int16_t x0, int16_t y0, int16_t x1, int16_t y1)
 {
+    Lock lock(_mutex);
     const bool steep = std::abs(y1 - y0) > std::abs(x1 - x0);
     int a = steep ? y0 : x0, b = steep ? x0 : y0;
     const int end = steep ? y1 : x1;
@@ -218,6 +232,7 @@ void IpsCanvas::drawLine(int16_t x0, int16_t y0, int16_t x1, int16_t y1)
 
 void IpsCanvas::drawFrame(int16_t x, int16_t y, int16_t w, int16_t h)
 {
+    Lock lock(_mutex);
     fillRect(x, y, w, 1);
     fillRect(x, y + h - 1, w, 1);
     fillRect(x, y + 1, 1, h - 2);
@@ -226,6 +241,7 @@ void IpsCanvas::drawFrame(int16_t x, int16_t y, int16_t w, int16_t h)
 
 void IpsCanvas::drawRoundFrame(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r)
 {
+    Lock lock(_mutex);
     if (_in_tile) {
         fillRoundRectAA(x - .5f, y - .5f, x + w - .5f, y + h - .5f, r + .5f, 1.f);
         return;
@@ -244,6 +260,7 @@ void IpsCanvas::drawRoundFrame(int16_t x, int16_t y, int16_t w, int16_t h, int16
 // the midpoint algorithm, in runs of equal rows and columns
 void IpsCanvas::drawCircle(int16_t cx, int16_t cy, int16_t r, uint8_t quadrants)
 {
+    Lock lock(_mutex);
     int f = 1 - r;
     int x = 0, y = r, start = 0;
     while (true) {
@@ -275,6 +292,7 @@ void IpsCanvas::drawCircle(int16_t cx, int16_t cy, int16_t r, uint8_t quadrants)
 
 void IpsCanvas::fillDisc(int16_t x, int16_t y, int16_t r)
 {
+    Lock lock(_mutex);
     if (_in_tile) {
         fillDiscAA(x, y, r + .5f);
         return;
@@ -288,6 +306,7 @@ void IpsCanvas::fillDisc(int16_t x, int16_t y, int16_t r)
 
 void IpsCanvas::fillRoundRect(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r)
 {
+    Lock lock(_mutex);
     if (_in_tile) {
         fillRoundRectAA(x - .5f, y - .5f, x + w - .5f, y + h - .5f, r + .5f);
         return;
@@ -302,6 +321,7 @@ void IpsCanvas::fillRoundRect(int16_t x, int16_t y, int16_t w, int16_t h, int16_
 
 void IpsCanvas::fillPolygon(const Point *p, int n)
 {
+    Lock lock(_mutex);
     if (n < 3 || n > MAX_VERTICES) {
         return;
     }
@@ -383,6 +403,7 @@ void IpsCanvas::rowAA(int y, int x0, int x1, int full0, int full1, const Cover &
 
 void IpsCanvas::fillPolygonAA(const float *xs, const float *ys, int n, const float *inset)
 {
+    Lock lock(_mutex);
     if (!_in_tile || n < 3 || n > MAX_VERTICES) {
         return;
     }
@@ -461,6 +482,7 @@ void IpsCanvas::fillPolygonAA(const float *xs, const float *ys, int n, const flo
 
 void IpsCanvas::fillDiscAA(float cx, float cy, float r)
 {
+    Lock lock(_mutex);
     const float outer = r + 0.5f, inner = r - 0.5f;
     Clip px;
     if (r <= 0.f || !clipped(cx - outer, cy - outer, cx + outer, cy + outer, px)) {
@@ -555,12 +577,14 @@ void IpsCanvas::fillRoundRectAA(const RoundRect &rr, float x0, float y0, float x
 
 void IpsCanvas::fillRoundRectAA(float x0, float y0, float x1, float y1, float r, float stroke)
 {
+    Lock lock(_mutex);
     fillRoundRectAA({(x0 + x1) * 0.5f, (y0 + y1) * 0.5f, (x1 - x0) * 0.5f - r, (y1 - y0) * 0.5f - r, r, stroke, ALL_QUADRANTS},
         x0, y0, x1, y1);
 }
 
 void IpsCanvas::fillRingAA(float x, float y, float r_in, float r_out, uint8_t quadrants)
 {
+    Lock lock(_mutex);
     fillRoundRectAA({x, y, 0.f, 0.f, r_out, r_out - r_in, quadrants}, x - r_out - 1, y - r_out - 1, x + r_out + 1, y + r_out + 1);
 }
 
@@ -585,6 +609,7 @@ void IpsCanvas::drawGlyph(int x, int baseline, const Glyph &g)
 
 int16_t IpsCanvas::drawText(int16_t x, int16_t y, const char *utf8)
 {
+    Lock lock(_mutex);
     const int height = _font->height();
     const int top = _align == TextAlign::Center ? y - height / 2 : y - height;
     const int16_t start = x;

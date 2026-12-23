@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include "ipslib/Geometry.h"
 #include "math/vector_3d_fwd.h"
 #include "math/Units.h"
 
@@ -35,86 +36,16 @@ class Connection;
 class LoadPeaks;
 class Compositor;
 
-// Some geometry helper
-struct Point;
-using Vector2d = Point;
+// NED to NAV frame with Z axes up
+Point centralProjection(const vector_f &p, float focus);
 
-struct Point {
-    Point() = default;
-    constexpr Point(int16_t x, int16_t y) : x(x), y(y) {}
-    int16_t x=0, y=0;
-    Point operator+(const Point &p) const;
-    Point& operator+=(const Point &p) { x += p.x; y += p.y; return *this; }
-    Point& operator+=(int16_t val) { x += val; y += val; return *this; }
-    Point operator-(const Point &p) const;
-    Point& operator-=(const Point &p) { x -= p.x; y -= p.y; return *this; }
-    Point& operator-=(int16_t val) { x -= val; y -= val; return *this; }
-    // Point operator*(const Point &p) const;
-    // Point& operator*=(const Point &p) { x *= p.x; y *= p.y; return *this; }
-    Point rotate(rad_t alpha) const;
-    static void scaleNshift(const Point *pts, int n, Point shift, float scale, Point *ret);
-    static void rotate(const Point *pts, int n, int16_t ad2, Point *ret);
-    static Point centralProjection(const vector_f &p, float focus); // todo should go into vector class, but needs Point for return value
-    int dot(const Vector2d &v) const { return x * v.x + y * v.y; }
-};
-
-struct BoundingBox {
-    Point origin;
-    Point size;
-    constexpr BoundingBox() : origin(Point(0, 0)), size(Point(0, 0)) {}
-    constexpr BoundingBox(Point org, Point siz) : origin(org), size(siz) {}
-    constexpr BoundingBox(int16_t x, int16_t y, int16_t w, int16_t h) : origin(Point(x, y)), size(Point(w, h)) {}
-    static constexpr BoundingBox around(Point c, int16_t r) { return BoundingBox(c.x - r, c.y - r, 2 * r + 1, 2 * r + 1); }
-    // text printed with the bottom font position at y, in a font of the given box height
-    static constexpr BoundingBox ofText(int16_t x, int16_t y, int16_t w, int16_t font_height) { return BoundingBox(x, y - font_height, w, font_height + 1); }
-    constexpr void initialize(Point p) { origin = p; size =  Point(); }
-    void add(Point p);
-    void add(const Point *pts, int n);
-    void enlarge(int16_t val);
-    void move(Point delta) { origin += delta; }
-    bool isIn(Point p) const;
-    constexpr int16_t right() const { return origin.x + size.x; }
-    constexpr int16_t bottom() const { return origin.y + size.y; }
-    constexpr bool isEmpty() const { return size.x <= 0 || size.y <= 0; }
-    constexpr int area() const { return isEmpty() ? 0 : size.x * size.y; }
-    constexpr bool intersects(const BoundingBox &b) const {
-        return !isEmpty() && !b.isEmpty() && origin.x < b.right() && b.origin.x < right()
-            && origin.y < b.bottom() && b.origin.y < bottom();
-    }
-    constexpr BoundingBox intersection(const BoundingBox &b) const {
-        const int16_t x = std::max(origin.x, b.origin.x);
-        const int16_t y = std::max(origin.y, b.origin.y);
-        return BoundingBox(x, y, std::max<int16_t>(std::min(right(), b.right()) - x, 0),
-            std::max<int16_t>(std::min(bottom(), b.bottom()) - y, 0));
-    }
-    constexpr BoundingBox unite(const BoundingBox &b) const {
-        if (isEmpty()) { return b; }
-        if (b.isEmpty()) { return *this; }
-        const int16_t x = std::min(origin.x, b.origin.x);
-        const int16_t y = std::min(origin.y, b.origin.y);
-        return BoundingBox(x, y, std::max(right(), b.right()) - x, std::max(bottom(), b.bottom()) - y);
-    }
-    constexpr bool operator==(const BoundingBox &b) const {
-        return origin.x == b.origin.x && origin.y == b.origin.y && size.x == b.size.x && size.y == b.size.y;
-    }
-};
-
-// Hesse form of a 2d straight line: Normal x Pxy + d = 0
-struct Line {
-    Line() = default;
-    Line(const Quaternion &q, bool respect_mbox = false);
-    float _nx = 0;
-    float _ny = 0;
-    float _d = 0;
-    float fct(Point p) const; // the Hesse function evaluated at point p
-    Point intersect(Point p1, Point p2) const;
-    bool operator==(const Line &r) const;
-    bool similar(const Line &r) const;
-    bool isDefined() const { return _nx != 0 || _ny != 0; }
-    inline float getD() const { return _d; }
+// The horizon in display coordinates, x to the right and y down, from the attitude in the NED frame.
+// respect_mbox limits the screen to the area above the message box
+struct Horizon : public Line {
+    Horizon() = default;
+    explicit Horizon(const Quaternion &q, bool respect_mbox = false);
     Point mapToHorizon(Point p) const;
     Point limitToScreen(Point p, bool respect_mbox) const;
-    float getDistance(Point p) const { return fct(p); }
 };
 
 //
@@ -131,11 +62,6 @@ public:
 	static void writeText( int line, std::string &text );
 	static void drawDisplay();
 
-    // the screen clipped by two lines: 4 corners, and up to 2 more points for each line
-    static constexpr int MAX_POLYGON_POINTS = 8;
-    static void clipPolygonByLine(const Point *poly, int n, const Line &l, Point *above, int *na, Point *below, int *nb);
-    static void drawPolygon(Point *pts, int n);
-    static void drawPolyFrame(Point *pts, int n);
 
 	static void drawLoadDisplay( float loadFactor );
 	static void initDisplay();
@@ -170,7 +96,6 @@ public:
     static int tick;
 
     // local variabls for dynamic display
-    static Point screen_edge[4];
 
     static void drawBT();
     static void drawCable(int16_t x, int16_t y);

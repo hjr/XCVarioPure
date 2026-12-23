@@ -1,7 +1,7 @@
 
 #pragma once
 
-#include <eglib.h>
+#include "ipslib/IpsCanvas.h"
 #include <cstdint>
 #include <cstring>
 #include <algorithm>
@@ -29,32 +29,13 @@ union ucg_color_t
     };
 };
 
-constexpr color_t to_color(const ucg_color_t& ucg) noexcept
-{
-    return {.r = ucg.r, .g = ucg.g, .b = ucg.b};
-}
+constexpr Color to_color(const ucg_color_t& ucg) { return Color(ucg.r, ucg.g, ucg.b); }
 
-constexpr ucg_color_t to_ucg(const color_t& c) noexcept
-{
-    ucg_color_t result{};
-    result.r = c.r;
-    result.g = c.g;
-    result.b = c.b;
-    return result;
-}
-
-#define UCG_DRAW_UPPER_RIGHT EGLIB_DRAW_UPPER_RIGHT
-#define UCG_DRAW_UPPER_LEFT  EGLIB_DRAW_UPPER_LEFT
-#define UCG_DRAW_LOWER_LEFT  EGLIB_DRAW_LOWER_LEFT
-#define UCG_DRAW_LOWER_RIGHT EGLIB_DRAW_LOWER_RIGHT
-#define UCG_DRAW_ALL         EGLIB_DRAW_ALL
-
-#define UCG_PRINT_DIR_LR 0x00
-#define UCG_PRINT_DIR_TD 0x01
-#define UCG_PRINT_DIR_RL 0x02
-#define UCG_PRINT_DIR_BU 0x03
-
-typedef enum _e_font_mode { UCG_FONT_MODE_TRANSPARENT, UCG_FONT_MODE_SOLID } e_font_mode;
+#define UCG_DRAW_UPPER_RIGHT UPPER_RIGHT
+#define UCG_DRAW_UPPER_LEFT  UPPER_LEFT
+#define UCG_DRAW_LOWER_LEFT  LOWER_LEFT
+#define UCG_DRAW_LOWER_RIGHT LOWER_RIGHT
+#define UCG_DRAW_ALL         ALL_QUADRANTS
 
 
 typedef enum _fonts_enum {
@@ -108,84 +89,80 @@ extern const uint8_t ucg_font_fub25_hn[];
 // extern const uint8_t eglib_font_free_sansbold_66[];
 
 
+// The API of the display code so far, on top of ipslib
 class AdaptUGC
 {
 public:
 	// init
 	void begin();
-	int16_t getDisplayWidth() const;
-	int16_t getDisplayHeight() const;
-	inline void undoClipRange() { eglib_undoClipRange(eglib);}
+	int16_t getDisplayWidth() const { return _canvas.width(); }
+	int16_t getDisplayHeight() const { return _canvas.height(); }
 	// color
-	inline void setColor( uint8_t idx, uint8_t r, uint8_t g, uint8_t b ) { eglib_SetIndexColor(eglib, idx, r, g, b); }
-	inline void setColor( uint8_t r, uint8_t g, uint8_t b ) { eglib_SetIndexColor(eglib, 0, r, g, b); }
+	inline void setColor( uint8_t idx, uint8_t r, uint8_t g, uint8_t b ) { if ( idx == 0 ) _canvas.setColor(Color(r, g, b)); else _canvas.setBackground(Color(r, g, b)); }
+	inline void setColor( uint8_t r, uint8_t g, uint8_t b ) { _canvas.setColor(Color(r, g, b)); }
 
 	// graphics
-	inline void drawLine(int16_t x0, int16_t y0, int16_t x1, int16_t y1)  { eglib_DrawLine(eglib, x0, y0, x1, y1); }
-	inline void drawBox(int16_t x, int16_t y, int16_t w, int16_t h)  { eglib_DrawBox(eglib, x, y, w, h); }
-	inline void drawFrame(int16_t x, int16_t y, int16_t w, int16_t h)  { eglib_DrawFrame(eglib, x, y, w, h); }
-	inline void drawHLine(int16_t x, int16_t y, int16_t len)  { eglib_DrawHLine(eglib, x, y, len); }
-	inline void drawVLine(int16_t x, int16_t y, int16_t len)  { eglib_DrawVLine(eglib, x, y, len); }
-	inline void drawPixel(int16_t x, int16_t y)  { eglib_DrawPixel(eglib, x, y); }
-	inline void drawPixelColor(int16_t x, int16_t y, ucg_color_t color)  { eglib_DrawPixelColor(eglib, x, y, to_color(color)); }
-	// while buffering these shapes are anti-aliased, as large as their integer versions
-	void drawRBox(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r);
-	void drawRFrame(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r);
-	void drawTriangle(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t x2, int16_t y2);
-	void drawDisc(int16_t x, int16_t y, int16_t radius, uint8_t options);
+	inline void drawLine(int16_t x0, int16_t y0, int16_t x1, int16_t y1)  { _canvas.drawLine(x0, y0, x1, y1); }
+	inline void drawBox(int16_t x, int16_t y, int16_t w, int16_t h)  { _canvas.fillRect(x, y, w, h); }
+	inline void drawFrame(int16_t x, int16_t y, int16_t w, int16_t h)  { _canvas.drawFrame(x, y, w + 1, h + 1); }
+	inline void drawHLine(int16_t x, int16_t y, int16_t len)  { _canvas.fillRect(x, y, len, 1); }
+	inline void drawVLine(int16_t x, int16_t y, int16_t len)  { _canvas.fillRect(x, y, 1, len); }
+	inline void drawPixelColor(int16_t x, int16_t y, ucg_color_t color)  { _canvas.drawPixel(x, y, to_color(color)); }
+	inline void drawRBox(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r) { _canvas.fillRoundRect(x, y, w, h + 1, r); }
+	inline void drawRFrame(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r) { _canvas.drawRoundFrame(x, y, w + 1, h + 1, r); }
+	inline void drawTriangle(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t x2, int16_t y2) {
+		const Point p[3] = {{x0, y0}, {x1, y1}, {x2, y2}};
+		_canvas.fillPolygon(p, 3);
+	}
+	inline void drawTetragon(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t x2, int16_t y2, int16_t x3, int16_t y3) {
+		const Point p[4] = {{x0, y0}, {x1, y1}, {x2, y2}, {x3, y3}};
+		_canvas.fillPolygon(p, 4);
+	}
+	inline void fillPolygon(const Polygon &p) { _canvas.fillPolygon(p); }
+	inline void drawDisc(int16_t x, int16_t y, int16_t radius, uint8_t = UCG_DRAW_ALL) { _canvas.fillDisc(x, y, radius); }
+	inline void drawCircle(int16_t x, int16_t y, int16_t radius, uint8_t options=UCG_DRAW_ALL){ _canvas.drawCircle(x, y, radius, options); }
 	// anti-aliased shapes at sub-pixel positions, drawn only while buffering
-	inline void fillPolygonAA(const float *xs, const float *ys, int n, const float *inset = nullptr) { eglib_FillConvexPolygonAA(eglib, xs, ys, n, inset); }
-	inline void fillDiscAA(float x, float y, float r) { eglib_FillDiscAA(eglib, x, y, r); }
-	inline void fillRoundRectAA(float x0, float y0, float x1, float y1, float r, float stroke = 0.f) { eglib_FillRoundRectAA(eglib, x0, y0, x1, y1, r, stroke); }
-	inline void fillRingAA(float x, float y, float r_in, float r_out, uint8_t option = EGLIB_DRAW_ALL) { eglib_FillRingAA(eglib, x, y, r_in, r_out, option); }
-	void fillTriangleAA(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t x2, int16_t y2, const float *inset);
-	inline void drawTetragon(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t x2, int16_t y2, int16_t x3, int16_t y3)  { eglib_DrawTetragon(eglib, x0, y0, x1, y1, x2, y2, x3, y3); }
-	inline void drawCircle(int16_t x, int16_t y, int16_t radius, uint8_t options=EGLIB_DRAW_ALL){ eglib_DrawCircle(eglib, x, y, radius, options); }
+	inline void fillPolygonAA(const float *xs, const float *ys, int n, const float *inset = nullptr) { _canvas.fillPolygonAA(xs, ys, n, inset); }
+	inline void fillTriangleAA(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t x2, int16_t y2, const float *inset) {
+		const float xs[3] = {(float)x0, (float)x1, (float)x2};
+		const float ys[3] = {(float)y0, (float)y1, (float)y2};
+		_canvas.fillPolygonAA(xs, ys, 3, inset);
+	}
+	inline void fillDiscAA(float x, float y, float r) { _canvas.fillDiscAA(x, y, r); }
+	inline void fillRoundRectAA(float x0, float y0, float x1, float y1, float r, float stroke = 0.f) { _canvas.fillRoundRectAA(x0, y0, x1, y1, r, stroke); }
+	inline void fillRingAA(float x, float y, float r_in, float r_out, uint8_t option = UCG_DRAW_ALL) { _canvas.fillRingAA(x, y, r_in, r_out, option); }
 
 	// Text Printing
-	size_t write(uint8_t c);
-	size_t write(const uint8_t *buffer, size_t size);
 	size_t printf(const char * format, ...)  __attribute__ ((format (printf, 2, 3)));
-	inline size_t print(const char *str) { return write((const uint8_t *)str, strlen(str)); }
-	inline size_t print(char c) { return write(c); }
-	size_t print(long, int base=10);
-	inline size_t print(int i, int base=10) { return print(long(i), base); }
-	inline void setPrintPos(int16_t x, int16_t y) { eglib_print_xpos = x; eglib_print_ypos = y; };
-	inline void setPrintDir(uint8_t d) { eglib_print_dir = d; }
-	inline int16_t getCharWidth( const char c ) { return eglib_GetCharWidth(eglib, c); };
-	inline int16_t getStrWidth( const char *s ) { return eglib_GetTextWidth(eglib, s); };
-	inline int16_t IdxToTextWidth(const char *text, int16_t width_limit) { return eglib_IdxToTextWidth(eglib, text, width_limit); }
+	inline void print(const char *str) { _x += _canvas.drawText(_x, _y, str); }
+	inline void print(char c) { const char s[2] = {c, 0}; print(s); }
+	inline void print(int i) { printf("%d", i); }
+	inline void setPrintPos(int16_t x, int16_t y) { _x = x; _y = y; };
+	inline int16_t getCharWidth( const char c ) { return _canvas.font().advance(uint8_t(c)); };
+	inline int16_t getStrWidth( const char *s ) { return _canvas.font().width(s); };
 
 	// Font related
-	void setFont(const uint8_t *f, bool filled=false );
+	inline void setFont(const uint8_t *f, bool = false) { _canvas.setFont(fontOf(f)); }
 	// the height of the text box a font draws, from the top of its ascent to the bottom of its descent
-	static int16_t fontBoxHeight(const uint8_t *f);
-	void setFontMode( uint8_t is_transparent ) {};  // no concept for transparent fonts in eglib, as it appears
-	inline void setFontPosBottom() { eglib_setFontOrigin( eglib, FONT_BOTTOM ); }
-	inline void setFontPosCenter() { eglib_setFontOrigin( eglib, FONT_MIDDLE ); }
-	inline void setFontPosTop() { eglib_setFontOrigin( eglib, FONT_TOP ); }
-	inline int16_t getFontAscent() { return eglib->drawing.font->ascent; }
-	inline int16_t getFontDescent() { return eglib->drawing.font->descent; }
-	inline int16_t getFontHeight() { return eglib->drawing.font->ascent + eglib->drawing.font->descent; }
-	inline int16_t getFontLineSpace() { return eglib->drawing.font->line_space; }
+	static int16_t fontBoxHeight(const uint8_t *f) { return fontOf(f).height(); }
+	inline void setFontPosBottom() { _canvas.setTextAlign(TextAlign::Bottom); }
+	inline void setFontPosCenter() { _canvas.setTextAlign(TextAlign::Center); }
+	inline int16_t getFontAscent() { return _canvas.font().ascent; }
+	inline int16_t getFontDescent() { return _canvas.font().descent; }
 
+	// scrolling, clipping
+	inline void scrollLines(int16_t lines) { _canvas.panel().scrollTo(lines); }
+	inline void scrollSetMargins( int16_t top, int16_t bottom ) { _canvas.panel().setScrollMargins(top, bottom); }
+	inline void setClipRange( int16_t x, int16_t y, int16_t w, int16_t h ) { _canvas.setClip(BoundingBox(x, y, w, h)); }
+	inline void undoClipRange() { _canvas.undoClip(); }
 
-	// scrolling, clipping, clear
-	inline void clearScreen() { eglib_ClearScreen( eglib ); }
-	inline void scrollLines(int16_t lines) {  eglib_scrollScreen( eglib, lines ); }                    // display driver function  todo
-	inline void scrollSetMargins( int16_t top, int16_t bottom ) { eglib_setScrollMargins( eglib, top, bottom ); } // display driver function
-	inline void setClipRange( int16_t x, int16_t y, int16_t w, int16_t h ) { eglib_setClipRange(eglib, x, y, w, h ); }
-
-	// partial frame buffer add-on
-	bool startBuffering( int16_t x, int16_t y, int16_t w, int16_t h );
-    void finishBuffering();
+	// render into a tile, only the part of it within the current clip range reaches the display
+	bool startBuffering( int16_t x, int16_t y, int16_t w, int16_t h ) { return _canvas.beginTile(BoundingBox(x, y, w, h)); }
+	void finishBuffering() { _canvas.endTile(); }
 
 private:
-	static const struct font_t *fontOf(const uint8_t *f);
-	inline void advanceCursor( size_t delta );
-	size_t printNumber(unsigned long n, uint8_t base);
+	static const Font &fontOf(const uint8_t *f);
 
-	int16_t eglib_print_xpos = 0, eglib_print_ypos = 0;
-	uint8_t eglib_print_dir = UCG_PRINT_DIR_LR;
-	eglib_t * eglib;
+	IpsCanvas _canvas;
+	int16_t _x = 0, _y = 0;
 };

@@ -425,6 +425,7 @@ void PolarGauge::drawBow(int16_t idx, int16_t old, int16_t w, int16_t off, int16
         w = -w;
         l1 += w;
     }
+    const int16_t across = w - 1; // the segments include their edge pixels
     int inc = (idx - old > 0) ? 1 : -1;
     if ( std::abs(w) > 5 && std::abs(old - idx) > 8)
     {
@@ -437,8 +438,8 @@ void PolarGauge::drawBow(int16_t idx, int16_t old, int16_t w, int16_t off, int16
         int16_t y0 = SinCenteredDeg2(i, l1);
         int16_t x1 = CosCenteredDeg2(i + step, l1);
         int16_t y1 = SinCenteredDeg2(i + step, l1);
-        int16_t xe = CosDeg2(i, w);
-        int16_t ye = SinDeg2(i, w);
+        int16_t xe = CosDeg2(i, across);
+        int16_t ye = SinDeg2(i, across);
 
         const Point quad[4] = {Point(x0, y0), Point(x1, y1), Point(x1 + xe, y1 + ye), Point(x0 + xe, y0 + ye)};
         BoundingBox box(quad[0], Point());

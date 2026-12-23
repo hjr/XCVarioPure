@@ -2,11 +2,13 @@
 // compare_images.py checks the results against the stored images.
 #include "Painter.h"
 #include "test_util.h"
+#include "ipslib/Geometry.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <string>
+#include <thread>
 
 using namespace painter;
 
@@ -206,6 +208,50 @@ void write(const std::string &path)
 
 }
 
+// the horizon page clips its box by the horizon, and that by the horizon drawn before
+void checkClipping()
+{
+    const Point square[4] = {{0, 100}, {100, 100}, {100, 0}, {0, 0}};
+    Polygon above, below, band, rest;
+    clipPolygonByLine(square, 4, Line(1.f, 1.f, 50.f), above, below);
+    check(above.n == 5 && below.n == 3, "a corner cut off leaves five and three points");
+    clipPolygonByLine(above.pts, above.n, Line(1.f, 1.f, 150.f), rest, band);
+    check(band.n == 6 && rest.n == 3, "a band across the square has six points");
+    clipPolygonByLine(square, 4, Line(0.f, 1.f, 500.f), above, below);
+    check(above.n == 0 && below.n == 4, "a line beside the square does not cut it");
+    clipPolygonByLine(square, 4, Line(1.f, -1.f, 0.f), above, below);
+    check(above.n >= 3 && above.n <= Polygon::MAX_POINTS && below.n >= 3, "a cut through two corners makes two triangles");
+}
+
+// the data monitor prints from the communication tasks while the display task paints
+void checkTasks()
+{
+    std::memset(screen, 0, sizeof(screen));
+    background(0, 0, 0);
+    color(255, 255, 255);
+    font(20);
+    align(Align::Bottom);
+    std::thread other([] {
+        for (int i = 0; i < 300; i++) {
+            text(0, 300, "from another task");
+            box(0, 310, W, 5);
+        }
+    });
+    for (int i = 0; i < 300; i++) {
+        beginTile(20, 20, 100, 60);
+        box(30, 30, 80, 40);
+        endTile();
+    }
+    other.join();
+    int inked = 0;
+    for (int y = 0; y < 100; y++) {
+        for (int x = 0; x < W; x++) {
+            inked += screen[y][x] != 0;
+        }
+    }
+    check(inked == 80 * 40 && off_screen == 0, "a tile is not disturbed by another task");
+}
+
 int main(int argc, char **argv)
 {
     const std::string dir = argc > 1 ? argv[1] : ".";
@@ -233,6 +279,8 @@ int main(int argc, char **argv)
     }
 
     check(off_screen == 0, "no transfer reaches out of the screen");
+    checkClipping();
+    checkTasks();
     transfers = 0;
     font(20);
     align(Align::Bottom);

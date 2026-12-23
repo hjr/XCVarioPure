@@ -10,8 +10,9 @@ set(REPO ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 set(STUB ${CMAKE_CURRENT_SOURCE_DIR}/stub)
 
 add_executable(compositor_test compositor_test.cpp
-    ${REPO}/main/screen/Compositor.cpp ${REPO}/main/screen/element/ScreenElement.cpp)
-target_include_directories(compositor_test PRIVATE ${REPO}/main ${REPO}/components/util ${STUB})
+    ${REPO}/main/screen/Compositor.cpp ${REPO}/main/screen/element/ScreenElement.cpp
+    ${REPO}/components/ipslib/Geometry.cpp ${REPO}/components/util/math/Trigonometry.cpp ${REPO}/components/util/math/Floats.cpp)
+target_include_directories(compositor_test PRIVATE ${REPO}/main ${REPO}/components/ipslib/include ${REPO}/components/util ${STUB})
 target_compile_options(compositor_test PRIVATE -Wall -Wextra -Wno-unused-parameter -include ${STUB}/host_compat.h)
 
 set(IPSLIB ${REPO}/components/ipslib)
@@ -19,6 +20,9 @@ add_executable(render_test render_test.cpp painter.cpp ${IPSLIB}/IpsCanvas.cpp $
     ${IPSLIB}/fonts/font_data.cpp ${REPO}/components/util/math/Trigonometry.cpp ${REPO}/components/util/math/Floats.cpp)
 target_include_directories(render_test PRIVATE ${STUB} ${IPSLIB}/include ${REPO}/components/util)
 target_compile_options(render_test PRIVATE -Wall -Wextra -include ${STUB}/host_compat.h)
+
+find_package(Threads REQUIRED)
+target_link_libraries(render_test PRIVATE Threads::Threads)
 
 # after a wanted change of the images: compare_images.py <build>/rendered tools/display_test/images --update
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/rendered)

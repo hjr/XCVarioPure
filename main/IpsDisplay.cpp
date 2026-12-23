@@ -95,7 +95,6 @@ static int16_t LOAD_MPG_POS;
 static int16_t LOAD_MIAS_POS;
 
 AdaptUGC *IpsDisplay::ucg = 0;
-Point IpsDisplay::screen_edge[4];
 
 static union {
     struct {
@@ -110,44 +109,8 @@ static union {
 ////////////////////////////
 // Geometry helpers
 
-Point Point::operator+(const Point &p) const {
-    Point tmp = p;
-    return tmp += *this;
-}
-Point Point::operator-(const Point &p) const {
-    Point tmp = *this;
-    return tmp -= p;
-}
-// Point Point::operator*(const Point &p) const {
-//     Point tmp = *this;
-//     return tmp *= p;
-// }
-// alpha [rad]
-Point Point::rotate(rad_t alpha) const {
-    float cos_a = fast_cos_rad(alpha);
-    float sin_a = fast_sin_rad(alpha);
-    return Point( x * cos_a - y * sin_a, x * sin_a + y * cos_a );
-}
-void Point::scaleNshift(const Point *pts, int n, Point shift, float scale, Point *ret)
-{
-    for ( int i = 0; i < n; i++ ) {
-        ret[i].x = fast_iroundf(pts[i].x * scale) + shift.x;
-        ret[i].y = fast_iroundf(pts[i].y * scale) + shift.y;
-    }
-}
-void Point::rotate(const Point *pts, int n, int16_t ad2, Point *ret)
-{
-    float cos_a = fast_cos_idx(ad2);
-    float sin_a = fast_sin_idx(ad2);
-    for ( int i = 0; i < n; i++ ) {
-        int16_t x = pts[i].x;
-        int16_t y = pts[i].y;
-        ret[i].x = fast_iroundf(x * cos_a - y * sin_a);
-        ret[i].y = fast_iroundf(x * sin_a + y * cos_a);
-    }
-}
 // NED to NAV frame with Z axes up
-Point Point::centralProjection(const vector_f &obj, float focus) {
+Point centralProjection(const vector_f &obj, float focus) {
     // camera model: pinhole camera at origin, looking along X axis, display plane at focus distance
     focus *= fast_signf(obj.x); // mirror objects behind the plane
     // project to display plane
@@ -159,74 +122,21 @@ Point Point::centralProjection(const vector_f &obj, float focus) {
     return Point(fast_iroundf(focus * obj.y), fast_iroundf(focus * -obj.z));
 }
 
-// Implementation of the bounding box based on the 2d point
-void BoundingBox::add(Point p) {
-    Point end = origin + size;
-    if (p.x < origin.x) origin.x = p.x;
-    if (p.y < origin.y) origin.y = p.y;
-    if (p.x > end.x) end.x = p.x;
-    if (p.y > end.y) end.y = p.y;
-    size = end - origin;
-}
-void BoundingBox::add(const Point *pts, int n) {
-    for (int i=0; i<n; i++) {
-        add(pts[i]);
-    }
-}
-void BoundingBox::enlarge(int16_t val) {
-    origin -= val;
-    size += 2 * val;
-}
-bool BoundingBox::isIn(Point p) const {
-    return p.x >= origin.x && p.x < (origin.x+size.x) && p.y >= origin.y && p.y < (origin.y+size.y);
-}
-
-
 // Hesse horizon line parameters in the gliders Y/Z plane
 // quaternion q is attitude in NED frame,
 // bool respect_mbox limits the line to the area above the message box if true
 // Setup line through the center of the display frame in pixel coordinates
 // The line result is directly in display coordinates with x to the right and y down,
 // and d is the signed distance of the line to the center of the display
-Line::Line(const Quaternion &q, bool respect_mbox) { //, int16_t cx, int16_t cy) {
+Horizon::Horizon(const Quaternion &q, bool respect_mbox) { //, int16_t cx, int16_t cy) {
     const int16_t display_h = (respect_mbox ? (DISPLAY_H - MBOX->getBoxHeight()) : DISPLAY_H);
             // normal vector of the plane
     vector_f up = q.rotate(vector_f(0, 0, -1)); // Earth-Up into body frame
-    _nx = up.y;
-    _ny = up.z;
-    _d = std::clamp(-up.x, -0.7f, 0.7f) * 100; // projection scale to visible range
-    _d += _nx * DISPLAY_W/2 + _ny * display_h/2; // offset to the middle of the screen
-    float norm = std::sqrt(_nx*_nx + _ny*_ny);
-    _nx /= norm;
-    _ny /= norm;
-    _d  /= norm;
-    // ESP_LOGI(FNAME, "normV %0.1f,%0.1f,%0.1f", _nx, _ny, _d);
+    float d = std::clamp(-up.x, -0.7f, 0.7f) * 100; // projection scale to visible range
+    d += up.y * DISPLAY_W/2 + up.z * display_h/2; // offset to the middle of the screen
+    static_cast<Line&>(*this) = Line(up.y, up.z, d);
 }
-// evaluate line function at point p
-float Line::fct(Point p) const {
-    return _nx * p.x + _ny * p.y - _d;
-}
-// compute intersection point of line with segment p1-p2
-Point Line::intersect(Point p1, Point p2) const {
-    int dx = p2.x - p1.x;
-    int dy = p2.y - p1.y;
-    float num = _d - (_nx * p1.x + _ny * p1.y);
-    float den = _nx * dx + _ny * dy;
-    float t = std::clamp(num / den, 0.f, 1.f); // prevents extrusion due to rounding
-    Point ret;
-    ret.x = fast_iroundf(dx * t + p1.x);
-    ret.y = fast_iroundf(dy * t + p1.y);
-    return ret;
-}
-bool Line::operator==(const Line &r) const
-{
-    return floatEqualFast(_nx, r._nx) && floatEqualFast(_ny, r._ny) && floatEqualFast(_d, r._d);
-}
-bool Line::similar(const Line &r) const
-{
-    return (floatEqualFastAbs(_nx, r._nx, 1e-2f)) && (floatEqualFastAbs(_ny, r._ny, 1e-2f)) && (floatEqualFastAbs(_d, r._d, 2.f));
-}
-Point Line::mapToHorizon(Point obj) const
+Point Horizon::mapToHorizon(Point obj) const
 {
     Point ret(DISPLAY_W/2, DISPLAY_H/2);
     float dist = _nx * ret.x + _ny * ret.y - _d; // Project screen reference
@@ -238,7 +148,7 @@ Point Line::mapToHorizon(Point obj) const
 
 // limit target mapping to screen area, 
 // returns a point on the screen border if the target is outside
-Point Line::limitToScreen(Point p, bool respect_mbox) const
+Point Horizon::limitToScreen(Point p, bool respect_mbox) const
 {
     // check p against boundaries
     // pull in some extra pixles from the screen border
@@ -279,75 +189,6 @@ Point Line::limitToScreen(Point p, bool respect_mbox) const
 
     // Compute intersection
     return Point(cx + t_min * dx, cy + t_min * dy);
-}
-
-// Clip a polygon by line into above and below parts, each with room for MAX_POLYGON_POINTS
-void IpsDisplay::clipPolygonByLine(const Point *poly, int n, const Line &l, Point *above, int *na, Point *below, int *nb)
-{
-    const float myEPS = 0.25f;
-    auto inside = [&](float f) { return f > myEPS; };
-    auto onLine = [&](float f) { return abs(f) <= myEPS; };
-
-    if ( ! poly ) {
-        poly = screen_edge;
-        n = 4;
-    }
-    *na = 0;
-    *nb = 0;
-    auto append = [](Point *list, int *count, Point p) {
-        if (*count < MAX_POLYGON_POINTS) {
-            list[(*count)++] = p;
-        }
-    };
-
-    for (int i=0; i<n; i++) {
-        Point P1 = poly[i];
-        Point P2 = poly[(i+1)%n];
-        float f1 = l.fct(P1);
-        float f2 = l.fct(P2);
-        bool in1 = inside(f1);
-        bool in2 = inside(f2);
-
-        if (onLine(f1)) {
-            // P1 exactly on line -> goes into BOTH lists
-            append(above, na, P1);
-            append(below, nb, P1);
-        }
-        else if (in1) {
-            append(above, na, P1);
-            // ESP_LOGI(FNAME, "P%d above %d,%d", i, P1.x, P1.y);
-        }
-        else {
-            append(below, nb, P1);
-        }
-
-        // Check on a possible intersection of screen edge with line
-        if (in1 != in2) {
-            Point I = l.intersect(P1, P2);
-            // ESP_LOGI(FNAME, "I%d at %d,%d", i, I.x, I.y);
-            append(above, na, I);
-            append(below, nb, I);
-        }
-    }
-}
-// Draw a filled convex polygon defined by pts, as a fan of tetragons around the first point
-void IpsDisplay::drawPolygon(Point *pts, int n)
-{
-    int i = 1;
-    for ( ; i + 2 < n; i += 2 ) {
-        ucg->drawTetragon(pts[0].x, pts[0].y, pts[i].x, pts[i].y, pts[i+1].x, pts[i+1].y, pts[i+2].x, pts[i+2].y);
-    }
-    if (i + 1 < n) {
-        ucg->drawTriangle(pts[0].x, pts[0].y, pts[i].x, pts[i].y, pts[i+1].x, pts[i+1].y);
-    }
-}
-void IpsDisplay::drawPolyFrame(Point *pts, int n)
-{
-    if (n < 3) return; // nothing to draw
-    for( int i = 0; i < n; i++ ) {
-        int j = (i+1) % n;
-        ucg->drawLine(pts[i].x, pts[i].y, pts[j].x, pts[j].y);
-    }
 }
 
 static void initRefs()
@@ -401,11 +242,7 @@ IpsDisplay::IpsDisplay( AdaptUGC *aucg ) {
 	tick = 0;
     DISPLAY_W = ucg->getDisplayWidth();
     DISPLAY_H = ucg->getDisplayHeight();
-    screen_edge[0] = {0, 0};
-    screen_edge[1] = {DISPLAY_W, 0};
-    screen_edge[2] = {DISPLAY_W, DISPLAY_H};
-    screen_edge[3] = {0, DISPLAY_H};
-    compositor = new Compositor(ugc_canvas, BoundingBox(0, 0, DISPLAY_W, DISPLAY_H), EGLIB_FRAMEBUFFER_SIZE / EGLIB_PIXEL_BYTES);
+    compositor = new Compositor(ugc_canvas, BoundingBox(0, 0, DISPLAY_W, DISPLAY_H), IpsCanvas::TILE_PIXELS);
 
     setGlobalColors();
     initRefs();

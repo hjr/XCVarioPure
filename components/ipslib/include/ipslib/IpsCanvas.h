@@ -14,6 +14,7 @@
 #include "Ili9341.h"
 
 #include <cstdint>
+#include <mutex>
 
 enum Quadrant : uint8_t {
     UPPER_RIGHT = 0x01,
@@ -27,6 +28,9 @@ enum class TextAlign : uint8_t { Bottom, Center }; // what of the font's height 
 
 // Draws on the display: into a tile, an off-screen area that is sent as a whole by endTile(), or without one directly.
 // Edges are anti-aliased in tiles, where the pixels below are known, and jagged when drawn directly.
+//
+// Several tasks may draw: a shape, a text and a whole tile are each drawn without interruption. Color, font and clip range
+// are shared by all tasks.
 //
 // Sizes count pixels: a w x h shape covers x .. x + w - 1. Lines and polygons include their end points.
 class IpsCanvas
@@ -57,7 +61,7 @@ public:
     void drawFrame(int16_t x, int16_t y, int16_t w, int16_t h);
     void drawRoundFrame(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r);
     void drawCircle(int16_t x, int16_t y, int16_t r, uint8_t quadrants = ALL_QUADRANTS);
-    void fillRect(int16_t x, int16_t y, int16_t w, int16_t h) { fill(x, y, w, h, _color); }
+    void fillRect(int16_t x, int16_t y, int16_t w, int16_t h);
     void fillRoundRect(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r);
     void fillDisc(int16_t x, int16_t y, int16_t r);
     // convex, in any direction
@@ -96,6 +100,9 @@ private:
     void fillRoundRectAA(const RoundRect &rr, float x0, float y0, float x1, float y1);
     void drawGlyph(int x, int baseline, const Glyph &g);
 
+    using Lock = std::lock_guard<std::recursive_mutex>;
+
+    std::recursive_mutex _mutex; // held from beginTile() to endTile()
     Ili9341 _panel;
     BoundingBox _tile;
     bool _in_tile = false;

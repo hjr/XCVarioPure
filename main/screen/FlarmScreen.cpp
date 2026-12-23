@@ -67,10 +67,10 @@ void FlarmScreen::display(int mode)
     ESP_LOGI(FNAME, "flarm_screen mode %d", mode);
     // calc horizon line
     Quaternion attq = ahrsSensor ? ahrsSensor->getNav2Body() : Quaternion();
-    Line l( attq, true);
-    Point above[IpsDisplay::MAX_POLYGON_POINTS], below[IpsDisplay::MAX_POLYGON_POINTS];
-    int na, nb;
-    IpsDisplay::clipPolygonByLine(nullptr, 0, l, above, &na, below, &nb);
+    Horizon l( attq, true);
+    const Point screen[4] = {{0, 0}, {DISPLAY_W, 0}, {DISPLAY_W, DISPLAY_H}, {0, DISPLAY_H}};
+    Polygon above, below;
+    clipPolygonByLine(screen, 4, l, above, below);
 
     // ESP_LOGI(FNAME,"Target in B%.1f°, dH%dm, dV%dm", Units::rad_to_deg(Flarm::RelativeBearing), Flarm::HorizontalDistance, Flarm::RelativeVertical );
     // calc the vector to the target from distance and bearing in ground nav frame
@@ -91,7 +91,7 @@ void FlarmScreen::display(int mode)
     if ( rel_target_bearing < 0 ) { side_bear = 0; }
         
     // project in NAV frame
-    Point p = Point::centralProjection(bearingVec, 100.f); // start clipping from ca. 50° on
+    Point p = centralProjection(bearingVec, 100.f); // start clipping from ca. 50° on
     ESP_LOGI(FNAME,"CentralProj %d,%d", p.x, p.y);
     // map the target point according to the current horizon line on the display
     p = l.mapToHorizon(p);
@@ -112,9 +112,9 @@ void FlarmScreen::display(int mode)
 
     // draw horizon
     MYUCG->setColor( COLOR_SKYBLUE );
-    IpsDisplay::drawPolygon(above, na);
+    MYUCG->fillPolygon(above);
     MYUCG->setColor( COLOR_EARTH );
-    IpsDisplay::drawPolygon(below, nb);
+    MYUCG->fillPolygon(below);
 
     // limit target to display area
     p = l.limitToScreen(p, true);
