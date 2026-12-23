@@ -17,7 +17,7 @@
 #include "Wind.h"
 #include "CircleWind.h"
 #include "math/Units.h"
-#include "wind/StraightWind.h"
+#include "WindCalcTask.h"
 #include "setup/SetupNG.h"
 #include "math/Floats.h"
 #include "math/Trigonometry.h"

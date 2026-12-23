@@ -8,7 +8,6 @@
 
 #include "WindCalcTask.h"
 #include "CircleWind.h"
-#include "StraightWind.h"
 #include "driver/gpio/S2fSwitch.h"
 #include "Atmosphere.h"
 #include "protocol/NMEA.h"
@@ -49,10 +48,6 @@ static void wind_calc_task(void *arg)
                 if ( circleWind ) {
                     circleWind->setGpsStatus(true);
                     circleWind->newSample();
-                }
-
-                if ( straightWind ) {
-                    straightWind->calculateWind();
                 }
                 break;
             case CalkTaskJob::CALK_TASK_EVENT_NUMSAT:
@@ -133,7 +128,6 @@ static void wind_calc_task(void *arg)
                     synoptic_wind.setInvalid();
                 };
             }
-            // if ( straightWind ) { straightWind->tick(); }
         }
     }
     Clock::stop((WindCalcTask*)arg);
@@ -160,23 +154,6 @@ WindCalcTask::~WindCalcTask()
 void WindCalcTask::createWindResources()
 {
     if ( SetupCommon::isMaster() ) {
-        // straight wind
-        bool needCircleWind = wind_enable.get() & WA_CIRCLING;
-        if ( wind_enable.get() & WA_STRAIGHT) {
-            needCircleWind = true;
-            if ( ! straightWind ) {
-                straightWind = new StraightWind();
-                straightWind->begin();
-#ifdef Wind_Test
-                straightWind->test();
-#endif
-            }
-        }
-        else if ( ! (wind_enable.get() & WA_STRAIGHT) && straightWind ) {
-            StraightWind *tmp = straightWind;
-            straightWind = nullptr;
-            delete tmp;
-        }
 
         // circle wind
         if ( needCircleWind && ! circleWind ) {

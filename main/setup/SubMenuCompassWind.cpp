@@ -5,7 +5,6 @@
 #include "setup/primitive/SetupMenuSelect.h"
 #include "setup/primitive/SetupMenuValFloat.h"
 #include "setup/specific/ShowCirclingWind.h"
-#include "setup/specific/ShowStraightWind.h"
 #include "Capability.h"
 #include "SetupNG.h"
 #include "wind/WindCalcTask.h"
@@ -248,64 +247,6 @@ void create_menu_compass_dev(SetupMenu *top) {
 	// top->addEntry(scs);
 }
 
-static void options_menu_create_compasswind_straightwind_filters(SetupMenu *top) {
-	SetupMenuValFloat *smgsm = new SetupMenuValFloat("Airspeed Lowpass", "", nullptr,	 &wind_as_filter);
-	smgsm->setPrecision(3);
-	top->addEntry(smgsm);
-	smgsm->setHelp(
-			"Lowpass filter factor (per sec) for airspeed estimation from AS/Compass and GPS tracks");
-
-	SetupMenuValFloat *devlp = new SetupMenuValFloat("Deviation Lowpass", "", nullptr, &wind_dev_filter);
-	devlp->setPrecision(3);
-	top->addEntry(devlp);
-	devlp->setHelp(
-			"Lowpass filter factor (per sec) for deviation table correction from AS/Compass and GPS tracks");
-
-	SetupMenuValFloat *smgps = new SetupMenuValFloat("GPS Lowpass", "sec", nullptr, &wind_gps_lowpass);
-	smgps->setPrecision(1);
-	top->addEntry(smgps);
-	smgps->setHelp(
-			"Lowpass filter factor for GPS track and speed, to correlate with Compass latency");
-
-	SetupMenuValFloat *wlpf = new SetupMenuValFloat("Averager", "", nullptr, &wind_filter_lowpass);
-	wlpf->setPrecision(0);
-	top->addEntry(wlpf);
-	wlpf->setHelp("Number of measurements (seconds) averaged in straight flight live wind estimation");
-}
-
-static void options_menu_create_compasswind_straightwind_limits(SetupMenu *top) {
-	SetupMenuValFloat *smdev = new SetupMenuValFloat("Deviation Limit", "°", nullptr, &wind_max_deviation);
-	smdev->setHelp(
-			"Maximum deviation change accepted when derived from AS/Compass and GPS tracks");
-	top->addEntry(smdev);
-
-	SetupMenuValFloat *smslip = new SetupMenuValFloat("Sideslip Limit", "°", nullptr, &swind_sideslip_lim);
-	smslip->setPrecision(1);
-	top->addEntry(smslip);
-	smslip->setHelp(
-			"Maximum side slip estimation in ° accepted in straight wind calculation");
-
-	SetupMenuValFloat *smcourse = new SetupMenuValFloat("Course Limit", "°", nullptr, &wind_straight_course_tolerance);
-	smcourse->setPrecision(1);
-	top->addEntry(smcourse);
-	smcourse->setHelp(
-			"Maximum delta angle in ° per second accepted for straight wind calculation");
-
-	SetupMenuValFloat *aslim = new SetupMenuValFloat("AS Delta Limit", "km/h", nullptr, &wind_straight_speed_tolerance);
-	aslim->setPrecision(0);
-	top->addEntry(aslim);
-	aslim->setHelp("Max. airspeed delta of the wind/GPS estimate in straight flight, accepted for straight wind calculation");
-}
-
-static void options_menu_create_compasswind_straightwind(SetupMenu *top) {
-	SetupMenu *strWindFM = new SetupMenu("Filters", options_menu_create_compasswind_straightwind_filters);
-	top->addEntry(strWindFM);
-	SetupMenu *strWindLM = new SetupMenu("Limits", options_menu_create_compasswind_straightwind_limits);
-	top->addEntry(strWindLM);
-	ShowStraightWind *ssw = new ShowStraightWind("Straight Wind Status");
-	top->addEntry(ssw);
-}
-
 void options_menu_create_compasswind_circlingwind(SetupMenu *top) {
 	SetupMenuValFloat *cirwd = new SetupMenuValFloat("Max Delta", "°", nullptr, &max_circle_wind_diff);
 	top->addEntry(cirwd);
@@ -352,10 +293,6 @@ void options_menu_create_wind(SetupMenu *top) {
     top->addEntry(wref);
 
 #ifdef DEBUG_AND_TEST
-	SetupMenu *strWindM = new SetupMenu("Straight Wind", options_menu_create_compasswind_straightwind);
-	top->addEntry(strWindM);
-	strWindM->setHelp("Straight flight wind calculation needs compass module active");
-
 	SetupMenu *cirWindM = new SetupMenu("Circling Wind", options_menu_create_compasswind_circlingwind);
 	top->addEntry(cirWindM);
 #endif
