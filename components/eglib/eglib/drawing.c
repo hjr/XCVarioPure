@@ -1760,8 +1760,9 @@ size_t eglib_DrawText(eglib_t *eglib, coordinate_t x, coordinate_t y, const char
 	wchar_t w = utf8_nextchar(utf8_text, &index);
     glyph = eglib_GetGlyph(eglib, w );
     if(glyph == NULL) {
-      x += draw_missing_glyph(eglib, w, x, y);
-      total_advance += x;
+      const size_t advance = draw_missing_glyph(eglib, w, x, y);
+      x += advance;
+      total_advance += advance;
     } else {
       eglib_DrawGlyph(eglib, x, y, glyph);
       x += glyph->advance;

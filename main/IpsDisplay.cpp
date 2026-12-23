@@ -281,7 +281,7 @@ Point Line::limitToScreen(Point p, bool respect_mbox) const
     return Point(cx + t_min * dx, cy + t_min * dy);
 }
 
-// Clip a polygon by line into above and below parts
+// Clip a polygon by line into above and below parts, each with room for MAX_POLYGON_POINTS
 void IpsDisplay::clipPolygonByLine(const Point *poly, int n, const Line &l, Point *above, int *na, Point *below, int *nb)
 {
     const float myEPS = 0.25f;
@@ -294,6 +294,11 @@ void IpsDisplay::clipPolygonByLine(const Point *poly, int n, const Line &l, Poin
     }
     *na = 0;
     *nb = 0;
+    auto append = [](Point *list, int *count, Point p) {
+        if (*count < MAX_POLYGON_POINTS) {
+            list[(*count)++] = p;
+        }
+    };
 
     for (int i=0; i<n; i++) {
         Point P1 = poly[i];
@@ -305,46 +310,35 @@ void IpsDisplay::clipPolygonByLine(const Point *poly, int n, const Line &l, Poin
 
         if (onLine(f1)) {
             // P1 exactly on line -> goes into BOTH lists
-            above[(*na)++] = P1;
-            below[(*nb)++] = P1;
+            append(above, na, P1);
+            append(below, nb, P1);
         }
         else if (in1) {
-            above[(*na)++] = P1;
+            append(above, na, P1);
             // ESP_LOGI(FNAME, "P%d above %d,%d", i, P1.x, P1.y);
         }
         else {
-            below[(*nb)++] = P1;
+            append(below, nb, P1);
         }
 
         // Check on a possible intersection of screen edge with line
         if (in1 != in2) {
             Point I = l.intersect(P1, P2);
             // ESP_LOGI(FNAME, "I%d at %d,%d", i, I.x, I.y);
-            above[(*na)++] = I;
-            below[(*nb)++] = I;
+            append(above, na, I);
+            append(below, nb, I);
         }
     }
 }
-// Draw filled polygon defined by pts
-// n - number of points [0 .. 5]
+// Draw a filled convex polygon defined by pts, as a fan of tetragons around the first point
 void IpsDisplay::drawPolygon(Point *pts, int n)
 {
-    if (n < 3) return; // nothing to draw
-    // ESP_LOGI(FNAME, "drawPolygon with %d pts", n);
-    int i = 0;
-    if (n > 3) {
-        // while (i+3 < n) {
-            ucg->drawTetragon( pts[i].x, pts[i].y, pts[i+1].x, pts[i+1].y, pts[i+2].x, pts[i+2].y, pts[i+3].x, pts[i+3].y );
-            i += 3;
-        // }
-        if (i+1 < n) {
-            ucg->drawTriangle(pts[i].x, pts[i].y,pts[i+1].x, pts[i+1].y,pts[0].x, pts[0].y);
-        }
+    int i = 1;
+    for ( ; i + 2 < n; i += 2 ) {
+        ucg->drawTetragon(pts[0].x, pts[0].y, pts[i].x, pts[i].y, pts[i+1].x, pts[i+1].y, pts[i+2].x, pts[i+2].y);
     }
-    else {
-        // n == 3
-        ucg->drawTriangle(pts[i].x, pts[i].y,pts[i+1].x, pts[i+1].y,pts[i+2].x, pts[i+2].y);
-        i += 2;
+    if (i + 1 < n) {
+        ucg->drawTriangle(pts[0].x, pts[0].y, pts[i].x, pts[i].y, pts[i+1].x, pts[i+1].y);
     }
 }
 void IpsDisplay::drawPolyFrame(Point *pts, int n)

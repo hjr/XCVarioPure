@@ -131,6 +131,8 @@ public:
 	static void writeText( int line, std::string &text );
 	static void drawDisplay();
 
+    // the screen clipped by two lines: 4 corners, and up to 2 more points for each line
+    static constexpr int MAX_POLYGON_POINTS = 8;
     static void clipPolygonByLine(const Point *poly, int n, const Line &l, Point *above, int *na, Point *below, int *nb);
     static void drawPolygon(Point *pts, int n);
     static void drawPolyFrame(Point *pts, int n);

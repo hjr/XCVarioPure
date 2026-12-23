@@ -68,7 +68,7 @@ void FlarmScreen::display(int mode)
     // calc horizon line
     Quaternion attq = ahrsSensor ? ahrsSensor->getNav2Body() : Quaternion();
     Line l( attq, true);
-    Point above[6], below[6];
+    Point above[IpsDisplay::MAX_POLYGON_POINTS], below[IpsDisplay::MAX_POLYGON_POINTS];
     int na, nb;
     IpsDisplay::clipPolygonByLine(nullptr, 0, l, above, &na, below, &nb);
 

@@ -69,7 +69,8 @@ void HorizonPage::draw( Quaternion q )
     // draw sky and earth and panel
     Line l(q);
     if ( ! l.similar(previous_horizon_line) || _DIRTY ) {
-        Point above[6], below[6], opta[6], optb[6];
+        constexpr int MAX_PTS = IpsDisplay::MAX_POLYGON_POINTS;
+        Point above[MAX_PTS], below[MAX_PTS], opta[MAX_PTS], optb[MAX_PTS];
         int na, nb, oa, ob;
 
         Display->clipPolygonByLine(horizon_box, 4, l, above, &na, below, &nb);
