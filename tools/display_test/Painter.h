@@ -13,6 +13,8 @@ enum class Align { Bottom, Center };
 struct Pt { int16_t x, y; };
 
 extern uint16_t screen[H][W]; // RGB565
+extern int transfers;            // to the display
+extern int off_screen;           // of them, the ones reaching out of it
 
 void init();
 bool beginTile(int x, int y, int w, int h);

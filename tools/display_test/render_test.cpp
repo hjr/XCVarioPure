@@ -232,8 +232,12 @@ int main(int argc, char **argv)
         }
     }
 
+    check(off_screen == 0, "no transfer reaches out of the screen");
+    transfers = 0;
     font(20);
     align(Align::Bottom);
+    text(0, 100, "A line of a menu");
+    check(transfers == 1, "a short text is a single transfer");
     check(text(100, 100, "a\x01" "b") == textWidth("a\x01" "b"), "text advances by its width, also with a missing glyph");
     return failures;
 }
