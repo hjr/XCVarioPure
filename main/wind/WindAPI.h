@@ -31,6 +31,8 @@ public:
     virtual void gnssVelocity(mps_t gnd_speed, rad_t gnd_course) = 0;
 
     virtual const char* getStatus() const = 0;
+    // One line of the status page into buf, idx counts from 0; false past the last line. Menu task.
+    virtual bool statusLine(int idx, char *buf, int len) = 0;
 };
 
 // nullptr when the internal wind estimation is off, or not available

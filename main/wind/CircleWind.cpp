@@ -21,10 +21,12 @@
 #include "setup/SetupNG.h"
 #include "math/Floats.h"
 #include "math/Trigonometry.h"
+#include "Atmosphere.h"
 #include "logdefnone.h"
 
 #include <cmath>
 #include <math.h>
+#include <cstdio>
 
 
 /*
@@ -181,6 +183,20 @@ void CircleWind::newFlightMode(circling_t newFlightMode) {
             restartCycle(true);
         }
     }
+}
+
+bool CircleWind::statusLine(int idx, char *buf, int len)
+{
+    switch (idx) {
+    case 0: snprintf(buf, len, "Status: %s", status); break;
+    case 1: snprintf(buf, len, "GPS: %s, %d sat", gpsStatus ? "good" : "bad", satCnt); break;
+    case 2: snprintf(buf, len, "Circles: %.2f", getNumCircles()); break;
+    case 3: snprintf(buf, len, "Wind %.0f° %.1f %s", getAngleDeg(), SpeedUnit->apply(getSpeed()), SpeedUnit->getName()); break;
+    case 4: snprintf(buf, len, "Age: %d s", getAge()); break;
+    case 5: snprintf(buf, len, "Mode: %s", getFlightModeStr()); break;
+    default: return false;
+    }
+    return true;
 }
 
 const char* CircleWind::getFlightModeStr() const {

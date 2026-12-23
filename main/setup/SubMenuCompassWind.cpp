@@ -4,10 +4,14 @@
 #include "setup/primitive/SetupMenu.h"
 #include "setup/primitive/SetupMenuSelect.h"
 #include "setup/primitive/SetupMenuValFloat.h"
-#include "setup/specific/ShowCirclingWind.h"
+#include "setup/primitive/SetupMenuDisplay.h"
 #include "Capability.h"
 #include "SetupNG.h"
 #include "wind/WindCalcTask.h"
+#include "wind/WindAPI.h"
+#include "wind/CircleWind.h"
+#include "driver/gpio/ESPRotary.h"
+#include "AdaptUGC.h"
 #include "Lcd.h"
 #include "logdefnone.h"
 
@@ -270,11 +274,36 @@ void options_menu_create_compasswind_circlingwind(SetupMenu *top) {
 	cirwdd->setPrecision(1);
 	cirwdd->setHelp(
 			"Maximum wind direction delta from last measurement accepted for circling wind calculation");
-
-	// Show Circling Wind Status
-	ShowCirclingWind *scw = new ShowCirclingWind("Circling Wind Status");
-	top->addEntry(scw);
 }
+
+#ifdef DEBUG_AND_TEST
+// The internal wind estimation's own status lines, refreshed until a button press
+static int wind_status_action(SetupMenuDisplay *p, int mode)
+{
+	p->clear();
+	p->printTitle();
+	char buf[32];
+	const int last = MenuEntry::maxLines() - 1;
+	do {
+		int ln = 1;
+		if ( windFilter ) {
+			for ( int i = 0; ln < last && windFilter->statusLine(i, buf, sizeof(buf)); i++ ) {
+				p->menuClearLn(ln);
+				p->menuPrintLn(buf, ln++);
+			}
+		}
+		else {
+			p->menuClearLn(ln);
+			p->menuPrintLn("Wind estimation off", ln++);
+		}
+		while ( ln < last ) {
+			p->menuClearLn(ln++);
+		}
+	} while ( ! Rotary->readSwitch(1000) );
+	p->exit();
+	return 0;
+}
+#endif
 
 void options_menu_create_wind(SetupMenu *top) {
 	// Wind speed observation window
@@ -293,7 +322,13 @@ void options_menu_create_wind(SetupMenu *top) {
     top->addEntry(wref);
 
 #ifdef DEBUG_AND_TEST
-	SetupMenu *cirWindM = new SetupMenu("Circling Wind", options_menu_create_compasswind_circlingwind);
-	top->addEntry(cirWindM);
+	SetupMenuDisplay *wstat = new SetupMenuDisplay("Status", wind_status_action);
+	wstat->setHelp("Live state of the wind estimation, a/b: the value and its uncertainty. Press to exit");
+	top->addEntry(wstat);
+
+	if ( circleWind ) {
+		SetupMenu *cirWindM = new SetupMenu("Circling Wind", options_menu_create_compasswind_circlingwind);
+		top->addEntry(cirWindM);
+	}
 #endif
 }

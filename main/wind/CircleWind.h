@@ -77,6 +77,7 @@ public:
   bool isValid() const { return Clock::getMillis() - _last_update_time < 10 * 60 * 1000; } // valid for 10 minutes after last update
   int getAge() const { return (Clock::getMillis() - _last_update_time) / 1000; }
   const char *getStatus() const override { return status; }
+  bool statusLine(int idx, char *buf, int len) override;
   const char *getFlightModeStr() const;
 
 private:
