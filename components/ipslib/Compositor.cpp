@@ -1,44 +1,44 @@
-#include "Compositor.h"
+#include "ipslib/Compositor.h"
 
-#include "element/ScreenElement.h"
+#include "ipslib/Layer.h"
 
 #include <algorithm>
 
 
-Compositor::Compositor(Canvas &canvas, BoundingBox screen, int max_tile_pixels) :
+Compositor::Compositor(TileCanvas &canvas, BoundingBox screen, int max_tile_pixels) :
     _canvas(canvas),
     _screen(screen),
     _max_tile_pixels(max_tile_pixels)
 {
 }
 
-void Compositor::add(ScreenElement *e)
+void Compositor::add(Layer *l)
 {
-    if (e->_compositor) {
-        e->_compositor->remove(e);
+    if (l->_compositor) {
+        l->_compositor->remove(l);
     }
     if (_nr_layers >= MAX_LAYERS) {
         return;
     }
-    _layers[_nr_layers++] = e;
-    e->_compositor = this;
-    e->attached(true);
-    if (e->isVisible()) {
-        damage(e->getBoundingBox());
+    _layers[_nr_layers++] = l;
+    l->_compositor = this;
+    l->attached(true);
+    if (l->isVisible()) {
+        damage(l->getBoundingBox());
     }
 }
 
-void Compositor::remove(ScreenElement *e)
+void Compositor::remove(Layer *l)
 {
     for (int i = 0; i < _nr_layers; i++) {
-        if (_layers[i] == e) {
+        if (_layers[i] == l) {
             std::copy(_layers + i + 1, _layers + _nr_layers, _layers + i);
             _nr_layers--;
-            e->_compositor = nullptr;
-            if (e->isVisible()) {
-                damage(e->getBoundingBox());
+            l->_compositor = nullptr;
+            if (l->isVisible()) {
+                damage(l->getBoundingBox());
             }
-            e->attached(false);
+            l->attached(false);
             return;
         }
     }
@@ -47,9 +47,9 @@ void Compositor::remove(ScreenElement *e)
 void Compositor::clear()
 {
     while (_nr_layers > 0) {
-        ScreenElement *e = _layers[--_nr_layers];
-        e->_compositor = nullptr;
-        e->attached(false);
+        Layer *l = _layers[--_nr_layers];
+        l->_compositor = nullptr;
+        l->attached(false);
     }
     _nr_damage = 0;
 }
@@ -122,14 +122,14 @@ void Compositor::paintArea(const BoundingBox &area)
 
 void Compositor::paintTile(const BoundingBox &tile)
 {
-    if (!_canvas.begin(tile)) {
+    if (!_canvas.beginTile(tile)) {
         return;
     }
     for (int i = 0; i < _nr_layers; i++) {
-        const ScreenElement *e = _layers[i];
-        if (e->isVisible() && e->getBoundingBox().intersects(tile)) {
-            e->paint(tile);
+        const Layer *l = _layers[i];
+        if (l->isVisible() && l->getBoundingBox().intersects(tile)) {
+            l->paint(tile);
         }
     }
-    _canvas.end();
+    _canvas.endTile();
 }

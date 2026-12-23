@@ -9,6 +9,7 @@
 #pragma once
 
 #include "Color.h"
+#include "Compositor.h"
 #include "Font.h"
 #include "Geometry.h"
 #include "Ili9341.h"
@@ -33,7 +34,7 @@ enum class TextAlign : uint8_t { Bottom, Center }; // what of the font's height 
 // are shared by all tasks.
 //
 // Sizes count pixels: a w x h shape covers x .. x + w - 1. Lines and polygons include their end points.
-class IpsCanvas
+class IpsCanvas final : public TileCanvas
 {
 public:
     static constexpr int TILE_PIXELS = 7000;
@@ -45,8 +46,8 @@ public:
     Ili9341 &panel() { return _panel; }
 
     // A tile starts filled with the background color. The clip range is limited to it until the end.
-    bool beginTile(const BoundingBox &area);
-    void endTile();
+    bool beginTile(const BoundingBox &area) override;
+    void endTile() override;
     bool inTile() const { return _in_tile; }
 
     // limit drawing to the area within the current clip range, until undone

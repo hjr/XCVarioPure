@@ -95,6 +95,7 @@ class AdaptUGC
 public:
 	// init
 	void begin();
+	IpsCanvas &canvas() { return _canvas; }
 	int16_t getDisplayWidth() const { return _canvas.width(); }
 	int16_t getDisplayHeight() const { return _canvas.height(); }
 	// color

@@ -1,22 +1,21 @@
 #pragma once
 
-#include "IpsDisplay.h"
+#include "Geometry.h"
 
 #include <cstdint>
 
-class ScreenElement;
+class Layer;
 
-// where the compositor paints a tile: an off-screen area that is sent to the display at the end
-class Canvas
+// where the compositor paints a tile: an off-screen area, filled with the background, that is sent to the display at the end
+class TileCanvas
 {
 public:
-    virtual ~Canvas() = default;
-    virtual bool begin(const BoundingBox &tile) = 0;
-    virtual void end() = 0;
+    virtual ~TileCanvas() = default;
+    virtual bool beginTile(const BoundingBox &area) = 0;
+    virtual void endTile() = 0;
 };
 
-// Screen elements register their area as layers, the first one at the bottom.
-// A change damages the old and the new area of an element. On flush every damaged area is
+// Stacks layers, the first one at the bottom. A change damages the old and the new area of a layer. On flush every damaged area is
 // repainted in tiles that fit the canvas: background first, then each layer that intersects
 // the tile, back to front.
 class Compositor
@@ -27,10 +26,10 @@ public:
     // measured on the device: a tile costs about 420 us plus 1.9 us per pixel
     static constexpr int TILE_OVERHEAD_PIXELS = 220;
 
-    Compositor(Canvas &canvas, BoundingBox screen, int max_tile_pixels);
+    Compositor(TileCanvas &canvas, BoundingBox screen, int max_tile_pixels);
 
-    void add(ScreenElement *e);
-    void remove(ScreenElement *e);
+    void add(Layer *l);
+    void remove(Layer *l);
     void clear();
     bool isEmpty() const { return _nr_layers == 0; }
 
@@ -48,10 +47,10 @@ private:
     void paintArea(const BoundingBox &area);
     void paintTile(const BoundingBox &tile);
 
-    Canvas &_canvas;
+    TileCanvas &_canvas;
     const BoundingBox _screen;
     const int _max_tile_pixels;
-    ScreenElement *_layers[MAX_LAYERS] = {};
+    Layer *_layers[MAX_LAYERS] = {};
     int _nr_layers = 0;
     BoundingBox _damage[MAX_DAMAGE];
     int _nr_damage = 0;

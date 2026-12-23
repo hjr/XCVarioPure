@@ -23,7 +23,7 @@
 #include "screen/element/ThermalAssist.h"
 #include "screen/element/LoadPeaks.h"
 #include "screen/MessageBox.h"
-#include "screen/Compositor.h"
+#include "ipslib/Compositor.h"
 
 #include "sensor/imu/Accelerometer.h"
 #include "sensor/VarioFilter.h"
@@ -222,19 +222,6 @@ static bool instantWindShown()
     return wind_enable.get() == WA_EXTERNAL;
 }
 
-class UgcCanvas : public Canvas
-{
-public:
-    bool begin(const BoundingBox &tile) override {
-        IpsDisplay::ucg->setColor(1, COLOR_BLACK);
-        return IpsDisplay::ucg->startBuffering(tile.origin.x, tile.origin.y, tile.size.x, tile.size.y);
-    }
-    void end() override {
-        IpsDisplay::ucg->finishBuffering();
-    }
-};
-static UgcCanvas ugc_canvas;
-
 ////////////////////////////
 // IpsDisplay implementation
 IpsDisplay::IpsDisplay( AdaptUGC *aucg ) {
@@ -242,7 +229,7 @@ IpsDisplay::IpsDisplay( AdaptUGC *aucg ) {
 	tick = 0;
     DISPLAY_W = ucg->getDisplayWidth();
     DISPLAY_H = ucg->getDisplayHeight();
-    compositor = new Compositor(ugc_canvas, BoundingBox(0, 0, DISPLAY_W, DISPLAY_H), IpsCanvas::TILE_PIXELS);
+    compositor = new Compositor(ucg->canvas(), BoundingBox(0, 0, DISPLAY_W, DISPLAY_H), IpsCanvas::TILE_PIXELS);
 
     setGlobalColors();
     initRefs();

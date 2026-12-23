@@ -1,7 +1,7 @@
 // The compositor repaints exactly the damaged areas: in tiles that fit the buffer, background first,
 // then the visible layers that intersect a tile, back to front.
-#include "screen/Compositor.h"
-#include "screen/element/ScreenElement.h"
+#include "ipslib/Compositor.h"
+#include "ipslib/Layer.h"
 #include "test_util.h"
 
 #include <cstdio>
@@ -22,21 +22,21 @@ std::vector<BoundingBox> tiles;
 std::vector<Painted> painted;
 bool tile_too_big = false;
 
-class RecordingCanvas : public Canvas
+class RecordingCanvas : public TileCanvas
 {
 public:
-    bool begin(const BoundingBox &tile) override {
+    bool beginTile(const BoundingBox &tile) override {
         tile_too_big |= tile.area() > MAX_TILE;
         tiles.push_back(tile);
         return true;
     }
-    void end() override {}
+    void endTile() override {}
 };
 
-class Layer : public ScreenElement
+class TestLayer : public Layer
 {
 public:
-    Layer(int id, BoundingBox box) : ScreenElement(box.origin.x, box.origin.y), _id(id) { _bbox = box; }
+    TestLayer(int id, BoundingBox box) : Layer(box), _id(id) {}
     void paint(const BoundingBox &area) const override { painted.push_back({_id, area}); }
     void attached(bool on) override { _attached = on; }
     int _id;
@@ -92,7 +92,7 @@ void testWholeScreen()
 {
     reset();
     Compositor c(canvas, SCREEN, MAX_TILE);
-    Layer back(1, SCREEN);
+    TestLayer back(1, SCREEN);
     c.add(&back);
     c.invalidateAll();
     c.flush();
@@ -110,10 +110,10 @@ void testWholeScreen()
 void testOnlyIntersectingLayersInOrder()
 {
     Compositor c(canvas, SCREEN, MAX_TILE);
-    Layer back(1, SCREEN);
-    Layer needle(2, BoundingBox(100, 100, 30, 30));
-    Layer far(3, BoundingBox(10, 280, 40, 20));
-    Layer top(4, BoundingBox(110, 110, 50, 50));
+    TestLayer back(1, SCREEN);
+    TestLayer needle(2, BoundingBox(100, 100, 30, 30));
+    TestLayer far(3, BoundingBox(10, 280, 40, 20));
+    TestLayer top(4, BoundingBox(110, 110, 50, 50));
     c.add(&back);
     c.add(&needle);
     c.add(&far);
@@ -152,7 +152,7 @@ void testOnlyIntersectingLayersInOrder()
 void testMoveDamagesOldAndNew()
 {
     Compositor c(canvas, SCREEN, MAX_TILE);
-    Layer needle(2, BoundingBox(20, 20, 10, 10));
+    TestLayer needle(2, BoundingBox(20, 20, 10, 10));
     c.add(&needle);
     c.flush();
     reset();
@@ -216,8 +216,8 @@ void testOverflow()
 void testVisibilityAndRemoval()
 {
     Compositor c(canvas, SCREEN, MAX_TILE);
-    Layer back(1, SCREEN);
-    Layer rose(2, BoundingBox(50, 50, 40, 40));
+    TestLayer back(1, SCREEN);
+    TestLayer rose(2, BoundingBox(50, 50, 40, 40));
     c.add(&back);
     c.add(&rose);
     c.flush();
@@ -236,7 +236,7 @@ void testVisibilityAndRemoval()
 
     reset();
     {
-        Layer gone(3, BoundingBox(100, 100, 10, 10));
+        TestLayer gone(3, BoundingBox(100, 100, 10, 10));
         c.add(&gone);
         c.flush();
         reset();

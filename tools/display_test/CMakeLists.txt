@@ -8,14 +8,13 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(REPO ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 set(STUB ${CMAKE_CURRENT_SOURCE_DIR}/stub)
+set(IPSLIB ${REPO}/components/ipslib)
 
 add_executable(compositor_test compositor_test.cpp
-    ${REPO}/main/screen/Compositor.cpp ${REPO}/main/screen/element/ScreenElement.cpp
-    ${REPO}/components/ipslib/Geometry.cpp ${REPO}/components/util/math/Trigonometry.cpp ${REPO}/components/util/math/Floats.cpp)
-target_include_directories(compositor_test PRIVATE ${REPO}/main ${REPO}/components/ipslib/include ${REPO}/components/util ${STUB})
+    ${IPSLIB}/Compositor.cpp ${IPSLIB}/Layer.cpp ${IPSLIB}/Geometry.cpp ${REPO}/components/util/math/Trigonometry.cpp ${REPO}/components/util/math/Floats.cpp)
+target_include_directories(compositor_test PRIVATE ${IPSLIB}/include ${REPO}/components/util ${STUB})
 target_compile_options(compositor_test PRIVATE -Wall -Wextra -Wno-unused-parameter -include ${STUB}/host_compat.h)
 
-set(IPSLIB ${REPO}/components/ipslib)
 add_executable(render_test render_test.cpp painter.cpp ${IPSLIB}/IpsCanvas.cpp ${IPSLIB}/Font.cpp ${IPSLIB}/Geometry.cpp
     ${IPSLIB}/fonts/font_data.cpp ${REPO}/components/util/math/Trigonometry.cpp ${REPO}/components/util/math/Floats.cpp)
 target_include_directories(render_test PRIVATE ${STUB} ${IPSLIB}/include ${REPO}/components/util)

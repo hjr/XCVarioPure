@@ -11,7 +11,7 @@
 #include "ArrowIndicator.h"
 #include "WindIndicator.h"
 #include "LargeFigure.h"
-#include "screen/Compositor.h"
+#include "ipslib/Compositor.h"
 #include "math/Trigonometry.h"
 #include "math/Floats.h"
 #include "math/Units.h"
