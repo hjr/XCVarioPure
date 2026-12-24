@@ -40,6 +40,7 @@ private: // attributes
     int16_t _needle_pos = INT16_MIN; // .5deg diced up
     // the outline of the needle: the two base corners, the head corners and the tip
     static constexpr int NR_CORNERS = 5;
+    static constexpr float EDGE = 1.f; // the dark edge reaches this far beyond the arrow and as far into it
     float _x[NR_CORNERS] = {};
     float _y[NR_CORNERS] = {};
 };

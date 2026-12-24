@@ -42,15 +42,19 @@ void ArrowIndicator::set(int16_t val)
 
     const float si = fast_sin_idx(val);
     const float co = fast_cos_idx(val);
-    const float head = _tip - _arrowhead;
-    const float along[NR_CORNERS] = {(float)_base, (float)_base, head, (float)_tip, head};
-    const float across[NR_CORNERS] = {(float)_half_width, (float)-_half_width, (float)-_half_width, 0.f, (float)_half_width};
+    // the corners of the dark edge: the arrow grown by EDGE on the sides and at the head, not at the rear end
+    const float hw = _half_width, len = _arrowhead;
+    const float tip = _tip + EDGE * std::sqrt(hw * hw + len * len) / hw;
+    const float head = tip - len * (hw + EDGE) / hw;
+    const float w = hw + EDGE;
+    const float along[NR_CORNERS] = {(float)_base, (float)_base, head, tip, head};
+    const float across[NR_CORNERS] = {w, -w, -w, 0.f, w};
     redrawAt(_gauge.placeCorners(si, co, along, across, NR_CORNERS, _x, _y));
 }
 
 void ArrowIndicator::paint(const BoundingBox &area) const
 {
-    static constexpr float outline[NR_CORNERS] = {1.f, 1.f, 1.f, 1.f, 1.f};
+    static constexpr float outline[NR_CORNERS] = {0.f, 2 * EDGE, 2 * EDGE, 2 * EDGE, 2 * EDGE};
     Lcd.setColor(COLOR_NEEDLE_EDGE);
     Lcd.fillPolygonAA(_x, _y, NR_CORNERS);
     if (_gauge._flavor == PolarGauge::GLOAD) {
