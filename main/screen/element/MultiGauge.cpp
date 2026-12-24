@@ -14,7 +14,7 @@
 #include "setup/SetupNG.h"
 #include "math/Units.h"
 #include "Atmosphere.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "logdefnone.h"
 
 #include <cstdio>

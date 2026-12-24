@@ -10,7 +10,7 @@
 
 #include "ScreenElement.h"
 #include "LargeFigure.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "wind/Wind.h"
 #include "math/Trigonometry.h"
 #include "math/Units.h"

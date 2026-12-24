@@ -19,7 +19,7 @@
 #include "math/Trigonometry.h"
 #include "math/Floats.h"
 #include "Colors.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "sensor.h"
 #include <ft_log.h>
 #include "logdefnone.h"

@@ -10,7 +10,7 @@
 
 #include "setup/SetupNG.h"
 #include "Colors.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "math/Floats.h"
 #include "logdefnone.h"
 

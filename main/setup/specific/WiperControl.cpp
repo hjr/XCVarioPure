@@ -9,7 +9,7 @@
 #include "WiperControl.h"
 
 #include "IpsDisplay.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "Colors.h"
 #include "comm/DeviceMgr.h"
 #include "protocol/NMEA.h"

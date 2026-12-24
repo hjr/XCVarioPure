@@ -21,7 +21,7 @@
 #include "Colors.h"
 #include "IpsDisplay.h"
 #include "Atmosphere.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "logdefnone.h"
 
 

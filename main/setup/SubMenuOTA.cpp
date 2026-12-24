@@ -16,7 +16,7 @@
 #include "primitive/SetupMenuDisplay.h"
 #include "SetupNG.h"
 #include "Colors.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "logdef.h"
 
 #include <freertos/FreeRTOS.h>

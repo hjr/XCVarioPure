@@ -40,7 +40,7 @@
 #include "wind/Wind.h"
 #include "driver/time/AliveMonitor.h"
 #include "setup/SetupNG.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "Colors.h"
 #include "Skins.h"
 #include "sensor.h"

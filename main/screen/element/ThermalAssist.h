@@ -10,7 +10,7 @@
 
 #include "ScreenElement.h"
 #include "IpsDisplay.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "sensor/Filters.h"
 #include "math/Units.h"
 

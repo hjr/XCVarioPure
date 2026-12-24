@@ -10,7 +10,7 @@
 #include "setup/SetupCommon.h"
 #include "Colors.h"
 #include "driver/audio/ESPAudio.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "logdefnone.h"
 
 #include <esp_memory_utils.h>

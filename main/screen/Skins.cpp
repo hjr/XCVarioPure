@@ -7,7 +7,7 @@
 // xcvario-color-scheme-demo.html tool stays the authoritative reference.
 
 #include "Skins.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 
 
 // -- Definition of the global skin pointer --------------------------------

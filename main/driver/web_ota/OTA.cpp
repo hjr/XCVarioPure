@@ -13,7 +13,7 @@
 #include "Webserver.h"
 #include "screen/ScreenRoot.h"
 #include "IpsDisplay.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "Colors.h"
 #include "driver/time/Clock.h"
 #include "comm/WifiApSta.h"

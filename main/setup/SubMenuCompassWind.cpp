@@ -11,8 +11,7 @@
 #include "wind/WindAPI.h"
 #include "wind/CircleWind.h"
 #include "driver/gpio/ESPRotary.h"
-#include "AdaptUGC.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "logdefnone.h"
 
 #include <cstdlib>

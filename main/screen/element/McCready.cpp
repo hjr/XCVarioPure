@@ -10,7 +10,7 @@
 
 #include "Atmosphere.h"
 #include "Colors.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 
 #include <cstdio>
 

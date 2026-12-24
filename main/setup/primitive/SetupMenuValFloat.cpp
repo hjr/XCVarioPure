@@ -8,7 +8,7 @@
 #include "SetupMenuValFloat.h"
 
 #include "SetupMenu.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "IpsDisplay.h"
 #include "math/Units.h"
 #include "Atmosphere.h"

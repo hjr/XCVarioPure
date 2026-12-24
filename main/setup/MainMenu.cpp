@@ -47,7 +47,7 @@
 #include "sensor/LeakTest.h"
 #include "sensor/SensorMgr.h"
 #include "Colors.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "sensor.h"
 #include "Skins.h"
 #include "screen/DrawDisplay.h"

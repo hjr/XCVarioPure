@@ -10,7 +10,7 @@
 
 #include "Flap.h"
 #include "Colors.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "comm/DeviceMgr.h"
 #include "protocol/NMEA.h"
 #include "driver/audio/ESPAudio.h"

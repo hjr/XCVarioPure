@@ -1,5 +1,5 @@
 
-file(GLOB SUB_SRCS "*.cpp" "audio/*.cpp" "gpio/*.cpp" "time/*.cpp" "web_ota/*.cpp")
+file(GLOB SUB_SRCS "*.cpp" "audio/*.cpp" "gpio/*.cpp" "display/*.cpp" "time/*.cpp" "web_ota/*.cpp")
 
 set_source_files_properties(
     audio/ESPAudio.cpp

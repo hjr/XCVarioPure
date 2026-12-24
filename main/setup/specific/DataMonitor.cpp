@@ -4,7 +4,7 @@
 #include "setup/primitive/SetupAction.h"
 #include "setup/SetupNG.h"
 #include "Colors.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "logdefnone.h"
 
 #include <mutex>

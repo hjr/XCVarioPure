@@ -8,7 +8,7 @@
 
 #include "setup/primitive/SetupMenuDisplay.h"
 
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "sensor.h"
 #include "logdefnone.h"
 

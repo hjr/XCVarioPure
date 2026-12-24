@@ -20,7 +20,7 @@
 #include "primitive/SetupMenuValFloat.h"
 #include "primitive/SetupAction.h"
 #include "Capability.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "sensor/Filters.h"
 #include "math/Floats.h"
 #include "logdefnone.h"

@@ -15,7 +15,7 @@
 #include "setup/specific/ShowBootMsg.h"
 #include "setup/primitive/SetupMenuDisplay.h"
 #include "setup/SetupNG.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 
 #include <esp_random.h>
 

@@ -11,7 +11,7 @@
 #include "sensor/imu/ImuSensor.h"
 #include "Atmosphere.h"
 #include "Colors.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "logdefnone.h"
 
 #include <cstdio>

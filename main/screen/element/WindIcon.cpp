@@ -10,7 +10,7 @@
 
 #include "Colors.h"
 #include "Atmosphere.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "sensor/gps/GpsVSensor.h"
 #include "setup/SetupNG.h"
 #include "logdefnone.h"

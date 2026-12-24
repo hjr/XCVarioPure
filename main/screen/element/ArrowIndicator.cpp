@@ -11,7 +11,7 @@
 #include "PolarGauge.h"
 #include "math/Trigonometry.h"
 #include "Colors.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "math/Floats.h"
 #include "logdefnone.h"
 

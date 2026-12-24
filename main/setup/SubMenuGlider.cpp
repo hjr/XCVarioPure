@@ -11,7 +11,7 @@
 #include "screen/DrawDisplay.h"
 #include "Flap.h"
 #include "S2F.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "logdefnone.h"
 
 

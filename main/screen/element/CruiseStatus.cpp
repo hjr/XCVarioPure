@@ -10,7 +10,7 @@
 
 #include "setup/CruiseMode.h"
 #include "Colors.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "logdefnone.h"
 
 

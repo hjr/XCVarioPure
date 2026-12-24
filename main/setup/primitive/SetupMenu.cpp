@@ -8,7 +8,7 @@
 #include "SetupMenu.h"
 
 #include "Colors.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 
 #include "setup/SetupNG.h"
 #include "SetupMenuSelect.h"

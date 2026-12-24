@@ -58,7 +58,7 @@
 #include "comm/CanBus.h"
 #include "comm/DeviceMgr.h"
 // #include "protocol/TestQuery.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "logdef.h"
 #include "comm/Messages.h"
 

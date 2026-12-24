@@ -4,7 +4,7 @@
 #include "sensor/pressure/PressureSensor.h"
 #include "screen/DrawDisplay.h"
 #include "setup/SetupNG.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "math/Units.h"
 #include "sensor.h"
 #include "logdefnone.h"

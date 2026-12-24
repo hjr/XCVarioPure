@@ -21,7 +21,7 @@
 #include "math/Trigonometry.h"
 #include "math/Quaternion.h"
 #include "Atmosphere.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "logdefnone.h"
 
 #include <algorithm>

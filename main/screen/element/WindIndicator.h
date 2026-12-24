@@ -11,7 +11,7 @@
 #include "ScreenElement.h"
 #include "wind/Wind.h"
 #include "IpsDisplay.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 
 #include <cstdint>
 

@@ -9,7 +9,7 @@
 #include "OnlineUpdateScreen.h"
 
 #include "driver/time/Clock.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "Colors.h"
 #include "version.h"
 #include "logdef.h"

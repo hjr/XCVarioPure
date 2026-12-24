@@ -18,7 +18,7 @@ Last update: 2021-02-25
  ****************************************************************************/
 
 #include "SetupMenuDisplay.h"
-#include "Lcd.h"
+#include "driver/display/Lcd.h"
 #include "logdefnone.h"
 
 #include <esp_system.h>
