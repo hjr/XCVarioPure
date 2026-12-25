@@ -327,6 +327,9 @@ extern SetupNG<int> magsens_release;
 extern SetupNG<int>  		battery_display;
 extern SetupNG<float>		te_comp_adjust;
 extern SetupNG<int>		    te_comp_enable;
+extern SetupNG<int>		    te_comp_learn;   // the eAdjustment learner: its confidence, frozen by a manual eAdjustment
+constexpr int ECOMP_LRN_LEVEL = 0xff;            // te_comp_learn: the confidence level
+constexpr int ECOMP_LRN_FROZEN = 0x100;          // the pilot's eAdjustment wins
 extern SetupNG<int>		    rotary_inc;
 extern SetupNG<int>		    student_mode;
 extern SetupNG<float>		password;

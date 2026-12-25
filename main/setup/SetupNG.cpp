@@ -559,6 +559,7 @@ SetupNG<int>  			magsens_release( "MAGS_REL", 0, RESET_NONE, SYNC_NONE, PERSISTE
 SetupNG<int>  			battery_display( "BAT_DISPLAY", Battery::BAT_NONE, FACTORY_RST );
 SetupNG<float>		    te_comp_adjust ( "ECOMP_ADJ", 92.f, USER_RST, SYNC_NONE, PERSISTENT, nullptr, quantity_t::QUANT_NONE, LIMITS(60, 130, 0.1));
 SetupNG<int>		    te_comp_enable( "TECOMP_ENA", 0, USER_RST, SYNC_NONE, PERSISTENT );
+SetupNG<int>		    te_comp_learn( "ECOMP_LRN", 0, USER_RST, SYNC_NONE, PERSISTENT );
 SetupNG<int>		    rotary_inc( "ROTARY_INC", 1, USER_RST );
 SetupNG<int>		    student_mode( "STUD_MOD", 0, USER_RST );
 SetupNG<float>		    password( "PASSWORD", 0, 0, SYNC_NONE, VOLATILE, nullptr, quantity_t::QUANT_NONE, LIMITS(0, 1000, 1));

@@ -18,6 +18,7 @@ class VarioFilter final : public SensorTP<mps_t> {
     bool probe() override { return true; }
     bool setup() override;
     void setECompAdjust(float adjust) { _eCompAdjust = adjust / 100.f; }
+    bool haveLearner() const; // the eAdjustment learner (te_comp_learn) is built in
 
     void postProcess() override;
 

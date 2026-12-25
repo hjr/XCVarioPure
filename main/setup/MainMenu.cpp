@@ -482,17 +482,44 @@ static void vario_menu_create_s2f(SetupMenu *top) {
 	top->addEntry(s2flag);
 }
 
-static void vario_menu_create_tek(SetupMenu *top) {
-    SetupMenuSelect* enac = new SetupMenuSelect("Method", RST_NONE, vario_setupS, &te_comp_enable);
-    enac->setHelp("Probe or electronic TE compensation");
-    enac->addEntry("Probe");
-    enac->addEntry("eComp");
-    top->addEntry(enac);
+static int ecomp_learn_restart(SetupAction *p) {
+    te_comp_learn.set(0);
+    p->setHelp("Restarted");
+    return 0;
+}
 
-    SetupMenuValFloat* elca = new SetupMenuValFloat("eAdjustment", "%", vario_setup, &te_comp_adjust, RST_NONE, false);
-    elca->setHelp("Electronic correction factor deviating from lossless \"100%\"");
-    elca->setPrecision(1);
-    top->addEntry(elca);
+// dynamic: the learner's restart only once it has learned something
+static void vario_menu_create_tek(SetupMenu *top) {
+    if ( top->getNrChilds() == 0 ) {
+        top->setDynContent();
+        SetupMenuSelect* enac = new SetupMenuSelect("Method", RST_NONE, vario_setupS, &te_comp_enable);
+        enac->setHelp("Probe or electronic TE compensation");
+        enac->addEntry("Probe");
+        enac->addEntry("eComp");
+        top->addEntry(enac);
+
+        SetupMenuValFloat* elca = new SetupMenuValFloat("eAdjustment", "%", vario_setup, &te_comp_adjust, RST_NONE, false);
+        elca->setHelp(varioSensor && varioSensor->haveLearner()
+            ? "Electronic correction factor deviating from lossless \"100%\". Learned in flight from pull ups and push overs; a value set here stops the learning"
+            : "Electronic correction factor deviating from lossless \"100%\"");
+        elca->setPrecision(1);
+        top->addEntry(elca);
+    }
+    constexpr int NR_BASE = 2;
+    const int l = te_comp_learn.get();
+    if ( l == 0 || !varioSensor || !varioSensor->haveLearner() ) {
+        while ( top->getNrChilds() > NR_BASE ) {
+            top->delEntry(top->getEntry(top->getNrChilds() - 1));
+        }
+        return;
+    }
+    if ( top->getNrChilds() == NR_BASE ) {
+        top->addEntry(new SetupAction("Restart Learner", ecomp_learn_restart, 0));
+    }
+    static char help[128];
+    snprintf(help, sizeof(help), "Learn the eAdjustment again from the next flights (confidence %d%s)",
+        l & ECOMP_LRN_LEVEL, (l & ECOMP_LRN_FROZEN) ? ", stopped by a manual eAdjustment" : "");
+    top->getEntry(NR_BASE)->setHelp(help);
 }
 
 static void bugs_item_create(SetupMenu *top) {

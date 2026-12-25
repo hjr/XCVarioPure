@@ -52,6 +52,10 @@ VarioFilter::VarioFilter() :
     _prev_time = Clock::getMillis();
 }
 
+bool VarioFilter::haveLearner() const {
+    return false;
+}
+
 bool VarioFilter::setup() {
     float alt = altitude.get();
     ESP_LOGI(FNAME, "VarioFilter setup with alt %f", alt);
