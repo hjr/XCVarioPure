@@ -9,6 +9,7 @@
 
 #include "comm/Configuration.h"
 #include "math/Units.h"
+#include "math/vector_3d_fwd.h"
 #include "setup/SetupCommon.h"
 // #include "logdef.h" // do not include this in a header file
 
@@ -428,6 +429,8 @@ extern SetupNG<int> 		ahrs_raw_data;
 extern SetupNG<degree_t> 	glider_ground_aa;
 extern SetupNG<Quaternion> 	imu_reference;
 extern SetupNG<Quaternion>	imu_facref;
+extern SetupNG<vector_f>	imu_mount_roll;
+extern SetupNG<vector_f>	imu_mount_pitch;
 extern SetupNG<axes_i16_abi> gyro_bias;
 extern SetupNG<axes_i16_abi> accl_bias;
 extern SetupNG<celsius_t> 	mpu_temperature;

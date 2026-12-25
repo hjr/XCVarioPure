@@ -34,6 +34,7 @@ enum SensorType : uint8_t {
     CLIMB_STATS,
     WIND_FILTER,
     GUST_FILTER,
+    MOUNT_FILTER,
     MAX_SENSOR_ID
 };
 

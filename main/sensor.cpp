@@ -14,6 +14,7 @@
 #include "sensor/imu/Accelerometer.h"
 #include "sensor/imu/Gyroscope.h"
 #include "sensor/imu/FlightAHRS.h"
+#include "sensor/imu/MountAPI.h"
 #include "sensor/SensorMgr.h"
 #include "sensor/VarioFilter.h"
 #include "sensor/ClimbStats.h"
@@ -97,6 +98,7 @@ i2c_master_bus_handle_t i2c_bus;
 // Magnetic sensor / compass
 SerialLine *S1 = nullptr;
 SerialLine *S2 = nullptr;
+MountAPI *mountEstimator = nullptr;
 
 // boot log
 SharedString logged_tests;
@@ -908,6 +910,10 @@ void system_startup(void *args){
         ahrsSensor = new FlightAHRS();
         ahrsSensor->setup(); // needs airborne status
         SensorRegistry::registerSensor(ahrsSensor);
+        if ( imuSensor ) {
+            // it adjusts the IMU reference, so only where the IMU is
+            mountEstimator = MountAPI::create();
+        }
     }
     else {
         // Prepare for missing IMU sensors

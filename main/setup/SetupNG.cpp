@@ -660,6 +660,9 @@ SetupNG<int> 			ahrs_raw_data("AHRSRAW", 0, USER_RST );
 SetupNG<degree_t>			glider_ground_aa("GLD_GND_AA", 5.0, USER_RST, SYNC_BIDIR, PERSISTENT, adjust_gaa, quantity_t::QUANT_NONE, LIMITS(-20, 20, 1));
 SetupNG<Quaternion>			imu_reference("IMU_REFERENCE", Quaternion(), USER_RST);
 SetupNG<Quaternion>			imu_facref("IMU_FACTORY", Quaternion(), RESET_NONE);
+// the in flight mounting estimation's state, learned: (roll, turn term, roll sigma), (pitch, AoA slope, pitch sigma)
+SetupNG<vector_f>			imu_mount_roll("IMU_MNT_ROLL", vector_f(0.f, 0.f, 0.f), USER_RST);
+SetupNG<vector_f>			imu_mount_pitch("IMU_MNT_PITCH", vector_f(0.f, 0.f, 0.f), USER_RST);
 SetupNG<axes_i16_abi>		gyro_bias("GYRO_BIAS", {0, 0, 0}, USER_RST, SYNC_NONE, PERSISTENT, nullptr, quantity_t::QUANT_NONE, nullptr, true);
 SetupNG<axes_i16_abi>		accl_bias("ACCL_BIAS_PUR", {0, 0, 0}, RESET_NONE, SYNC_NONE, PERSISTENT, nullptr, quantity_t::QUANT_NONE, nullptr, true); // never reset this factoy calibration
 SetupNG<celsius_t> 			mpu_temperature("MPUTEMP", 45.0, USER_RST, SYNC_NONE, PERSISTENT, nullptr, quantity_t::QUANT_NONE, LIMITS(30, 60, 1)); // default for AHRS chip temperature (XCV 2023)
