@@ -26,6 +26,7 @@ public:
     ~HorizonPage() = default;
 
     void rot(int count);
+    bool press(); // in the adjustment: true when it took the press
     void draw(Quaternion q);
     void leave();
 
@@ -37,4 +38,6 @@ private:
     Line previous_horizon_line;
     Point horizon_box[4];
     int16_t _show_adjustment = 0; // show adjustment for some seconds
+    bool _applied = false;        // the mounting estimate went into the reference in this adjustment
+    void drawAdjustment(int16_t ypos);
 };

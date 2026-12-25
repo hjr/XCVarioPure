@@ -214,7 +214,10 @@ void ScreenRoot::press()
     int current_screen = active_screen;
     ESP_LOGI(FNAME,"root press active_srceen %d (0x%x)", active_screen, (unsigned)all_screens);
 
-    // a press always terminates the in page quick setup
+    // a press terminates the in page quick setup, unless the horizon takes it to apply the mounting estimate
+    if ( _page_setup && active_screen == SCREEN_HORIZON && HorizonPage::HORIZON()->press() ) {
+        return;
+    }
     if ( _page_setup ) {
         if (active_screen == SCREEN_HORIZON) HorizonPage::HORIZON()->leave();
         _page_setup = false;

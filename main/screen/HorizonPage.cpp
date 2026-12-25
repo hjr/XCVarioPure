@@ -13,6 +13,7 @@
 
 #include "ScreenRoot.h"
 #include "sensor/imu/FlightAHRS.h"
+#include "sensor/imu/MountAPI.h"
 #include "sensor/gps/GpsVSensor.h"
 #include "setup/SetupNG.h"
 #include "driver/display/Lcd.h"
@@ -50,12 +51,70 @@ HorizonPage::HorizonPage()
     _DIRTY = true;
 }
 
+// the adjustment shows for some frames; with the mounting estimation its two lines take turns
+constexpr int16_t ADJUST_FRAMES = 50;
+constexpr int16_t MOUNT_FRAMES = 120;
+constexpr int16_t MOUNT_LINE_FRAMES = 30;
+
 void HorizonPage::rot(int count)
 {
-    // adjust the GAA and thus the horizon pitch
-    degree_t gaa = std::clamp(glider_ground_aa.get() + count, glider_ground_aa.getMin(), glider_ground_aa.getMax());
-    glider_ground_aa.set( gaa);
-    _show_adjustment = 50;
+    // adjust the GAA and thus the horizon pitch; the mounting estimation follows a GAA moved by hand
+    if ( count != 0 ) {
+        degree_t gaa = std::clamp(glider_ground_aa.get() + count, glider_ground_aa.getMin(), glider_ground_aa.getMax());
+        glider_ground_aa.set( gaa);
+        // the line with the GAA first
+        _show_adjustment = mountEstimator ? MOUNT_FRAMES - MOUNT_LINE_FRAMES : ADJUST_FRAMES;
+    }
+    else {
+        _applied = false; // entering
+        _show_adjustment = mountEstimator ? MOUNT_FRAMES : ADJUST_FRAMES;
+    }
+}
+
+bool HorizonPage::press()
+{
+    if ( ! mountEstimator || _applied || ! mountEstimator->apply() ) {
+        return false;
+    }
+    _applied = true;
+    _show_adjustment = MOUNT_FRAMES - MOUNT_LINE_FRAMES;
+    return true;
+}
+
+// the in flight mounting estimate and what a press does, one line at a time
+void HorizonPage::drawAdjustment(int16_t ypos)
+{
+    const int16_t x0 = (DISPLAY_W - BOX_SIZE) / 2;
+    if ( _show_adjustment % MOUNT_LINE_FRAMES != 0 ) {
+        return; // only at a change
+    }
+    const bool first = ((MOUNT_FRAMES - _show_adjustment) / MOUNT_LINE_FRAMES) % 2 == 0;
+    Lcd.setColor(COLOR_BLACK);
+    Lcd.fillRect(x0, ypos - 30, BOX_SIZE, 36);
+    Lcd.setFont(Font::Sans18);
+    Lcd.setTextAlign(TextAlign::Bottom);
+    char buf[32];
+    int16_t x = x0;
+    const MountAPI::Estimate e = mountEstimator->estimate();
+    if ( first && ! _applied ) {
+        Lcd.setColor(COLOR_LBBLUE);
+        x += Lcd.drawText(x, ypos, "Roll ");
+        Lcd.setColor(e.roll_ready ? COLOR_GREEN : COLOR_MGREY);
+        snprintf(buf, sizeof(buf), "%+.1f°", Units::rad_to_deg(e.roll));
+        x += Lcd.drawText(x, ypos, buf);
+        Lcd.setColor(COLOR_LBBLUE);
+        x += Lcd.drawText(x, ypos, "  Pitch ");
+        Lcd.setColor(e.pitch_ready ? COLOR_GREEN : COLOR_MGREY);
+        snprintf(buf, sizeof(buf), "%+.1f°", Units::rad_to_deg(e.pitch));
+        Lcd.drawText(x, ypos, buf);
+    }
+    else {
+        Lcd.setColor(_applied ? COLOR_GREEN : COLOR_LBBLUE);
+        x += Lcd.drawText(x, ypos, _applied ? "Applied" : (e.roll_ready || e.pitch_ready) ? "Press: apply" : "Learning");
+        Lcd.setColor(COLOR_WHITE);
+        snprintf(buf, sizeof(buf), "  GAA %.1f°", glider_ground_aa.get());
+        Lcd.drawText(x, ypos, buf);
+    }
 }
 
 void HorizonPage::draw( Quaternion q )
@@ -204,15 +263,20 @@ void HorizonPage::draw( Quaternion q )
     bool valid = heading_tru.getValid() && GpsVSensor::getValid();
     if ( _show_adjustment > 0 ) {
         // show GAA adjustment for a few seconds
-        Lcd.setFont(Font::Sans20);
-        char buf[30];
-        snprintf(buf, sizeof(buf), "% 2.0f°  ", glider_ground_aa.get());
         int16_t ypos = std::min((DISPLAY_H + BOX_SIZE) / 2 + 25, DISPLAY_H - 10);
-        Lcd.setColor(COLOR_LBBLUE);
-        int16_t x = (DISPLAY_W - BOX_SIZE) / 2;
-        x += Lcd.drawText(x, ypos, "Pitch Adjust: ");
-        Lcd.setColor(COLOR_WHITE);
-        Lcd.drawText(x, ypos, buf);
+        if ( mountEstimator ) {
+            drawAdjustment(ypos);
+        }
+        else {
+            Lcd.setFont(Font::Sans20);
+            char buf[30];
+            snprintf(buf, sizeof(buf), "% 2.1f°  ", glider_ground_aa.get());
+            Lcd.setColor(COLOR_LBBLUE);
+            int16_t x = (DISPLAY_W - BOX_SIZE) / 2;
+            x += Lcd.drawText(x, ypos, "Pitch Adjust: ");
+            Lcd.setColor(COLOR_WHITE);
+            Lcd.drawText(x, ypos, buf);
+        }
         _show_adjustment--;
         if ( _show_adjustment == 0 ) {
             _DIRTY = true;
