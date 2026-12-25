@@ -10,6 +10,8 @@
 
 #include "math/Units.h"
 
+#include <cstdint>
+
 //
 // The hook for the internal wind estimation.
 //
@@ -27,8 +29,10 @@ public:
     // Tear down, the implementation decides how (e.g. through the sensor registry)
     virtual void release() = 0;
 
-    // A valid GNSS ground velocity, called from the NMEA task right on arrival
-    virtual void gnssVelocity(mps_t gnd_speed, rad_t gnd_course) = 0;
+    // A valid GNSS ground velocity, called from the NMEA task right on arrival; fix_ms: the fix's UTC in ms of the
+    // day, UINT32_MAX for unknown
+    static constexpr uint32_t FIX_UNKNOWN = UINT32_MAX;
+    virtual void gnssVelocity(mps_t gnd_speed, rad_t gnd_course, uint32_t fix_ms = FIX_UNKNOWN) = 0;
 
     virtual const char* getStatus() const = 0;
     // One line of the status page into buf, idx counts from 0; false past the last line. Menu task.

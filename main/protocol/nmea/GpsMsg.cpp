@@ -130,7 +130,10 @@ dl_action_t GpsMsg::parseGPRMC(NmeaPlugin *plg)
     if ( warn == 'A' ) {
         if (fix_ok && velocity_ok && windFilter) {
             ESP_LOGD(FNAME,"Track: %3.2f, GPRMC: %s", gndCourse, sm->_frame.c_str() );
-            windFilter->gnssVelocity(gndSpeed, gndCourse);
+            const uint32_t fix_ms = time_ok
+                ? (uint32_t)((date.tm_hour * 60 + date.tm_min) * 60000) + (uint32_t)std::lround(seconds * 1000.f)
+                : WindAPI::FIX_UNKNOWN;
+            windFilter->gnssVelocity(gndSpeed, gndCourse, fix_ms);
         }
         ESP_LOGD(FNAME,"Valid GPS Time info received %d/%d.", valid_date_scan, valid_time_scan );
         if (time_ok && valid_date_scan == 3)

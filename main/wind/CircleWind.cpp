@@ -80,7 +80,7 @@ CircleWind::~CircleWind()
 }
 
 // the samples are processed in the background task
-void CircleWind::gnssVelocity(mps_t gnd_speed, rad_t gnd_course)
+void CircleWind::gnssVelocity(mps_t gnd_speed, rad_t gnd_course, uint32_t)
 {
     if ( BackgroundTaskQueue ) {
         setNewSample(Vector(gnd_course, gnd_speed));

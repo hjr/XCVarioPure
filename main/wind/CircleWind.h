@@ -45,7 +45,7 @@ public:
 
   // WindAPI
   void release() override { delete this; }
-  void gnssVelocity(mps_t gnd_speed, rad_t gnd_course) override;
+  void gnssVelocity(mps_t gnd_speed, rad_t gnd_course, uint32_t fix_ms = FIX_UNKNOWN) override;
   void tick();
 
   // Called if the flight mode changes
