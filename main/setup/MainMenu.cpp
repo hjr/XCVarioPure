@@ -815,14 +815,6 @@ static void options_menu_create_screens(SetupMenu *top) { // dynamic!
         skin->addEntry(SKIN_NAME[6]);
         skin->addEntry(SKIN_NAME[7]);
         skin->addEntry(SKIN_NAME[8]);
-
-        #ifdef DEBUG_AND_TEST
-        SetupMenuSelect* disva = new SetupMenuSelect("Color Variant", RST_NONE, nullptr, &display_variant);
-        top->addEntry(disva);
-        disva->setHelp("Display variant white on black (W/B) or black on white (B/W)");
-        disva->addEntry("W/B");
-        disva->addEntry("B/W");
-#endif
 	}
 
 	SetupMenu *tmp_menu = static_cast<SetupMenu*>(top->getEntry(0)); // vario

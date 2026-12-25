@@ -420,7 +420,6 @@ void system_startup(void *args){
     // For an release build: Set inaccessible but used debug setup variable set to their default
 #ifndef DEBUG_AND_TEST
     rot_default.set(rot_default.getDefault(), false, false);
-    display_variant.set(DISPLAY_WHITE_ON_BLACK, false, false);
     imu_leverarm.set(0.f, false, false);
     imu_reference.set(imu_reference.getDefault(), false, false);
     core_climb_period.set(core_climb_period.getDefault(), false, false);
