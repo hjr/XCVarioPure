@@ -29,6 +29,7 @@ constexpr const int16_t BOX_WIDTH  = 28;
 constexpr const int16_t BOX_CORNER = 6;
 constexpr const int16_t LABEL_SPACING = 26;
 constexpr const int     SOUND_LATENCY = 5000; // msec to wait before making sound at all
+constexpr second_t      FP_TAU = 1.5f;        // the indicator's damping, at the draw period of 0.3 s
 
 int16_t FlapsBox::BOX_LENGTH = BOX_WIDTH * 3;
 
@@ -56,7 +57,7 @@ bool FBoxStateHash::operator!=(const FBoxStateHash &other) const noexcept
 FlapsBox::FlapsBox(Flap* flap, int16_t cx, int16_t cy, bool vertical) :
     ScreenElement(cx, cy),
     _flap(flap),
-    _fp_filter(0.37f),
+    _fp_filter(LowPassFilterT<float>::alphaFromTau(FP_TAU, 0.3f)),
     _last_event(0,0),
     _vertical(vertical)
 {
