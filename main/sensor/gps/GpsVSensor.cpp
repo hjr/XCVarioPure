@@ -10,7 +10,7 @@
 #include "math/Floats.h"
 #include "math/Trigonometry.h"
 #include "math/Units.h"
-#include "wind/Wind.h"
+#include "core/Wind.h"
 #include "setup/SetupNG.h"
 #include "vector.h"
 

@@ -11,7 +11,7 @@
 #include "ScreenElement.h"
 #include "LargeFigure.h"
 #include "driver/display/Lcd.h"
-#include "wind/Wind.h"
+#include "core/Wind.h"
 #include "math/Trigonometry.h"
 #include "math/Units.h"
 

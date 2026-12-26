@@ -9,7 +9,7 @@
 #pragma once
 
 #include "ScreenElement.h"
-#include "wind/Wind.h"
+#include "core/Wind.h"
 #include "IpsDisplay.h"
 #include "driver/display/Lcd.h"
 

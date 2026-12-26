@@ -8,8 +8,8 @@
 
 #include "GpsMsg.h"
 #include "sensor/gps/GpsVSensor.h"
-#include "wind/WindAPI.h"
-#include "wind/WindCalcTask.h"
+#include "core/WindAPI.h"
+#include "core/WindCalcTask.h"
 #include "driver/time/Clock.h"
 #include "math/Units.h"
 #include "sensor.h"

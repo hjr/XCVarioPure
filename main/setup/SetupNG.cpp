@@ -14,7 +14,7 @@
 #include "driver/audio/ESPAudio.h"
 #include "glider/Polars.h"
 #include "sensor.h"
-#include "wind/Wind.h"
+#include "core/Wind.h"
 #include "driver/audio/ESPAudio.h"
 #include "Flap.h"
 #include "S2F.h"

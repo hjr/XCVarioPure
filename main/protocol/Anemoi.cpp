@@ -1,5 +1,5 @@
 #include "Anemoi.h"
-#include "wind/Wind.h"
+#include "core/Wind.h"
 #include "setup/SetupNG.h"
 #include "logdefnone.h"
 

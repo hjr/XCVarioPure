@@ -10,7 +10,7 @@
 
 #include "ScreenElement.h"
 
-#include "wind/Wind.h"
+#include "core/Wind.h"
 #include "IpsDisplay.h"
 
 #include <cstdint>

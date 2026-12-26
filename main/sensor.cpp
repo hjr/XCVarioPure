@@ -53,7 +53,7 @@
 #include "driver/gpio/S2fSwitch.h"
 
 #include "Flap.h"
-#include "wind/WindCalcTask.h"
+#include "core/WindCalcTask.h"
 #include "comm/SerialLine.h"
 #include "comm/OneWireBus.h"
 #include "comm/CanBus.h"

@@ -37,7 +37,7 @@
 #include "S2F.h"
 #include "Flarm.h"
 #include "setup/CruiseMode.h"
-#include "wind/Wind.h"
+#include "core/Wind.h"
 #include "driver/time/AliveMonitor.h"
 #include "setup/SetupNG.h"
 #include "driver/display/Lcd.h"
