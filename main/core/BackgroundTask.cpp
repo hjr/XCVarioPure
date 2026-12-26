@@ -6,7 +6,7 @@
  ***       Copyright (C) Rohs Engineering Design         ***
  ***********************************************************/
 
-#include "WindCalcTask.h"
+#include "BackgroundTask.h"
 #include "WindAPI.h"
 #include "CircleWind.h"
 #include "driver/gpio/S2fSwitch.h"
@@ -21,19 +21,19 @@
 
 
 QueueHandle_t BackgroundTaskQueue = nullptr;
-WindCalcTask *CalcTask = nullptr;
+BackgroundTask *CalcTask = nullptr;
 WindAPI *windFilter = nullptr;
 
 constexpr int CALC_MQ_SIZE = 10;
 
-// background task to calculate wind with lowest prio
-static void wind_calc_task(void *arg)
+// background task with lowest prio, for the jobs on its queue
+static void background_task(void *arg)
 {
     BackgroundTaskQueue = xQueueCreate( CALC_MQ_SIZE, sizeof(CalkTaskJob) );
     ESP_LOGI(FNAME, "Background task queue created %p", BackgroundTaskQueue);
     CalkTaskJob job(CalkTaskJob::CALK_TASK_NONE);
     TickType_t timeout = pdMS_TO_TICKS(3000);
-    Clock::start((WindCalcTask*)arg);
+    Clock::start((BackgroundTask*)arg);
 
     while (true)
     {
@@ -132,7 +132,7 @@ static void wind_calc_task(void *arg)
             }
         }
     }
-    Clock::stop((WindCalcTask*)arg);
+    Clock::stop((BackgroundTask*)arg);
     vQueueDelete(BackgroundTaskQueue);
     BackgroundTaskQueue = nullptr;
     ESP_LOGW(FNAME, "Background task exiting");
@@ -141,19 +141,19 @@ static void wind_calc_task(void *arg)
 
 
 // more or less just a guard to the background task
-WindCalcTask::WindCalcTask() :
+BackgroundTask::BackgroundTask() :
     Clock_I(100)
 {
-    xTaskCreate(wind_calc_task, "background", 4000, this, 1, nullptr); // least priority
+    xTaskCreate(background_task, "background", 4000, this, 1, nullptr); // least priority
 }
 
 
-WindCalcTask::~WindCalcTask()
+BackgroundTask::~BackgroundTask()
 {
     xQueueSend( BackgroundTaskQueue, nullptr, 0 ); // stop task
 }
 
-void WindCalcTask::createWindResources()
+void BackgroundTask::createWindResources()
 {
     if ( SetupCommon::isMaster() ) {
         bool needWind = wind_enable.get() & WA_XCV;
@@ -169,13 +169,13 @@ void WindCalcTask::createWindResources()
 
     // always need the background task
     if ( ! CalcTask ) {
-        CalcTask = new WindCalcTask();
+        CalcTask = new BackgroundTask();
     }
 
 }
 
 
-bool WindCalcTask::tick()
+bool BackgroundTask::tick()
 {
     CalkTaskJob job(CalkTaskJob::CALK_1S_CACHE);
     xQueueSend(BackgroundTaskQueue, &job, 0);

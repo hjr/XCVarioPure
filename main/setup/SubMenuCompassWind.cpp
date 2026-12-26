@@ -7,7 +7,7 @@
 #include "setup/primitive/SetupMenuDisplay.h"
 #include "Capability.h"
 #include "SetupNG.h"
-#include "core/WindCalcTask.h"
+#include "core/BackgroundTask.h"
 #include "core/WindAPI.h"
 #include "core/CircleWind.h"
 #include "driver/gpio/ESPRotary.h"
@@ -186,7 +186,7 @@ static inline int16_t absmax_sign(int16_t a, int16_t b)
 
 int windResourcesAction(SetupMenuSelect *p) {
     ESP_LOGI(FNAME, "Enable/Disable Wind");
-    WindCalcTask::createWindResources();
+    BackgroundTask::createWindResources();
     return 0;
 }
 

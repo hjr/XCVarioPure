@@ -53,7 +53,7 @@
 #include "driver/gpio/S2fSwitch.h"
 
 #include "Flap.h"
-#include "core/WindCalcTask.h"
+#include "core/BackgroundTask.h"
 #include "comm/SerialLine.h"
 #include "comm/OneWireBus.h"
 #include "comm/CanBus.h"
@@ -1107,7 +1107,7 @@ void system_startup(void *args){
     Rotary->begin();  // now accept regular user input
 
     // Wind calculation
-    WindCalcTask::createWindResources();
+    BackgroundTask::createWindResources();
 
     // Init the vario screens
     MenuRoot->initScreens();

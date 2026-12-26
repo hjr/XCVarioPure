@@ -37,12 +37,11 @@ struct CalkTaskJob
 };
 
 
-// todo rename class
-class WindCalcTask : public Clock_I
+class BackgroundTask : public Clock_I
 {
 public:
-    WindCalcTask();
-    ~WindCalcTask();
+    BackgroundTask();
+    ~BackgroundTask();
 
     bool tick() override;
 
@@ -50,4 +49,4 @@ public:
     static void createWindResources();
 };
 
-extern WindCalcTask *CalcTask;
+extern BackgroundTask *CalcTask;
