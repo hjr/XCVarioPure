@@ -44,7 +44,7 @@
 #include "sensor/pressure/PressureSensor.h"
 #include "sensor/press_diff/AirspeedSensor.h"
 #include "sensor/adc/BatteryVoltage.h"
-#include "sensor/LeakTest.h"
+#include "setup/LeakTest.h"
 #include "sensor/SensorMgr.h"
 #include "Colors.h"
 #include "driver/display/Lcd.h"
