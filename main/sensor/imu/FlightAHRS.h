@@ -11,9 +11,8 @@
 #include "sensor/SensorBase.h"
 #include "math/vector_3d.h"
 #include "math/Quaternion.h"
-#include "math/MahonyAHRS.h"
 
-// Compact 6-axis tilt AHRS, no heap or dependencies.
+// Compact 6-axis tilt AHRS, an extended Mahony filter, no heap or dependencies.
 // NED, body X forward Y right Z down;
 // Accelerometer SPECIFIC FORCE in g: at rest (0,0,-1). 
 // Gyro body rad/s.
@@ -21,9 +20,28 @@
 
 class FlightAHRS  final : public SensorTP<vector_f> {
 public:
+    struct Config {
+        second_t tiltTau = 12.f;         // low-dynamics tilt correction time constant (sec)
+        second_t dynamicTau = 60.f;      // weak correction during suspected acceleration
+        gee_t    accelNormGate = 0.12f;  // deviation from 1g considered dynamic
+        rad_t    innovationGate = 0.18f; // ~10deg accel/gyro disagreement
+        second_t maxDt = 0.3f;
+        // in a steady turn the pitch reference from the accelerometer's x axis, else a pitch rate bias integrates
+        // freely while circling (RESULTS-2026-12-26-ahrs-pitch.md)
+        bool     turnPitchFromAccel = true;
+        // the airspeed change out of the accelerometer's x axis: f_x = sin(pitch) + dTAS/dt / g
+        bool     tasDotComp = true;
+        second_t tasDotTau = 0.5f;
+        // the in flight x and y gyro bias, the integral term of a PI filter settling in softBiasTau, 0: off. Straight
+        // flight only: in a banked turn the x axis reads sin(pitch) + sin(aoa) sin(bank) tan(bank). z is the wind
+        // filter's.
+        second_t softBiasTau = 600.f;
+        rps_t    softBiasMax = Units::deg_to_rad(1.f);
+    };
+
     FlightAHRS();
     virtual ~FlightAHRS();
-    void setConfig(const MahonyAHRS::Config &c) { _cfg = c; }
+    void setConfig(const Config &c) { _cfg = c; }
 
     const char *name() const override { return "ahrs"; }
     bool probe() override { return false; }
@@ -48,11 +66,15 @@ public:
     dps_t getCircleOmegaENUDeg() const;
     Quaternion getBody2Nav() const; // Conventional NED aerospace roll/pitch, radians.
     Quaternion getNav2Body() const;
-    const vector_f& getSoftBias() const { return _state.softBias; } // the in flight x and y gyro bias, rad/s
+    const vector_f& getSoftBias() const { return _soft_bias; } // the in flight x and y gyro bias, rad/s
 
 private:
-    MahonyAHRS::Config _cfg = {};
-    MahonyAHRS::State _state = {};
+    bool fuse(const vector_f& accel_in, const vector_f& gyro_in, mps_t tas, second_t dt);
+
+    Config _cfg = {};
+    vector_f _soft_bias{0.f, 0.f, 0.f}; // body rates, subtracted from the gyro
+    mps_t _tas_prev = 0.f;
+    float _tas_dot = 0.f;               // m/s², low passed
     Quaternion _q = {};
     rad_t _circle_footing = 0.f; // a relative heading (ENU) w/o north reference
     rps_t _omega = 0.f;
