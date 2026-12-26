@@ -329,9 +329,11 @@ void readSensors(void *pvParameters)
             // gettimeofday(&tv, NULL);
             // ESP_LOGI(FNAME, "TofDay %d.%03ds", (int)(tv.tv_sec % (60 * 60 * 24)), (int)(tv.tv_usec / 1000));
 
-            // static char buf[2048];
-            // vTaskGetRunTimeStats(buf);
-            // std::printf("Task runtime stats:\n%s\n", buf);
+#if CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS
+            static char buf[2048];
+            vTaskGetRunTimeStats(buf);
+            std::printf("Task runtime stats:\n%s\n", buf);
+#endif
 
             // DeviceManager* dm = DeviceManager::Instance();
             // static_cast<TestQuery*>(dm->getProtocol( TEST_DEV2, TEST_P ))->sendTestQuery();  // all 5 seconds on burst
