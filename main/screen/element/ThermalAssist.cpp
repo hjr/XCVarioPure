@@ -8,7 +8,7 @@
 
 #include "ThermalAssist.h"
 
-#include "sensor/VarioFilter.h"
+#include "core/VarioFilter.h"
 #include "math/Units.h"
 #include "screen/element/PolarGauge.h"
 #include "driver/time/Clock.h"

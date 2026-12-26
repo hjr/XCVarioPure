@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "SensorBase.h"
+#include "sensor/SensorBase.h"
 
 //
 // Long term thermal statistics: the mean climb rate over the last "core_climb_history" minutes,

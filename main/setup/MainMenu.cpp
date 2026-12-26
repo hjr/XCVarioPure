@@ -27,7 +27,7 @@
 #include "setup/specific/WiperControl.h"
 #include "screen/element/MultiGauge.h"
 #include "screen/element/ThermalAssist.h"
-#include "sensor/VarioFilter.h"
+#include "core/VarioFilter.h"
 #include "ESP32NVS.h"
 #include "S2F.h"
 #include "Flarm.h"

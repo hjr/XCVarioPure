@@ -8,8 +8,8 @@
 
 #include "VarioFilter.h"
 
-#include "pressure/PressureSensor.h"
-#include "press_diff/AirspeedSensor.h"
+#include "sensor/pressure/PressureSensor.h"
+#include "sensor/press_diff/AirspeedSensor.h"
 #include "S2F.h"
 #include "setup/CruiseMode.h"
 #include "setup/SetupNG.h"

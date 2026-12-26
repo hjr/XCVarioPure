@@ -17,7 +17,7 @@
 #include "sensor/SensorMgr.h"
 #include "sensor/mag/MagVSensor.h"
 #include "sensor/temp/TempVSensor.h"
-#include "sensor/VarioFilter.h"
+#include "core/VarioFilter.h"
 #include "sensor/adc/FlapSens.h"
 #include "sensor/imu/FlightAHRS.h"
 #include "screen/MessageBox.h"

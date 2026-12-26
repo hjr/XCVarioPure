@@ -26,7 +26,7 @@
 #include "ipslib/Compositor.h"
 
 #include "sensor/imu/Accelerometer.h"
-#include "sensor/VarioFilter.h"
+#include "core/VarioFilter.h"
 #include "math/Trigonometry.h"
 #include "math/Floats.h"
 #include "math/Quaternion.h"

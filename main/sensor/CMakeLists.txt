@@ -4,7 +4,6 @@ file(GLOB SUB_SRCS "VarioFilter.cpp" "*.cpp" "adc/*.cpp" "gps/*.cpp" "imu/*.cpp"
 set_source_files_properties(
     imu/AccMPU6050.cpp
     SensorBase.cpp
-    VarioFilter.cpp
     PROPERTIES COMPILE_OPTIONS "-O2"
 )
 

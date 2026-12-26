@@ -1,8 +1,8 @@
 
 #pragma once
 
-#include "SensorBase.h"
-#include "Filters.h"
+#include "sensor/SensorBase.h"
+#include "sensor/Filters.h"
 
 
 //
