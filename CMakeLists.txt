@@ -35,6 +35,27 @@ else()
 endif()
 message(STATUS "CMAKE_BUILD_TYPE = ${CMAKE_BUILD_TYPE}")
 
+# Debug: idf.py -B build_stats -DTASK_STATS=1 build adds the FreeRTOS task runtime stats to the DEBUG_AND_TEST
+# output. Its sdkconfig.stats is the local sdkconfig with the stats on, renewed at each configure, so the normal
+# sdkconfig stays free of them.
+if(TASK_STATS)
+    set(local_cfg "${CMAKE_CURRENT_LIST_DIR}/sdkconfig")
+    if(NOT EXISTS "${local_cfg}")
+        message(FATAL_ERROR "TASK_STATS: build once without it, it starts from the local sdkconfig")
+    endif()
+    file(READ "${local_cfg}" cfg)
+    string(REPLACE "# CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS is not set" "CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y"
+        cfg "${cfg}")
+    set(SDKCONFIG "${CMAKE_CURRENT_LIST_DIR}/sdkconfig.stats")
+    set(old_cfg "")
+    if(EXISTS "${SDKCONFIG}")
+        file(READ "${SDKCONFIG}" old_cfg)
+    endif()
+    if(NOT old_cfg STREQUAL cfg)
+        file(WRITE "${SDKCONFIG}" "${cfg}")
+    endif()
+endif()
+
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 
 # The app descriptor version must match the version offered by the online update (esp_app_desc_t.version).

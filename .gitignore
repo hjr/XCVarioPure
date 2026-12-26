@@ -8,5 +8,6 @@
 .cache/
 dependencies.lock
 sdkconfig
+sdkconfig.stats
 sdkconfig.old
 /build_display_test
