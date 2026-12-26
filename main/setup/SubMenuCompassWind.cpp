@@ -9,7 +9,6 @@
 #include "SetupNG.h"
 #include "core/BackgroundTask.h"
 #include "core/WindAPI.h"
-#include "core/CircleWind.h"
 #include "driver/gpio/ESPRotary.h"
 #include "driver/display/Lcd.h"
 #include "logdefnone.h"
@@ -325,7 +324,7 @@ void options_menu_create_wind(SetupMenu *top) {
 	wstat->setHelp("Live state of the wind estimation, a/b: the value and its uncertainty. Press to exit");
 	top->addEntry(wstat);
 
-	if ( circleWind ) {
+	if ( windFilter && windFilter->circlingSetup() ) {
 		SetupMenu *cirWindM = new SetupMenu("Circling Wind", options_menu_create_compasswind_circlingwind);
 		top->addEntry(cirWindM);
 	}

@@ -63,20 +63,16 @@
 
 constexpr const rad_t MINTURNINGDIFF = Units::deg_to_rad(4);
 
-CircleWind *circleWind = nullptr;
-
 CircleWind::CircleWind() :
     _lp_headdiff(0.3)
 {
 	// Initialization
     status = "idle";
     restartCycle(true);
-    circleWind = this;
 }
 
 CircleWind::~CircleWind()
 {
-    circleWind = nullptr;
 }
 
 // the samples are processed in the background task
@@ -86,6 +82,21 @@ void CircleWind::gnssVelocity(mps_t gnd_speed, rad_t gnd_course, uint32_t)
         setNewSample(Vector(gnd_course, gnd_speed));
         CalkTaskJob job(CalkTaskJob::CALK_TASK_EVENT_NEW_GPSPOSE);
         xQueueSend(BackgroundTaskQueue, &job, 0);
+    }
+}
+
+void CircleWind::backgroundSample()
+{
+    setGpsStatus(true);
+    newSample();
+}
+
+void CircleWind::gnssTimeout()
+{
+    setGpsStatus(false);
+    if ( isValid() ) {
+        ESP_LOGI(FNAME, "GPS timeout, invalidate synoptic Wind");
+        synoptic_wind.setInvalid();
     }
 }
 

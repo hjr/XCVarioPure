@@ -34,6 +34,14 @@ public:
     static constexpr uint32_t FIX_UNKNOWN = UINT32_MAX;
     virtual void gnssVelocity(mps_t gnd_speed, rad_t gnd_course, uint32_t fix_ms = FIX_UNKNOWN) = 0;
 
+    // Background task jobs, called from the background task; nothing to do by default
+    virtual void backgroundSample() {}              // a sample queued by the estimator itself
+    virtual void gnssConstellation(int numSat) {}   // the number of satellites changed
+    virtual void gnssTimeout() {}                   // no GNSS fix for a while
+
+    // Offers the circling wind settings in the menu
+    virtual bool circlingSetup() const { return false; }
+
     virtual const char* getStatus() const = 0;
     // One line of the status page into buf, idx counts from 0; false past the last line. Menu task.
     virtual bool statusLine(int idx, char *buf, int len) = 0;

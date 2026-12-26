@@ -8,8 +8,8 @@
 
 #include "BackgroundTask.h"
 #include "WindAPI.h"
-#include "CircleWind.h"
 #include "driver/gpio/S2fSwitch.h"
+#include "driver/time/Clock.h"
 #include "Atmosphere.h"
 #include "protocol/NMEA.h"
 #include "setup/SetupCommon.h"
@@ -47,14 +47,13 @@ static void background_task(void *arg)
 
             switch(job.getJobTyp()) {
             case CalkTaskJob::CALK_TASK_EVENT_NEW_GPSPOSE:
-                if ( circleWind ) {
-                    circleWind->setGpsStatus(true);
-                    circleWind->newSample();
+                if ( windFilter ) {
+                    windFilter->backgroundSample();
                 }
                 break;
             case CalkTaskJob::CALK_TASK_EVENT_NUMSAT:
-                if ( circleWind ) {
-                    circleWind->newConstellation(job.getDetail());
+                if ( windFilter ) {
+                    windFilter->gnssConstellation(job.getDetail());
                 }
                 break;
             case CalkTaskJob::CALK_TASK_SEND_SENS:
@@ -123,12 +122,8 @@ static void background_task(void *arg)
         }
         else {
             // time-out, no valid gps fix any more
-            if ( circleWind ) {
-                circleWind->setGpsStatus(false);
-                if ( circleWind->isValid() ) {
-                    ESP_LOGI(FNAME, "GPS timeout, invalidate synoptic Wind");
-                    synoptic_wind.setInvalid();
-                };
+            if ( windFilter ) {
+                windFilter->gnssTimeout();
             }
         }
     }

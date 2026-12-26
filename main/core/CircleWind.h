@@ -46,6 +46,10 @@ public:
   // WindAPI
   void release() override { delete this; }
   void gnssVelocity(mps_t gnd_speed, rad_t gnd_course, uint32_t fix_ms = FIX_UNKNOWN) override;
+  void backgroundSample() override;
+  void gnssConstellation(int numSat) override { newConstellation(numSat); }
+  void gnssTimeout() override;
+  bool circlingSetup() const override { return true; }
   void tick();
 
   // Called if the flight mode changes
@@ -107,5 +111,3 @@ private:
   mps_t lastWindSpeed;
   Vector flarmVec;
 };
-
-extern CircleWind *circleWind;
