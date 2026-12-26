@@ -100,19 +100,19 @@ void HorizonPage::drawAdjustment(int16_t ypos)
         Lcd.setColor(COLOR_LBBLUE);
         x += Lcd.drawText(x, ypos, "Roll ");
         Lcd.setColor(e.roll_ready ? COLOR_GREEN : COLOR_MGREY);
-        snprintf(buf, sizeof(buf), "%+.1f°", Units::rad_to_deg(e.roll));
+        snprintf(buf, sizeof(buf), "%+.1f'", Units::rad_to_deg(e.roll));
         x += Lcd.drawText(x, ypos, buf);
         Lcd.setColor(COLOR_LBBLUE);
         x += Lcd.drawText(x, ypos, "  Pitch ");
         Lcd.setColor(e.pitch_ready ? COLOR_GREEN : COLOR_MGREY);
-        snprintf(buf, sizeof(buf), "%+.1f°", Units::rad_to_deg(e.pitch));
+        snprintf(buf, sizeof(buf), "%+.1f'", Units::rad_to_deg(e.pitch));
         Lcd.drawText(x, ypos, buf);
     }
     else {
         Lcd.setColor(_applied ? COLOR_GREEN : COLOR_LBBLUE);
         x += Lcd.drawText(x, ypos, _applied ? "Applied" : (e.roll_ready || e.pitch_ready) ? "Press: apply" : "Learning");
         Lcd.setColor(COLOR_WHITE);
-        snprintf(buf, sizeof(buf), "  GAA %.1f°", glider_ground_aa.get());
+        snprintf(buf, sizeof(buf), "  GAA %.1f'", glider_ground_aa.get());
         Lcd.drawText(x, ypos, buf);
     }
 }
@@ -252,7 +252,7 @@ void HorizonPage::draw( Quaternion q )
         int16_t x = DISPLAY_W / 2 - strWidth / 2 +5;
         x += Lcd.drawText(x, baseY, buf);
         Lcd.setColor(COLOR_HEADER);
-        Lcd.drawText(x, baseY, "°  ");
+        Lcd.drawText(x, baseY, "'  ");
 
         previous_horizon_line = l;
     }
@@ -270,7 +270,7 @@ void HorizonPage::draw( Quaternion q )
         else {
             Lcd.setFont(Font::Sans20);
             char buf[30];
-            snprintf(buf, sizeof(buf), "% 2.1f°  ", glider_ground_aa.get());
+            snprintf(buf, sizeof(buf), "% 2.1f'  ", glider_ground_aa.get());
             Lcd.setColor(COLOR_LBBLUE);
             int16_t x = (DISPLAY_W - BOX_SIZE) / 2;
             x += Lcd.drawText(x, ypos, "Pitch Adjust: ");
@@ -303,7 +303,7 @@ void HorizonPage::draw( Quaternion q )
                 Lcd.setFont(Font::Sans28);
                 Lcd.setColor(COLOR_WGREY);
                 char buf[20];
-                snprintf(buf, sizeof(buf), " % 4d°", heading);
+                snprintf(buf, sizeof(buf), " % 4d'", heading);
                 int16_t strWidth = Lcd.textWidth(buf);
                 Lcd.drawText((DISPLAY_W / 2) - strWidth / 2 +5, baseY + 7, buf);
                 heading_old = heading;
