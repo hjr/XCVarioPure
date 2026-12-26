@@ -195,12 +195,12 @@ dl_action_t GpsMsg::parseGPGGA(NmeaPlugin *plg)
         ESP_LOGD(FNAME, "numSat=%d", numSat);
         if (gpsSensor && BackgroundTaskQueue)
         {
-            gpsSensor->setNumSat(numSat);
             if (numSat != gpsSensor->getNumSat()) {
                 CalkTaskJob job(CalkTaskJob::CALK_TASK_EVENT_NUMSAT);
                 job.setDetail(numSat);
                 xQueueSend(BackgroundTaskQueue, &job, 0);
             }
+            gpsSensor->setNumSat(numSat);
         }
 
         // GPGGA altitude is defined in meters (MSL): the unit field after it should be 'M', ignore otherwise, and
