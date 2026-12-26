@@ -48,14 +48,13 @@ bool FlightAHRS::setup() {
     ESP_LOGI(FNAME, "FlightAHRS reset: specific force direction=(%.3f, %.3f, %.3f)", d.x, d.y, d.z);
     // Minimal quaternion rotating body 'd' onto nav (0,0,1): yaw set to zero by convention.
     _q = Quaternion::fromDownVector(d);
+    _state = {};
     if ( airborne.get() ) {
         _calibrating = 7;
     }
     ESP_LOGI(FNAME, "FlightAHRS reset: quaternion=(%.3f, %.3f, %.3f, %.3f)", _q._w, _q._x, _q._y, _q._z);
     return true;
 }
-
-// void FlightAHRS::setConfig(Config c) { _cfg = c; }
 
 
 /////////////////////////////////////////
@@ -81,7 +80,11 @@ void FlightAHRS::postProcess() {
     
     // if (!(dt>0.f && dt<=_cfg.maxDt) || !finite(accel) || !finite(gyro)) return;
 
-    if (!MahonyAHRS::update(_q, _omega, _calibrating, _cfg, accel, gyro, tas.get(), dt)) {
+    if ( ! airborne.get() ) {
+        // on the ground the gyro's rest learning has the bias
+        _state.softBias = vector_f(0.f, 0.f, 0.f);
+    }
+    if (!MahonyAHRS::update(_q, _omega, _calibrating, _state, _cfg, accel, gyro, tas.get(), dt)) {
         return;
     }
 

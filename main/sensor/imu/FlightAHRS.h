@@ -23,7 +23,7 @@ class FlightAHRS  final : public SensorTP<vector_f> {
 public:
     FlightAHRS();
     virtual ~FlightAHRS();
-    // void setConfig(Config c);
+    void setConfig(const MahonyAHRS::Config &c) { _cfg = c; }
 
     const char *name() const override { return "ahrs"; }
     bool probe() override { return false; }
@@ -48,9 +48,11 @@ public:
     dps_t getCircleOmegaENUDeg() const;
     Quaternion getBody2Nav() const; // Conventional NED aerospace roll/pitch, radians.
     Quaternion getNav2Body() const;
+    const vector_f& getSoftBias() const { return _state.softBias; } // the in flight x and y gyro bias, rad/s
 
 private:
     MahonyAHRS::Config _cfg = {};
+    MahonyAHRS::State _state = {};
     Quaternion _q = {};
     rad_t _circle_footing = 0.f; // a relative heading (ENU) w/o north reference
     rps_t _omega = 0.f;
