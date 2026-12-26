@@ -9,6 +9,7 @@
 #include "ClimbStats.h"
 
 #include "VarioFilter.h"
+#include "FlightPhase.h"
 #include "setup/SetupNG.h"
 #include "logdefnone.h"
 
@@ -32,9 +33,18 @@ ClimbStats::ClimbStats() :
     _id = SensorId(SensorType::CLIMB_STATS, 12);
 }
 
+// a new flight starts its statistics anew; sensor task, as postProcess()
+static void onPhase(const FlightPhase::Change &c, const FlightPhase&)
+{
+    if ( c.to == Phase::LAUNCH && climbStats ) {
+        climbStats->reset();
+    }
+}
+
 bool ClimbStats::setup()
 {
     reset();
+    flightPhase.addListener(onPhase);
     return true;
 }
 
@@ -53,7 +63,8 @@ void ClimbStats::postProcess()
 {
     constexpr uint16_t sample_s = SAMPLE_MS / 1000;
 
-    if ( varioSensor && airborne.get()
+    // the launch is no climb; without the flight phase sensor (a client) the phase never shows one
+    if ( varioSensor && airborne.get() && flightPhase.phase() != Phase::LAUNCH
         && varioSensor->getLevel() * varioSensor->getDutyCycleMS() >= SAMPLE_MS ) {
         // mean of the vario indicator over the last sample period, converted to gross climb
         // HACK: see VarioFilter::getGrossOffset(), to vanish with a fixed gross vario history

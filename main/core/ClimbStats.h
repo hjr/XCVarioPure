@@ -16,7 +16,7 @@
 //
 // A low profile virtual sensor. No own sampling, it reads the vario indicator history
 // every SAMPLE_MS and condenses it into time bins of "core_climb_period" seconds.
-// Only the climbing portions (gross climb >= core_climb_min) contribute:
+// Only the climbing portions (gross climb >= core_climb_min) after the release contribute; a launch resets it:
 //    mean climb = sum(altitude gained while climbing) / sum(time spent climbing)
 // over a wall clock window. Publishes on the black board variable "average_climb",
 // 0 when there is not enough climbing in the window.

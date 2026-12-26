@@ -12,7 +12,7 @@
 #include "logdef.h"
 
 #ifndef ALL_LOGS_DISABLED
-const char *idmemo[] = { "", "Tmp", "dP", "sP", "teP", "Pos", "Alt", "virtual", "Var", "Mag", "Acc", "Gyr", "HUM", "FLP", "Bat", "AirM", "Gear", "Clmb", "Wind", "Gust", "Mount" };
+const char *idmemo[] = { "", "Tmp", "dP", "sP", "teP", "Pos", "Alt", "virtual", "Var", "Mag", "Acc", "Gyr", "HUM", "FLP", "Bat", "AirM", "Gear", "Clmb", "Wind", "Gust", "Mount", "Phase" };
 static_assert(sizeof(idmemo) / sizeof(idmemo[0]) == MAX_SENSOR_ID, "a name for each SensorType");
 #endif
 

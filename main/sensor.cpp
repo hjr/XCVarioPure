@@ -18,6 +18,7 @@
 #include "sensor/SensorMgr.h"
 #include "core/VarioFilter.h"
 #include "core/ClimbStats.h"
+#include "core/FlightPhaseSensor.h"
 #include "sensor/gps/GpsVSensor.h"
 #include "sensor/mag/MagVSensor.h"
 #include "comm/OneWireBus.h"
@@ -1097,6 +1098,13 @@ void system_startup(void *args){
         climbStats = new ClimbStats();
         climbStats->setup();
         SensorRegistry::registerSensor(climbStats);
+
+        // the flight phase from the own sensors; a client has none
+        if ( ! SetupCommon::isClient() ) {
+            flightPhaseSensor = new FlightPhaseSensor();
+            flightPhaseSensor->setup();
+            SensorRegistry::registerSensor(flightPhaseSensor);
+        }
     }
 
     // apply a none default alt_select

@@ -35,6 +35,7 @@ enum SensorType : uint8_t {
     WIND_FILTER,
     GUST_FILTER,
     MOUNT_FILTER,
+    FLIGHT_PHASE,
     MAX_SENSOR_ID
 };
 
