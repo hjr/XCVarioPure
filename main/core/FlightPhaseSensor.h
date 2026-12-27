@@ -10,6 +10,9 @@
 
 #include "LaunchDetector.h"
 #include "CirclingDetector.h"
+#include "Turbulence.h"
+#include "SniffDetector.h"
+#include "SoaringDetector.h"
 #include "sensor/SensorBase.h"
 
 //
@@ -27,10 +30,14 @@ public:
     bool setup() override;
     bool update(uint32_t) override { return false; } // virtual, no read cycle
     void postProcess() override;
+    bool sniffing(int level) const { return _sniff.sniffing(level); }
 
 private:
     LaunchDetector _launch;
     CirclingDetector _circling;
+    Turbulence _turb;
+    SniffDetector _sniff;
+    SoaringDetector _soar;
     uint32_t _n = 0;
 };
 

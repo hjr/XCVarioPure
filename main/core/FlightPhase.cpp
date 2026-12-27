@@ -30,7 +30,8 @@ bool FlightPhase::allowed(Phase from, Phase to, PhaseSource src)
     if ( from == to || to == Phase::NUM ) {
         return false;
     }
-    if ( src == PhaseSource::CIRCLING && (from == Phase::GROUND || from == Phase::LAUNCH) ) {
+    if ( (src == PhaseSource::CIRCLING || src == PhaseSource::SOARING)
+        && (from == Phase::GROUND || from == Phase::LAUNCH) ) {
         return false;
     }
     if ( to == Phase::LAUNCH ) {
@@ -99,7 +100,7 @@ bool FlightPhase::addListener(Listener l)
 
 const char* FlightPhase::name(Phase p)
 {
-    static const char *const N[] = { "ground", "launch", "cruise", "search", "thermal", "slope", "wave", "street",
+    static const char *const N[] = { "ground", "launch", "cruise", "search", "thermal", "ridge", "wave", "street",
                                      "final glide", "landing" };
     static_assert(sizeof(N) / sizeof(N[0]) == (int)Phase::NUM);
     return p < Phase::NUM ? N[(int)p] : "?";

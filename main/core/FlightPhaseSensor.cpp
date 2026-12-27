@@ -10,6 +10,7 @@
 
 #include "S2F.h"
 #include "AutoMC.h"
+#include "Wind.h"
 #include "sensor/imu/Accelerometer.h"
 #include "sensor/imu/FlightAHRS.h"
 #include "setup/SetupNG.h"
@@ -21,7 +22,8 @@ FlightPhaseSensor *flightPhaseSensor = nullptr;
 FlightPhaseSensor::FlightPhaseSensor() :
     SensorBase(100, 1),
     _launch(flightPhase),
-    _circling(flightPhase)
+    _circling(flightPhase),
+    _soar(flightPhase)
 {
     // virtual sensor, post processing only, after the AHRS and the airspeed
     _id = SensorId(SensorType::FLIGHT_PHASE, 11);
@@ -32,6 +34,9 @@ bool FlightPhaseSensor::setup()
     flightPhase.reset();
     _launch.reset();
     _circling.reset();
+    _turb.reset();
+    _sniff.reset();
+    _soar.reset();
     return true;
 }
 
@@ -44,6 +49,15 @@ void FlightPhaseSensor::postProcess()
     // the AHRS's turn rate is ENU, counter-clockwise positive
     _circling.step({ (uint32_t)Clock::getMillis(), statp.get(), tas.get(),
         ahrsSensor ? -Units::deg_to_rad(ahrsSensor->getCircleOmegaENUDeg()) : 0.f });
+    if ( airborne.get() && accSensor ) {
+        _turb.step(-accSensor->get().z, 0.f, false, 0.1f); // the gust residual only in Pro, not used
+    }
+    const WindData wind(static_cast<uint32_t>(synoptic_wind.get()));
+    _soar.step({ (uint32_t)Clock::getMillis(), statp.get(), tas.get(),
+        ahrsSensor ? -Units::deg_to_rad(ahrsSensor->getCircleOmegaENUDeg()) : 0.f,
+        synoptic_wind.getValid() && wind.isValid() ? wind.getVal() : 0.f, _turb.vertical() });
+    _sniff.step(ias.get(), ahrsSensor ? Units::deg_to_rad(ahrsSensor->getCircleOmegaENUDeg()) : 0.f,
+        flightPhase.phase() == Phase::CRUISE, _turb.vertical(), 0.1f);
     if ( ++_n % 10 == 0 ) {
         AutoMC::second(_circling.energyHeight());
     }

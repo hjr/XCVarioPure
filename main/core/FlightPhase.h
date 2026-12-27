@@ -27,7 +27,7 @@ enum class Phase : uint8_t {
     CRUISE,         // straight flight between climbs
     SEARCH,         // circling without a climb
     THERMAL,        // circling in a climb
-    SLOPE,          // climbing along a ridge
+    RIDGE,          // climbing along a ridge
     WAVE,           // climbing in wave
     STREET,         // climbing straight along an updraft line
     FINAL_GLIDE,
@@ -38,7 +38,7 @@ enum class Phase : uint8_t {
 enum class LaunchType : uint8_t { UNKNOWN, WINCH, TOW, SELF };
 
 // who proposed a change
-enum class PhaseSource : uint8_t { AIRBORNE, LAUNCH, CIRCLING, PILOT };
+enum class PhaseSource : uint8_t { AIRBORNE, LAUNCH, CIRCLING, SOARING, PILOT };
 
 class FlightPhase
 {
@@ -59,6 +59,8 @@ public:
     Phase phase() const { return _phase; }
     uint32_t since() const { return _since_ms; }
     bool airborne() const { return _phase != Phase::GROUND; }
+    // after the release and before the approach: where the S2F auto switch may go to cruise
+    static bool freeFlight(Phase p) { return p != Phase::GROUND && p != Phase::LAUNCH && p != Phase::LANDING; }
     uint16_t changes() const { return _changes; } // counts the accepted changes
 
     // the launch, set by the launch detector before it proposes the end of the launch
