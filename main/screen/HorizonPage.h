@@ -30,14 +30,18 @@ public:
     void draw(Quaternion q);
     void leave();
 
-    static constexpr const int16_t BOX_SIZE = 200;
+    static constexpr const int16_t BOX_SIZE = 200; // the disc's diameter
 
 private:
     HorizonPage();
     static HorizonPage* instance;
-    Line previous_horizon_line;
-    Point horizon_box[4];
+    // the attitude drawn last: the screen direction to the sky, and the pitch
+    float _sky_x = 0.f, _sky_y = -1.f;
+    degree_t _pitch = 0.f;
+    bool _drawn = false;
+    int16_t _bank_shown = INT16_MIN, _pitch_shown = INT16_MIN;
     int16_t _show_adjustment = 0; // show adjustment for some seconds
     bool _applied = false;        // the mounting estimate went into the reference in this adjustment
-    void drawAdjustment(int16_t ypos);
+    void drawDisc();
+    void drawAdjustment();
 };

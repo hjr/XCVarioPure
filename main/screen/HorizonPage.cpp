@@ -20,12 +20,16 @@
 #include "Colors.h"
 #include "logdefnone.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
+#include <cstdio>
 
 // #define HORIZON_TEST 1
 
 
 static int heading_old = -1;
+static int track_old = -1;
 bool BasePage::_DIRTY = true;
 HorizonPage *HorizonPage::instance = nullptr;
 
@@ -40,14 +44,6 @@ HorizonPage* HorizonPage::HORIZON()
 
 HorizonPage::HorizonPage()
 {
-    int16_t left = (DISPLAY_W-BOX_SIZE) / 2;
-    int16_t top = (DISPLAY_H-BOX_SIZE) / 2;
-    // ( 20, 60, 200, 200 );
-
-    horizon_box[0] = {left, (int16_t)(top+BOX_SIZE-1)};
-    horizon_box[1] = {(int16_t)(left+BOX_SIZE-1), (int16_t)(top+BOX_SIZE-1)};
-    horizon_box[2] = {(int16_t)(left+BOX_SIZE-1), top};
-    horizon_box[3] = {left, top};
     _DIRTY = true;
 }
 
@@ -81,180 +77,238 @@ bool HorizonPage::press()
     return true;
 }
 
-// the in flight mounting estimate and what a press does, one line at a time
-void HorizonPage::drawAdjustment(int16_t ypos)
+// The corners outside the disc, the same in both display orientations: a label and a value each, in tiles of a fixed
+// width that also clear what was there
+enum Corner { TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT };
+constexpr int16_t CORNER_W = 74;
+constexpr int16_t CORNER_MARGIN = 3;
+
+static void cornerText(int16_t x0, int16_t bottom, int16_t h, bool right, const Font &f, Color c, const char *text)
 {
-    const int16_t x0 = (DISPLAY_W - BOX_SIZE) / 2;
+    Lcd.setFont(f);
+    Lcd.setTextAlign(TextAlign::Bottom);
+    if ( ! Lcd.beginTile(BoundingBox::ofText(x0, bottom, CORNER_W, h)) ) {
+        return;
+    }
+    Lcd.setColor(c);
+    Lcd.drawText(right ? x0 + CORNER_W - Lcd.textWidth(text) : x0, bottom, text);
+    Lcd.endTile();
+}
+
+// the value in the label's font when it is a word too long for the large one
+static void corner(Corner where, const char *label, Color lc, const char *value, Color vc, bool small = false)
+{
+    const bool right = where == TOP_RIGHT || where == BOTTOM_RIGHT;
+    const bool top = where == TOP_LEFT || where == TOP_RIGHT;
+    const int16_t x0 = right ? DISPLAY_W - CORNER_MARGIN - CORNER_W : CORNER_MARGIN;
+    const int16_t hl = Font::Sans18.height(), hv = Font::Sans28.height();
+    const int16_t label_bottom = top ? CORNER_MARGIN + hl : DISPLAY_H - CORNER_MARGIN - hv;
+    Lcd.setBackground(COLOR_BLACK);
+    cornerText(x0, label_bottom, hl, right, Font::Sans18, lc, label);
+    cornerText(x0, label_bottom + hv, hv, right, small ? Font::Sans18 : Font::Sans28, vc, value);
+}
+
+// the in flight mounting estimate and what a press does, one at a time in the lower corners
+void HorizonPage::drawAdjustment()
+{
+    char buf[16];
+    if ( ! mountEstimator ) {
+        snprintf(buf, sizeof(buf), "%.1f'", glider_ground_aa.get());
+        corner(BOTTOM_LEFT, "GAA", COLOR_LBBLUE, buf, COLOR_WHITE);
+        return;
+    }
     if ( _show_adjustment % MOUNT_LINE_FRAMES != 0 ) {
         return; // only at a change
     }
     const bool first = ((MOUNT_FRAMES - _show_adjustment) / MOUNT_LINE_FRAMES) % 2 == 0;
-    Lcd.setColor(COLOR_BLACK);
-    Lcd.fillRect(x0, ypos - 30, BOX_SIZE, 36);
-    Lcd.setFont(Font::Sans18);
-    Lcd.setTextAlign(TextAlign::Bottom);
-    char buf[32];
-    int16_t x = x0;
     const MountAPI::Estimate e = mountEstimator->estimate();
     if ( first && ! _applied ) {
-        Lcd.setColor(COLOR_LBBLUE);
-        x += Lcd.drawText(x, ypos, "Roll ");
-        Lcd.setColor(e.roll_ready ? COLOR_GREEN : COLOR_MGREY);
         snprintf(buf, sizeof(buf), "%+.1f'", Units::rad_to_deg(e.roll));
-        x += Lcd.drawText(x, ypos, buf);
-        Lcd.setColor(COLOR_LBBLUE);
-        x += Lcd.drawText(x, ypos, "  Pitch ");
-        Lcd.setColor(e.pitch_ready ? COLOR_GREEN : COLOR_MGREY);
+        corner(BOTTOM_LEFT, "Roll", COLOR_LBBLUE, buf, e.roll_ready ? COLOR_GREEN : COLOR_MGREY);
         snprintf(buf, sizeof(buf), "%+.1f'", Units::rad_to_deg(e.pitch));
-        Lcd.drawText(x, ypos, buf);
+        corner(BOTTOM_RIGHT, "Pitch", COLOR_LBBLUE, buf, e.pitch_ready ? COLOR_GREEN : COLOR_MGREY);
     }
     else {
-        Lcd.setColor(_applied ? COLOR_GREEN : COLOR_LBBLUE);
-        x += Lcd.drawText(x, ypos, _applied ? "Applied" : (e.roll_ready || e.pitch_ready) ? "Press: apply" : "Learning");
-        Lcd.setColor(COLOR_WHITE);
-        snprintf(buf, sizeof(buf), "  GAA %.1f'", glider_ground_aa.get());
-        Lcd.drawText(x, ypos, buf);
+        snprintf(buf, sizeof(buf), "%.1f'", glider_ground_aa.get());
+        corner(BOTTOM_LEFT, "GAA", COLOR_LBBLUE, buf, COLOR_WHITE);
+        // two short lines: the corner is narrow beside the disc in the ninety orientation
+        const bool ready = e.roll_ready || e.pitch_ready;
+        corner(BOTTOM_RIGHT, ready && ! _applied ? "Press:" : "Mount", COLOR_LBBLUE,
+            _applied ? "applied" : ready ? "apply" : "learning", _applied ? COLOR_GREEN : COLOR_WHITE, true);
     }
+}
+
+// the disc
+constexpr float PX_PER_DEG = 1.8f;
+constexpr int16_t R = HorizonPage::BOX_SIZE / 2;
+constexpr int16_t TILE_ROWS = IpsCanvas::TILE_PIXELS / HorizonPage::BOX_SIZE;
+constexpr int16_t LADDER_LONG = 40;  // every 20 deg, with the number on the right; the 10 deg ones half as long
+constexpr int16_t LADDER_SHORT = 20;
+constexpr int16_t LABEL_GAP = 12;
+constexpr int8_t BANK_TICKS[] = { -60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60 };
+
+// a line of the given width
+static void stroke(float x0, float y0, float x1, float y1, float w)
+{
+    const float len = std::hypot(x1 - x0, y1 - y0);
+    if ( len < 1e-3f ) {
+        return;
+    }
+    const float nx = -(y1 - y0) / len * w / 2.f, ny = (x1 - x0) / len * w / 2.f;
+    const float xs[4] = { x0 + nx, x1 + nx, x1 - nx, x0 - nx };
+    const float ys[4] = { y0 + ny, y1 + ny, y1 - ny, y0 - ny };
+    Lcd.fillPolygonAA(xs, ys, 4);
+}
+
+// Sky and earth, without a line between them, the pitch ladder and the bank pointer turn with the horizon, the bank scale and the glider stay. The
+// whole disc in tiles each time, so the turned ladder needs no erasing and nothing flickers.
+void HorizonPage::drawDisc()
+{
+    const int16_t left = (DISPLAY_W - BOX_SIZE) / 2;
+    const int16_t top = (DISPLAY_H - BOX_SIZE) / 2;
+    const float cx = DISPLAY_W / 2, cy = DISPLAY_H / 2;
+    const float sx = _sky_x, sy = _sky_y; // to the sky
+    const float tx = -sy, ty = sx;        // along the horizon, to the right when level
+    const float off = PX_PER_DEG * _pitch;
+    // a point on the ladder line of pitch p, u along it
+    auto at = [&](float p, float u, float &x, float &y) {
+        const float d = PX_PER_DEG * p - off;
+        x = cx + d * sx + u * tx;
+        y = cy + d * sy + u * ty;
+    };
+
+    for ( int16_t y0 = top; y0 < top + BOX_SIZE; y0 += TILE_ROWS ) {
+        const int16_t h = std::min<int16_t>(TILE_ROWS, top + BOX_SIZE - y0);
+        Lcd.setBackground(COLOR_EARTH);
+        if ( ! Lcd.beginTile(BoundingBox(left, y0, BOX_SIZE, h)) ) {
+            continue;
+        }
+        // the sky: the tile clipped to where the pitch above the horizon is positive
+        {
+            const float rx[4] = { left - 1.f, left + BOX_SIZE + 1.f, left + BOX_SIZE + 1.f, left - 1.f };
+            const float ry[4] = { y0 - 1.f, y0 - 1.f, y0 + h + 1.f, y0 + h + 1.f };
+            float xs[IpsCanvas::MAX_VERTICES], ys[IpsCanvas::MAX_VERTICES];
+            int n = 0;
+            for ( int i = 0; i < 4; i++ ) {
+                const int j = (i + 1) % 4;
+                const float fi = sx * (rx[i] - cx) + sy * (ry[i] - cy) + off;
+                const float fj = sx * (rx[j] - cx) + sy * (ry[j] - cy) + off;
+                if ( fi > 0.f ) {
+                    xs[n] = rx[i]; ys[n++] = ry[i];
+                }
+                if ( (fi > 0.f) != (fj > 0.f) ) {
+                    const float k = fi / (fi - fj);
+                    xs[n] = rx[i] + k * (rx[j] - rx[i]);
+                    ys[n++] = ry[i] + k * (ry[j] - ry[i]);
+                }
+            }
+            if ( n >= 3 ) {
+                Lcd.setColor(COLOR_SKYBLUE);
+                Lcd.fillPolygonAA(xs, ys, n);
+            }
+        }
+        float x0, y0f, x1, y1;
+        Lcd.setFont(Font::Sans17);
+        Lcd.setTextAlign(TextAlign::Center);
+        for ( int16_t p = -80; p <= 80; p += 10 ) {
+            if ( p == 0 || std::fabs(PX_PER_DEG * p - off) > R + 10 ) {
+                continue;
+            }
+            const float half = (p % 20 ? LADDER_SHORT : LADDER_LONG) / 2.f;
+            Lcd.setColor(COLOR_ORANGE);
+            at(p, -half, x0, y0f);
+            at(p, half, x1, y1);
+            stroke(x0, y0f, x1, y1, 1.5f);
+            if ( p % 20 == 0 ) {
+                // upright, beside the turned line's right end
+                char buf[4];
+                snprintf(buf, sizeof(buf), "%d", std::abs(p));
+                const int16_t w = Lcd.textWidth(buf);
+                at(p, half + LABEL_GAP + w / 2.f, x0, y0f);
+                Lcd.drawText(fast_iroundf(x0 - w / 2.f), fast_iroundf(y0f), buf);
+            }
+        }
+
+        // the bank scale, fixed, and its pointer, turned with the horizon
+        Lcd.setColor(COLOR_WHITE);
+        for ( int8_t b : BANK_TICKS ) {
+            const float a = Units::deg_to_rad((float)b);
+            const float r0 = b % 30 ? R - 6 : R - 12;
+            stroke(cx + r0 * std::sin(a), cy - r0 * std::cos(a), cx + (R - 1) * std::sin(a), cy - (R - 1) * std::cos(a), 2.f);
+        }
+        {
+            const float xs[3] = { cx + (R - 14) * sx, cx + (R - 24) * sx - 6 * tx, cx + (R - 24) * sx + 6 * tx };
+            const float ys[3] = { cy + (R - 14) * sy, cy + (R - 24) * sy - 6 * ty, cy + (R - 24) * sy + 6 * ty };
+            Lcd.setColor(COLOR_ORANGE);
+            Lcd.fillPolygonAA(xs, ys, 3);
+        }
+
+        // the glider
+        const int16_t gx = DISPLAY_W / 2;
+        const int16_t gy = DISPLAY_H / 2;
+        Lcd.setColor(COLOR_WHITE);
+        Lcd.drawCircle(gx, gy, 3);
+        Lcd.drawCircle(gx, gy, 4);
+        Lcd.fillRect(gx, gy - 9, 1, 4);
+        Lcd.fillRect(gx + 13, gy, 30, 2);
+        Lcd.fillRect(gx - 43, gy, 30, 2);
+        Lcd.fillRect(gx + 13, gy, 2, 4);
+        Lcd.fillRect(gx - 14, gy, 2, 4);
+        Lcd.drawLine(gx + 43, gy, gx + 49, gy - 4);
+        Lcd.drawLine(gx + 43, gy + 1, gx + 49, gy - 4);
+        Lcd.drawLine(gx - 43, gy, gx - 49, gy - 4);
+        Lcd.drawLine(gx - 43, gy + 1, gx - 49, gy - 4);
+
+        // round: the rim, and the screen's background outside
+        Lcd.setColor(COLOR_MGREY);
+        Lcd.fillRingAA(cx, cy, R - 1.5f, R);
+        Lcd.setColor(COLOR_BLACK);
+        Lcd.fillRingAA(cx, cy, R, R * 1.5f);
+        Lcd.endTile();
+    }
+    Lcd.setBackground(COLOR_BLACK);
 }
 
 void HorizonPage::draw( Quaternion q )
 {
     if ( _DIRTY ) {
         Display->clear();
-        previous_horizon_line = Line();
+        _drawn = false;
+        _bank_shown = _pitch_shown = INT16_MIN;
+        heading_old = -1;
+        track_old = -1;
     }
 
-    // draw sky and earth and panel
-    Horizon l(q);
-    if ( ! l.similar(previous_horizon_line) || _DIRTY ) {
-        Polygon above, below, opta, optb;
-        clipPolygonByLine(horizon_box, 4, l, above, below);
+    // the screen direction to the sky and the pitch, as Horizon has them; at a vertical pitch the last direction
+    const vector_f up = q.rotate(vector_f(0, 0, -1));
+    const float n = std::hypot(up.y, up.z);
+    float sx = _sky_x, sy = _sky_y;
+    if ( n > 1e-3f ) {
+        sx = up.y / n;
+        sy = up.z / n;
+    }
+    const degree_t pitch = Units::rad_to_deg(std::asin(std::clamp(up.x, -1.f, 1.f)));
+    if ( ! _drawn || std::fabs(pitch - _pitch) > 0.3f || std::fabs(sx * _sky_y - sy * _sky_x) > 0.005f
+        || sx * _sky_x + sy * _sky_y < 0.f ) {
+        _sky_x = sx;
+        _sky_y = sy;
+        _pitch = pitch;
+        drawDisc();
+        _drawn = true;
+    }
 
-        if ( previous_horizon_line.isDefined() ) {
-            // also clip the previous horizon line for a minimal transition
-            Line shifted = previous_horizon_line;
-            shifted._d += 1.0f;   // 1 Pixel down 
-
-            clipPolygonByLine(above.pts, above.n, shifted, optb, opta);
-            Lcd.setColor(COLOR_SKYBLUE);
-            Lcd.fillPolygon(opta);
-            shifted._d -= 2.0f;   // 1-2 = -1 so 1 pixel up 
-            clipPolygonByLine(below.pts, below.n, shifted, optb, opta);
-            Lcd.setColor(COLOR_EARTH);
-            Lcd.fillPolygon(optb);
-        }
-        else {
-            ESP_LOGI(FNAME, "First draw full horizon");
-            Lcd.setColor(COLOR_SKYBLUE);
-            Lcd.fillPolygon(above);
-            Lcd.setColor(COLOR_EARTH);
-            Lcd.fillPolygon(below);
-        }
-
-        // --- aircraft symbol ---
-        const int16_t cx = DISPLAY_W / 2;
-        const int16_t cy = DISPLAY_H / 2;
-        Lcd.setColor(COLOR_WHITE);
-        // center ring
-        Lcd.drawCircle(cx, cy, 3);
-        Lcd.drawCircle(cx, cy, 4);
-
-        // small top post
-        Lcd.fillRect(cx, cy - 9, 1, 4);
-
-        // wings
-        Lcd.fillRect(cx + 13, cy, 30, 1);
-        Lcd.fillRect(cx + 13, cy + 1, 30, 1);
-
-        Lcd.fillRect(cx - 43, cy, 30, 1);
-        Lcd.fillRect(cx - 43, cy + 1, 30, 1);
-
-        // vertical hooks near fuselage
-        Lcd.fillRect(cx + 13, cy, 1, 4);
-        Lcd.fillRect(cx + 14, cy, 1, 4);
-        Lcd.fillRect(cx - 13, cy, 1, 4);
-        Lcd.fillRect(cx - 14, cy, 1, 4);
-
-        // wing tips upwards
-        Lcd.drawLine(cx + 43, cy, cx + 49, cy - 4);
-        Lcd.drawLine(cx + 43, cy + 1, cx + 49, cy - 4);
-        Lcd.drawLine(cx - 43, cy, cx - 49, cy - 4);
-        Lcd.drawLine(cx - 43, cy + 1, cx - 49, cy - 4);
-
-
-        constexpr int16_t full_len = 44;
-        constexpr int16_t short_len = (int)(full_len * 0.3f);
-        constexpr float PX_PER_5DEG = 9.0f;
-
-        // text config
-        Lcd.setFont(Font::Sans17);   // small, readable
-        Lcd.setTextAlign(TextAlign::Center);
-        constexpr int16_t gap = 8; // space between line and number
-
-        for (int16_t deg = -45; deg <= 45; deg += 5) {
-
-            if (deg == 0) continue;
-            if (deg == 5)
-                Lcd.setColor(COLOR_WHITE);
-            else
-                Lcd.setColor(COLOR_ORANGE);
-
-            int16_t y = cy - (int)((deg / 5.0f) * PX_PER_5DEG);
-            int16_t len = (!(deg % 10) ? full_len : short_len);
-
-            // draw pitch tick line
-            Lcd.fillRect(cx - len/2, y, len, 1);
-
-            // numbers only for 20deg
-            int absDeg = abs(deg);
-            if (absDeg == 30) {
-                char buf[4];
-                sprintf(buf, "%d", absDeg);
-                int16_t str_w = Lcd.textWidth(buf);
-
-                // left number
-                int tx = cx - len/2 - gap - str_w;
-                // choose background color
-                if (l.fct(Point(tx + str_w / 2, y)) > 0.f) {
-                    Lcd.setBackground(COLOR_SKYBLUE); // bg color sky
-                } else {
-                    Lcd.setBackground(COLOR_EARTH);   // bg color earth
-                }
-                Lcd.drawText(cx - len/2 - gap - str_w, y, buf);
-
-                // right number
-                tx = cx + len/2 + gap;
-                // choose background color
-                if (l.fct(Point(tx + str_w / 2, y)) > 0.f) {
-                    Lcd.setBackground(COLOR_SKYBLUE); // bg color sky
-                } else {
-                    Lcd.setBackground(COLOR_EARTH);   // bg color earth
-                }
-                Lcd.drawText(cx + len/2 + gap, y, buf);
-            }
-        }
-        Lcd.setBackground(COLOR_BLACK);
-
-        // --- bank label ---
-        Lcd.setBackground(COLOR_BLACK); // bg color
-        Lcd.setFont(Font::Sans18);
-        Lcd.setTextAlign(TextAlign::Bottom);
-        Lcd.setColor(COLOR_HEADER);
-        int baseY = DISPLAY_H / 2 - BOX_SIZE / 2 - 10;
-        Lcd.drawText((DISPLAY_W-BOX_SIZE)/2, baseY-4, "BANK");
-        char buf[20];
-        // --- bank value
-        int roll = fast_iroundf(ahrsSensor->getRollDeg());
-        Lcd.setFont(Font::Sans28);
-        snprintf(buf, sizeof(buf), " % 4d", roll);
-        int strWidth = Lcd.textWidth(buf);
-        Lcd.setColor(COLOR_WGREY);
-        int16_t x = DISPLAY_W / 2 - strWidth / 2 +5;
-        x += Lcd.drawText(x, baseY, buf);
-        Lcd.setColor(COLOR_HEADER);
-        Lcd.drawText(x, baseY, "'  ");
-
-        previous_horizon_line = l;
+    char buf[16];
+    const int16_t bank = fast_iroundf(ahrsSensor->getRollDeg());
+    if ( bank != _bank_shown ) {
+        snprintf(buf, sizeof(buf), "%d'", bank);
+        corner(TOP_LEFT, "BANK", COLOR_HEADER, buf, COLOR_WGREY);
+        _bank_shown = bank;
+    }
+    const int16_t ipitch = fast_iroundf(pitch);
+    if ( ipitch != _pitch_shown ) {
+        snprintf(buf, sizeof(buf), "%d'", ipitch);
+        corner(TOP_RIGHT, "PITCH", COLOR_HEADER, buf, COLOR_WGREY);
+        _pitch_shown = ipitch;
     }
 
     _DIRTY = false;
@@ -263,20 +317,7 @@ void HorizonPage::draw( Quaternion q )
     bool valid = heading_tru.getValid() && GpsVSensor::getValid();
     if ( _show_adjustment > 0 ) {
         // show GAA adjustment for a few seconds
-        int16_t ypos = std::min((DISPLAY_H + BOX_SIZE) / 2 + 25, DISPLAY_H - 10);
-        if ( mountEstimator ) {
-            drawAdjustment(ypos);
-        }
-        else {
-            Lcd.setFont(Font::Sans20);
-            char buf[30];
-            snprintf(buf, sizeof(buf), "% 2.1f'  ", glider_ground_aa.get());
-            Lcd.setColor(COLOR_LBBLUE);
-            int16_t x = (DISPLAY_W - BOX_SIZE) / 2;
-            x += Lcd.drawText(x, ypos, "Pitch Adjust: ");
-            Lcd.setColor(COLOR_WHITE);
-            Lcd.drawText(x, ypos, buf);
-        }
+        drawAdjustment();
         _show_adjustment--;
         if ( _show_adjustment == 0 ) {
             _DIRTY = true;
@@ -284,45 +325,37 @@ void HorizonPage::draw( Quaternion q )
         }
     }
     else {
-        // --- Magnetic Heading (HDG) / Track (TRK) ---
+        // the true heading (HDG), from the compass or the GPS track and the wind correction angle
         if (valid) {
-            int heading;
-            bool isMag = heading_tru.getValid();
-            if (isMag) {
-                heading = fast_iroundf(Units::rad_to_deg(heading_tru.get()));
-            } else {
-                heading = fast_iroundf(Units::rad_to_deg(gnd_course.get()));
-            }
+            const int heading = fast_iroundf(Units::rad_to_deg(heading_tru.get()));
             if (heading >= 0 && (heading != heading_old || !was_valid)) {
-                int16_t baseY = (DISPLAY_H + BOX_SIZE) / 2 + 25;
-                // hdg/trk label
-                Lcd.setFont(Font::Sans18);
-                Lcd.setColor(COLOR_HEADER);
-                Lcd.drawText((DISPLAY_W - BOX_SIZE) / 2, baseY + 3, isMag ? "HDG" : "TRK");
-                // hdg/trk value
-                Lcd.setFont(Font::Sans28);
-                Lcd.setColor(COLOR_WGREY);
-                char buf[20];
-                snprintf(buf, sizeof(buf), " % 4d'", heading);
-                int16_t strWidth = Lcd.textWidth(buf);
-                Lcd.drawText((DISPLAY_W / 2) - strWidth / 2 +5, baseY + 7, buf);
+                snprintf(buf, sizeof(buf), "%d'", heading);
+                corner(BOTTOM_LEFT, "HDG", COLOR_HEADER, buf, COLOR_WGREY);
                 heading_old = heading;
             }
-
-        } else {
-            // clear display when signal lost ---
-            if (was_valid) {
-                int baseY = DISPLAY_H / 2 + BOX_SIZE / 2;
-                Lcd.setColor(COLOR_BLACK);
-                Lcd.fillRect((DISPLAY_W - BOX_SIZE) / 2, baseY, BOX_SIZE, 40);
-                heading_old = -1;   // force redraw when signal returns
+        } else if (was_valid) {
+            // clear when the signal is lost
+            corner(BOTTOM_LEFT, "", COLOR_HEADER, "", COLOR_WGREY);
+            heading_old = -1;   // force redraw when signal returns
+        }
+        // the GPS track (TRK)
+        if (GpsVSensor::getValid()) {
+            const int track = fast_iroundf(Units::rad_to_deg(gnd_course.get()));
+            if (track >= 0 && track != track_old) {
+                snprintf(buf, sizeof(buf), "%d'", track);
+                corner(BOTTOM_RIGHT, "TRK", COLOR_HEADER, buf, COLOR_WGREY);
+                track_old = track;
             }
+        } else if (track_old != -1) {
+            corner(BOTTOM_RIGHT, "", COLOR_HEADER, "", COLOR_WGREY);
+            track_old = -1;
         }
     }
 
     was_valid = valid;
 
 #ifdef HORIZON_TEST
+    Horizon l(q);
     // axes for testing
     vector_f north = {500,0,0};
     vector_f east  = {500,20,0};
