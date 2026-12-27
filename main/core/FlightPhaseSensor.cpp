@@ -19,7 +19,8 @@ FlightPhaseSensor *flightPhaseSensor = nullptr;
 
 FlightPhaseSensor::FlightPhaseSensor() :
     SensorBase(100, 1),
-    _launch(flightPhase)
+    _launch(flightPhase),
+    _circling(flightPhase)
 {
     // virtual sensor, post processing only, after the AHRS and the airspeed
     _id = SensorId(SensorType::FLIGHT_PHASE, 11);
@@ -29,6 +30,7 @@ bool FlightPhaseSensor::setup()
 {
     flightPhase.reset();
     _launch.reset();
+    _circling.reset();
     return true;
 }
 
@@ -38,4 +40,7 @@ void FlightPhaseSensor::postProcess()
     _launch.setMinSinkSpeed(Speed2Fly.getStaticMinsinkSpeed());
     _launch.step({ (uint32_t)Clock::getMillis(), airborne.get() != 0, statp.get(), ias.get(), tas.get(),
         ahrsSensor ? ahrsSensor->getPitch() : 0.f, accSensor ? accSensor->get().x : 0.f });
+    // the AHRS's turn rate is ENU, counter-clockwise positive
+    _circling.step({ (uint32_t)Clock::getMillis(), statp.get(), tas.get(),
+        ahrsSensor ? -Units::deg_to_rad(ahrsSensor->getCircleOmegaENUDeg()) : 0.f });
 }

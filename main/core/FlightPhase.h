@@ -69,13 +69,23 @@ public:
     meter_t releaseAlt() const { return _release_alt; } // pressure altitude
     bool released() const { return _release_ms != 0; }
 
+    // the last finished thermal, set by the circling detector before it proposes the change that ends it
+    struct Thermal {
+        uint32_t start_ms = 0, end_ms = 0;
+        meter_t  gain = 0.f;            // of the total energy height
+        mps_t    climb = 0.f;           // gain over the time
+    };
+    void setThermal(uint32_t start_ms, uint32_t end_ms, meter_t gain, mps_t climb);
+    const Thermal& lastThermal() const { return _thermal; }
+    uint16_t thermals() const { return _thermals; } // of the flight
+
     bool addListener(Listener l);
 
     static const char* name(Phase p);
     static const char* name(LaunchType t);
 
 private:
-    static bool allowed(Phase from, Phase to);
+    static bool allowed(Phase from, Phase to, PhaseSource src);
 
     Phase _phase = Phase::GROUND;
     uint32_t _since_ms = 0;
@@ -84,6 +94,8 @@ private:
     uint32_t _takeoff_ms = 0;
     uint32_t _release_ms = 0;
     meter_t _release_alt = 0.f;
+    Thermal _thermal;
+    uint16_t _thermals = 0;
     Listener _listeners[MAX_LISTENERS] = {};
 };
 

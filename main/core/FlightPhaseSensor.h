@@ -9,6 +9,7 @@
 #pragma once
 
 #include "LaunchDetector.h"
+#include "CirclingDetector.h"
 #include "sensor/SensorBase.h"
 
 //
@@ -29,6 +30,7 @@ public:
 
 private:
     LaunchDetector _launch;
+    CirclingDetector _circling;
 };
 
 extern FlightPhaseSensor *flightPhaseSensor;

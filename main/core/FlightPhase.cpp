@@ -19,13 +19,18 @@ void FlightPhase::reset()
     _launch = LaunchType::UNKNOWN;
     _takeoff_ms = _release_ms = 0;
     _release_alt = 0.f;
+    _thermal = Thermal();
+    _thermals = 0;
 }
 
 // A launch starts on ground only. Anything airborne follows from the ground as well: a log or a reboot in flight
-// starts with no launch.
-bool FlightPhase::allowed(Phase from, Phase to)
+// starts with no launch. Circling moves nothing on ground nor in the launch: an aerotow circles too.
+bool FlightPhase::allowed(Phase from, Phase to, PhaseSource src)
 {
     if ( from == to || to == Phase::NUM ) {
+        return false;
+    }
+    if ( src == PhaseSource::CIRCLING && (from == Phase::GROUND || from == Phase::LAUNCH) ) {
         return false;
     }
     if ( to == Phase::LAUNCH ) {
@@ -36,7 +41,7 @@ bool FlightPhase::allowed(Phase from, Phase to)
 
 bool FlightPhase::propose(Phase to, PhaseSource src, uint32_t t_ms)
 {
-    if ( ! allowed(_phase, to) ) {
+    if ( ! allowed(_phase, to, src) ) {
         return false;
     }
     if ( t_ms < _since_ms ) {
@@ -49,6 +54,8 @@ bool FlightPhase::propose(Phase to, PhaseSource src, uint32_t t_ms)
         _takeoff_ms = t_ms;
         _release_ms = 0;
         _release_alt = 0.f;
+        _thermal = Thermal();
+        _thermals = 0;
     }
     _phase = to;
     _since_ms = t_ms;
@@ -68,6 +75,12 @@ void FlightPhase::setLaunch(LaunchType t, uint32_t takeoff_ms, uint32_t release_
     _takeoff_ms = takeoff_ms;
     _release_ms = release_ms;
     _release_alt = release_alt;
+}
+
+void FlightPhase::setThermal(uint32_t start_ms, uint32_t end_ms, meter_t gain, mps_t climb)
+{
+    _thermal = { start_ms, end_ms, gain, climb };
+    _thermals++;
 }
 
 bool FlightPhase::addListener(Listener l)
