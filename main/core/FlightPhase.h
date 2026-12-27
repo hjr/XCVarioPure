@@ -72,10 +72,11 @@ public:
     // the last finished thermal, set by the circling detector before it proposes the change that ends it
     struct Thermal {
         uint32_t start_ms = 0, end_ms = 0;
+        meter_t  base = 0.f;            // total energy height at the start (pressure altitude + TAS²/2g)
         meter_t  gain = 0.f;            // of the total energy height
         mps_t    climb = 0.f;           // gain over the time
     };
-    void setThermal(uint32_t start_ms, uint32_t end_ms, meter_t gain, mps_t climb);
+    void setThermal(uint32_t start_ms, uint32_t end_ms, meter_t base, meter_t gain, mps_t climb);
     const Thermal& lastThermal() const { return _thermal; }
     uint16_t thermals() const { return _thermals; } // of the flight
 

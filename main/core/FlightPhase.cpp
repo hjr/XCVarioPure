@@ -77,9 +77,9 @@ void FlightPhase::setLaunch(LaunchType t, uint32_t takeoff_ms, uint32_t release_
     _release_alt = release_alt;
 }
 
-void FlightPhase::setThermal(uint32_t start_ms, uint32_t end_ms, meter_t gain, mps_t climb)
+void FlightPhase::setThermal(uint32_t start_ms, uint32_t end_ms, meter_t base, meter_t gain, mps_t climb)
 {
-    _thermal = { start_ms, end_ms, gain, climb };
+    _thermal = { start_ms, end_ms, base, gain, climb };
     _thermals++;
 }
 

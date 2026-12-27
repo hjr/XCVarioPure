@@ -41,7 +41,7 @@ void CirclingDetector::endThermal(uint32_t t_ms, float e)
 {
     const float dur = (t_ms - _th_t) * 0.001f;
     const meter_t gain = e - _th_e;
-    _fp.setThermal(_th_t, t_ms, gain, dur > 1.f ? gain / dur : 0.f);
+    _fp.setThermal(_th_t, t_ms, _th_e, gain, dur > 1.f ? gain / dur : 0.f);
 }
 
 void CirclingDetector::step(const Input &in)

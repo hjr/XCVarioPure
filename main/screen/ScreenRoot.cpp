@@ -18,6 +18,7 @@
 #include "setup/SubMenuImu.h"
 #include "setup/SubMenuOTA.h"
 #include "setup/SetupNG.h"
+#include "core/AutoMC.h"
 #include "IpsDisplay.h"
 #include "driver/audio/ESPAudio.h"
 
@@ -184,8 +185,17 @@ void ScreenRoot::rot(int count)
     
     // ESP_LOGI(FNAME,"root: rot");
     if (rot_default.get() == 1) {
-        // MC Value
-        MC.setCheckRange(MC.get() + 0.1 * count);
+        if ( mc_mode.get() != MC_MANUAL ) {
+            // the auto MC strategy, defensive to speed; manual only in the menu
+            const int m = std::clamp(mc_mode.get() + (count > 0 ? 1 : -1), (int)MC_DEFENSIVE, (int)MC_SPEED);
+            if ( m != mc_mode.get() ) {
+                mc_mode.set(m);
+            }
+        }
+        else {
+            // MC Value
+            MC.setCheckRange(MC.get() + 0.1 * count);
+        }
     }
     else {
         // Volume

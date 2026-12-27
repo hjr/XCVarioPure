@@ -19,6 +19,7 @@
 #include "core/VarioFilter.h"
 #include "core/ClimbStats.h"
 #include "core/FlightPhaseSensor.h"
+#include "core/AutoMC.h"
 #include "sensor/gps/GpsVSensor.h"
 #include "sensor/mag/MagVSensor.h"
 #include "comm/OneWireBus.h"
@@ -1106,6 +1107,7 @@ void system_startup(void *args){
             flightPhaseSensor = new FlightPhaseSensor();
             flightPhaseSensor->setup();
             SensorRegistry::registerSensor(flightPhaseSensor);
+            AutoMC::setup();
         }
     }
 

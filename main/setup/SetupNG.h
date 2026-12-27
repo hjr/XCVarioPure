@@ -246,6 +246,7 @@ extern SetupNG<int>  		airborne;
 
 extern SetupNG<mps_t>  		s2f_ideal;
 extern SetupNG<int>  		s2f_switch_mode;
+extern SetupNG<int>         mc_mode;        // McMode: manual, or an auto MC strategy
 extern SetupNG<kmh_t>  		s2f_threshold;
 extern SetupNG<float>  		s2f_flap_pos;
 

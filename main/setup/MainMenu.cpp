@@ -18,6 +18,7 @@
 #include "SubMenuCompassWind.h"
 #include "SubMenuGlider.h"
 #include "SubMenuFlap.h"
+#include "core/AutoMC.h"
 #include "SubMenuImu.h"
 #include "SubMenuOTA.h"
 #include "setup/specific/ShowBootMsg.h"
@@ -1072,10 +1073,20 @@ static void system_menu_create(SetupMenu *sye) {
 
 void setup_create_root(SetupMenu *top) {
 	ESP_LOGI(FNAME,"setup_create_root()");
+	SetupMenuSelect *mcm = new SetupMenuSelect("MC Mode", RST_NONE, nullptr, &mc_mode);
+	mcm->setHelp("Manual: the MC as set. Defensive, Roll, Speed: the MC follows the average climb, "
+		"half of it, three quarters, all of it, renewed at the release and after each thermal. "
+		"With the knob on MC it steps the strategy");
+	for ( int m = MC_MANUAL; m < MC_NUM_MODES; m++ ) {
+		static const char *const N[MC_NUM_MODES] = { "Manual", "Defensive", "Roll", "Speed" };
+		mcm->addEntry(N[m], m);
+	}
+	top->addEntry(mcm);
 	if (rot_default.get() == 0) {
 		SetupMenuValFloat *mc = new SetupMenuValFloat("MC", "", nullptr, &MC);
 		mc->setHelp(
-				"Mac Cready value for optimum cruise speed or average climb rate");
+				"Mac Cready value for optimum cruise speed or average climb rate. In an auto MC mode the next "
+				"thermal's end sets it anew");
 		mc->setPrecision(1);
 		mc->setTerminateMenu();
 		top->addEntry(mc);

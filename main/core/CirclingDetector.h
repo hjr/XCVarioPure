@@ -51,6 +51,7 @@ public:
 
     bool circling() const { return _circling; }
     mps_t circleClimb() const { return _climb; }    // over the last full circle, 0 before one
+    meter_t energyHeight() const { return _e_now; } // the last second's, pressure altitude + TAS²/2g
 
 private:
     static constexpr int RING = 64;                 // seconds, two slow circles

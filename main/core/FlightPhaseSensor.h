@@ -31,6 +31,7 @@ public:
 private:
     LaunchDetector _launch;
     CirclingDetector _circling;
+    uint32_t _n = 0;
 };
 
 extern FlightPhaseSensor *flightPhaseSensor;

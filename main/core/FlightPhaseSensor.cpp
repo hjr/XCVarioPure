@@ -9,6 +9,7 @@
 #include "FlightPhaseSensor.h"
 
 #include "S2F.h"
+#include "AutoMC.h"
 #include "sensor/imu/Accelerometer.h"
 #include "sensor/imu/FlightAHRS.h"
 #include "setup/SetupNG.h"
@@ -43,4 +44,7 @@ void FlightPhaseSensor::postProcess()
     // the AHRS's turn rate is ENU, counter-clockwise positive
     _circling.step({ (uint32_t)Clock::getMillis(), statp.get(), tas.get(),
         ahrsSensor ? -Units::deg_to_rad(ahrsSensor->getCircleOmegaENUDeg()) : 0.f });
+    if ( ++_n % 10 == 0 ) {
+        AutoMC::second(_circling.energyHeight());
+    }
 }
