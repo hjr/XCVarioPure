@@ -351,9 +351,6 @@ static int s2fModeChange(SetupMenuSelect* p) {
     }
     return 0;
 }
-static int s2fModeChangeF(SetupMenuValFloat* p) {
-    return s2fModeChange(nullptr);
-}
 
 int unitChangeS(SetupMenuSelect* p) {
     Units::setAll();
@@ -441,14 +438,15 @@ static void vario_menu_create_s2f(SetupMenu *top) {
 	top->addEntry(blck);
 
 	SetupMenuSelect *s2fmod = new SetupMenuSelect("S2F Mode", RST_NONE, s2fModeChange, &s2f_switch_mode);
-	s2fmod->setHelp("Select data source for switching between S2F and Vario modes");
+	s2fmod->setHelp("Select data source for switching between S2F and Vario modes. Auto: S2F in straight flight after the "
+		"release, Vario when circling, in ridge and wave (climbing in a wind over 30 km/h) and when slowing down for a "
+		"lift, sooner in rough air. Auto early goes to Vario "
+		"sooner and back later, Auto late the other way round");
 	s2fmod->addEntry("Manual", AM_MANUALLY);
-	s2fmod->addEntry("AutoSpeed", AM_AUTOSPEED);
-	if ( FLAP ) {
-		s2fmod->addEntry("AutoFlap", AM_FLAP); // not dynamic, exit setup to change
-	}
     if ( XcvCaps::haveCap(XcvCaps::AHRS_CAP) ) {
-        s2fmod->addEntry("AutoTurn", AM_AHRS);
+        s2fmod->addEntry("Auto early", AM_AUTO_EARLY);
+        s2fmod->addEntry("Auto", AM_AUTO);
+        s2fmod->addEntry("Auto late", AM_AUTO_LATE);
     }
 	s2fmod->addEntry("Vario fix", AM_VARIO);
 	s2fmod->addEntry("Cruise fix", AM_S2F);
@@ -462,25 +460,6 @@ static void vario_menu_create_s2f(SetupMenu *top) {
 	s2fsw->addEntry("Switch Invert", S2F_HW_SWITCH_INVERTED);
 	s2fsw->addEntry("Push Button", S2F_HW_PUSH_BUTTON);
 
-	SetupMenuValFloat *autospeed = new SetupMenuValFloat("AutoSpeed", "", nullptr, &s2f_threshold, RST_NONE, false);
-	top->addEntry(autospeed);
-	autospeed->setHelp("Transition speed for the AutoSpeed S2F switch");
-
-	if ( Flap::sensAvailable() ) {
-		SetupMenuValFloat *s2f_flap = new SetupMenuValFloat("AutoFlap Pos.", "flp", nullptr, &s2f_flap_pos, RST_NONE, false);
-		top->addEntry(s2f_flap);
-        s2f_flap->setPrecision(1);
-		s2f_flap->setHelp("Precise flap position for the AutoFlap S2F switch");
-	}
-
-    if ( XcvCaps::haveCap(XcvCaps::AHRS_CAP) ) {
-        SetupMenuValFloat *s2f_gyro = new SetupMenuValFloat("AutoTurn Rate", "°/s", nullptr, &s2f_gyro_deg, RST_NONE, false);
-        top->addEntry(s2f_gyro);
-        s2f_gyro->setHelp("Turnrate for the AutoTurnrate switch");
-    }
-	SetupMenuValFloat *s2flag = new SetupMenuValFloat("Switch Lag", "sec", s2fModeChangeF, &s2f_auto_lag, RST_NONE, false);
-	s2flag->setHelp("Lag to delay the auto switch event (2-20sec)");
-	top->addEntry(s2flag);
 }
 
 static int ecomp_learn_restart(SetupAction *p) {

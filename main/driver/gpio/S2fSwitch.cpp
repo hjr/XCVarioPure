@@ -13,14 +13,17 @@
 #include "setup/SetupNG.h"
 #include "screen/UiEvents.h"
 #include "screen/DrawDisplay.h"
-#include "Flap.h"
 #include "sensor/imu/FlightAHRS.h"
+#include "core/FlightPhaseSensor.h"
+#include "core/FlightPhase.h"
+#include "setup/SetupCommon.h"
 #include "logdefnone.h"
 
+#include <cmath>
+
 // auto switch filters
-static bool Speed();
-static bool Flap();
-static bool Omega();
+static bool PhaseS2f();
+static int sniff_level = SniffDetector::NORMAL;
 
 S2fSwitch *S2FSWITCH = nullptr;
 
@@ -115,21 +118,23 @@ void S2fSwitch::updateSwitchSetup()
 
     // setup auto switches
     _auto_lag = 0;
+    _auto_lag_vario = 0;
     _auto_state = CRMOD.getCMode(); // init event signalling state
     CRMOD.unlockCMode();
     switch (s2f_switch_mode.get())
     {
     case AM_AUTOSPEED:
-        _auto_lag = static_cast<int>(s2f_auto_lag.get());
-        auto_plug = Speed;
-        break;
     case AM_FLAP:
-        _auto_lag = static_cast<int>(s2f_auto_lag.get());
-        auto_plug = Flap;
-        break;
     case AM_AHRS:
-        _auto_lag = static_cast<int>(s2f_auto_lag.get());
-        auto_plug = Omega;
+    case AM_AUTO_EARLY:
+    case AM_AUTO:
+    case AM_AUTO_LATE:
+        // a client has no flight phase: it follows the master's cruise mode
+        sniff_level = s2f_switch_mode.get() >= AM_AUTO_EARLY ? s2f_switch_mode.get() - AM_AUTO_EARLY
+            : (int)SniffDetector::NORMAL;
+        _auto_lag = SniffDetector::LEVEL[sniff_level].lag_s2f;
+        _auto_lag_vario = SniffDetector::LEVEL[sniff_level].lag_vario;
+        auto_plug = SetupCommon::isClient() ? nullptr : PhaseS2f;
         break;
     case AM_VARIO:
     case AM_S2F:
@@ -150,36 +155,16 @@ bool S2fSwitch::getRawState()
 
 //////////////
 // auto switch filter
-bool Speed()
+
+// S2F in straight flight after the release: vario on ground, in the launch and the approach, when turning, while
+// sniffing and in ridge and wave. The circling phase itself comes too late for the switch: its end is known 10 s
+// after it (RESULTS-2026-12-27-s2f-switch.md)
+bool PhaseS2f()
 {
-    if (ias.get() < Units::kmh_to_mps(s2f_threshold.get()))
-    {
-        return false; // vario mode
-    }
-    else
-    {
-        return true;
-    }
-}
-bool Flap()
-{
-    if (FLAP) 
-    {
-        return flap_pos.get() < s2f_flap_pos.get();
-    }
-    return true;
-}
-bool Omega()
-{
-    dps_t ref = s2f_gyro_deg.get();
-    if ( ahrsSensor && abs(ahrsSensor->getCircleOmegaENUDeg()) < ref)
-    {
-        return true;
-    }
-    else
-    {
-        return false;
-    }
+    const Phase p = flightPhase.phase();
+    return flightPhaseSensor && ahrsSensor && FlightPhase::freeFlight(p) && p != Phase::RIDGE && p != Phase::WAVE
+        && std::fabs(Units::deg_to_rad(ahrsSensor->getCircleOmegaENUDeg())) < SniffDetector::STRAIGHT
+        && ! flightPhaseSensor->sniffing(sniff_level);
 }
 
 // call once a second
@@ -193,7 +178,7 @@ void S2fSwitch::checkCruiseMode()
         if (cm != _auto_state)
         {
             // if (_lag_counter == (_auto_lag / (_auto_state ? 2 : 1))) // go twice as fast into vario mode, as out of it
-            if (_lag_counter == _auto_lag )
+            if (_lag_counter == (cm ? _auto_lag : _auto_lag_vario))
             {
                 _auto_state = cm;
                 ESP_LOGI(FNAME, "New S2F auto mode: %d", cm);

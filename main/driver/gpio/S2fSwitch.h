@@ -31,7 +31,8 @@ private:
     // active auto switch filter
     bool (*auto_plug)();
     bool _auto_state = true;
-    int16_t _auto_lag;
+    int16_t _auto_lag;      // checks to S2F
+    int16_t _auto_lag_vario; // to vario
     int16_t _lag_counter = 0;
 
     // switch polling
