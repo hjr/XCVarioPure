@@ -229,6 +229,15 @@ bool SetupNG<T>::setCheckRange( T aval, bool dosync, bool doAct ) {
     return set( aval, dosync, doAct );
 }
 
+template <typename T>
+bool SetupNG<T>::setUnstored( T aval ) {
+    const bool dirty = getDirty();
+    set( aval, false );
+    sync();
+    flags._dirty = dirty;
+    return true;
+}
+
 // All the instantiations we need
 template class SetupNG<float>;
 template class SetupNG<int>;

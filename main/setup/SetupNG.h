@@ -153,6 +153,9 @@ class SetupNG : public SetupCommon {
     T get() const { return _value; }
     bool set(T aval, bool dosync = true, bool doAct = true);
     bool setCheckRange(T aval, bool dosync = true, bool doAct = true);
+    // set, sync and act as set() does, but leave the flash alone: for values the device sets itself in flight, whose
+    // NVS commit would stall the sensor loop
+    bool setUnstored(T aval);
 
     quantity_t quantityType() { return (quantity_t)flags._quant; }
     T getDefault() const { return _default; }

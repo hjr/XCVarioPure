@@ -38,7 +38,7 @@ static void set(const FlightPhase::Thermal *th)
     }
     const mps_t mc = value(mode, average_climb.get(), band.fraction(e_now));
     if ( std::fabs(mc - MC.get()) > 0.01f ) {
-        MC.set(mc);
+        MC.setUnstored(mc); // a flash commit in flight stalls the sensor loop
     }
     char buf[48];
     if ( th ) {
@@ -86,7 +86,7 @@ void second(meter_t e)
     // quietly, in its 0.1 steps
     const mps_t mc = value(MC_DEFENSIVE, average_climb.get(), band.fraction(e));
     if ( std::fabs(mc - MC.get()) > 0.05f ) {
-        MC.set(mc);
+        MC.setUnstored(mc);
     }
 }
 
