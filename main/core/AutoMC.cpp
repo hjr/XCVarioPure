@@ -90,6 +90,18 @@ void second(meter_t e)
     }
 }
 
+void external(mps_t mc)
+{
+    if ( mc_mode.get() != MC_MANUAL ) {
+        mc_mode.setUnstored(MC_MANUAL); // the next boot starts with the user's mode again
+        if ( MBOX ) {
+            MBOX->pushMessage(1, "MC from nav: manual", 5);
+        }
+        ESP_LOGI(FNAME, "MC %.2f from nav, auto MC off", mc);
+    }
+    MC.setCheckRange(mc);
+}
+
 void setup()
 {
     flightPhase.addListener(onPhase);

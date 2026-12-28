@@ -113,4 +113,6 @@ void setup();
 void apply();
 // once a second, the total energy height: the band, and the defensive MC while cruising
 void second(meter_t e);
+// a connected navigation software sets the MC: the auto MC yields to it, the mode turns manual until the next boot
+void external(mps_t mc);
 }

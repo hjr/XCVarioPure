@@ -14,6 +14,7 @@
 #include "comm/Messages.h"
 #include "math/Units.h"
 #include "setup/SetupNG.h"
+#include "core/AutoMC.h"
 #include "logdefnone.h"
 
 
@@ -38,11 +39,16 @@ dl_action_t CambridgeMsg::parseExcl_g(NmeaPlugin *plg)
     }
     else if (s[3] == 'm') {
         ESP_LOGI(FNAME,"parseNMEA, BORGELT, MC modification");
-        mps_t mc = atof(s+4) * 0.1;   // comes in knots*10, unify to knots
-        mc = Units::read(Units::kts, mc);
-        mc =  fast_iroundf(mc * 10.f) / 10.f; // hide rough knot resolution
+        auto knots10_to_mps = [](float k10) {
+            const mps_t mc = Units::read(Units::kts, k10 * 0.1f); // comes in knots*10
+            return fast_iroundf(mc * 10.f) / 10.f; // hide rough knot resolution
+        };
+        const mps_t mc = knots10_to_mps(atof(s+4));
         ESP_LOGI(FNAME,"New MC: %f m/s", mc );
-        MC.set( mc ); // set mc in m/s
+        // our own MC sent back (as in the !w sentence) is no change from the nav
+        if ( mc != knots10_to_mps(int(Units::pipe(MC.get(), Units::kts)*10)) ) {
+            AutoMC::external(mc);
+        }
     }
     else if (s[3] == 'u') {
         int mybugs = 100 - atoi(s+4);

@@ -12,6 +12,7 @@
 #include "comm/Messages.h"
 #include "setup/SetupNG.h"
 #include "setup/CruiseMode.h"
+#include "core/AutoMC.h"
 #include "sensor/imu/Accelerometer.h"
 #include "math/Floats.h"
 #include "math/Units.h"
@@ -65,7 +66,14 @@ dl_action_t SeeYouMsg::gen_query(NmeaPlugin *plg)
         if ( idx == 3 ) { // QNH
             val = Units::read(Units::hpa, val);
         }
-        NVS_ITEM[idx]->setCheckRange(val);
+        if ( idx == 0 ) { // MC
+            if ( std::fabs(val - MC.get()) >= 0.05f ) { // not our own, as sent with one decimal
+                AutoMC::external(val);
+            }
+        }
+        else {
+            NVS_ITEM[idx]->setCheckRange(val);
+        }
         ESP_LOGI(FNAME, "SeeYou set value %.1f", NVS_ITEM[idx]->get());
     }
     else {
