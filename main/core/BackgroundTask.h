@@ -24,7 +24,8 @@ struct CalkTaskJob
             CALK_TASK_EVENT_NUMSAT,
             CALK_TASK_SEND_SENS,
             CALK_TASK_TOY_FEED,
-            CALK_1S_CACHE
+            CALK_1S_CACHE,
+            CALK_TASK_ONEWIRE
     };
 
     uint16_t raw;

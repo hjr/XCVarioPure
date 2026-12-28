@@ -19,6 +19,7 @@
 #include <onewire_crc.h>
 #include <driver/gpio.h>
 
+#include <mutex>
 #include <vector>
 
 // 
@@ -83,6 +84,7 @@ void OneWireBus::ConfigureIntf(int cfg)
 }
 
 void OneWireBus::notifySensorDelete(SensorBase *sensor) {
+    std::lock_guard<SemaphoreMutex> lock(_mutex);
     // cast to known sensor type
     OwSens *s = dynamic_cast<OwSens*>(sensor);
     // remove from my list to not further reference it
@@ -96,6 +98,7 @@ void OneWireBus::notifySensorDelete(SensorBase *sensor) {
 }
 
 SensorBase* OneWireBus::probeAndSetup(uint8_t famid) {
+    std::lock_guard<SemaphoreMutex> lock(_mutex);
 
     // Search for devices
     onewire_device_iter_handle_t iter = nullptr;
@@ -196,8 +199,8 @@ uint8_t OneWireBus::crc8(const uint8_t *data, size_t len)
     return onewire_crc8(0, data, len);
 }
 
-// @brief Group update for all temperature sensors (non-blocking).
-// Call every 100ms) from main sensor task.
+// @brief Group update for all temperature sensors, blocking on the bus.
+// Call every 200ms from the background task, collect() hands the results over to the sensor loop.
 bool OneWireBus::groupUpdate(uint32_t now_ms)
 {
     const uint32_t UPDATE_INTERVAL_MS = 1000;  // Desired update interval
@@ -205,17 +208,23 @@ bool OneWireBus::groupUpdate(uint32_t now_ms)
 
     if ( errors > 200 ) {
         ESP_LOGW(FNAME, "Wired OneWire bus errors, attempting hard recovery");
+        std::lock_guard<SemaphoreMutex> lock(_mutex);
         recoverOwBus();
         errors = 0;
         return false;
     }
     else if ( errors > 100 ) {
         ESP_LOGW(FNAME, "Too many errors on OneWire bus, attempting soft recovery");
-        busReset();
-        for ( auto s : _all_sensor ) {
-            s->setup(); // re-setup
+        bool none;
+        {
+            std::lock_guard<SemaphoreMutex> lock(_mutex);
+            busReset();
+            for ( auto s : _all_sensor ) {
+                s->setup(); // re-setup
+            }
+            none = _all_sensor.empty();
         }
-        if ( _all_sensor.empty() ) {
+        if ( none ) {
             // a delayed first connect
             Device *dev = DEVMAN->getDevice(TEMPSENS_DEV);
             if ( dev && !dev->_sensor ) {
@@ -227,6 +236,7 @@ bool OneWireBus::groupUpdate(uint32_t now_ms)
         return false;
     }
 
+    std::lock_guard<SemaphoreMutex> lock(_mutex);
     // Read all sensors individually
     for (auto* sensor : _all_sensor) {
         if ( ! sensor->isConverting() ) {
@@ -246,13 +256,13 @@ bool OneWireBus::groupUpdate(uint32_t now_ms)
             continue;
         }
         
-        float val;
+        float val = 0.f;
         if ( !sensor->doRead(val) ) {
             errors++;
             ESP_LOGE(FNAME, "Failed to read sensor %016llX", sensor->getAddress());
-            sensor->timeoutValidity(); // mark NVS value as invalid
+            sensor->putResult(OwSens::FAILED);
         } else {
-            sensor->pushAndPublish(val, sensor->getConvertStartMs());
+            sensor->putResult(OwSens::VALUE, val);
         }
 
         ESP_LOGI(FNAME, "OW sensor %016llX: %umsec %.2f", sensor->getAddress(), (unsigned)sensor->getConvertStartMs(), val);
@@ -265,6 +275,27 @@ bool OneWireBus::groupUpdate(uint32_t now_ms)
     }
 
     return true;
+}
+
+void OneWireBus::collect()
+{
+    std::unique_lock<SemaphoreMutex> lock(_mutex, std::try_to_lock);
+    if ( ! lock.owns_lock() ) {
+        return; // the background task is on the bus, the next call takes it
+    }
+    for ( auto* sensor : _all_sensor ) {
+        float val;
+        switch ( sensor->takeResult(val) ) {
+        case OwSens::VALUE:
+            sensor->pushAndPublish(val, sensor->getConvertStartMs());
+            break;
+        case OwSens::FAILED:
+            sensor->timeoutValidity(); // mark NVS value as invalid
+            break;
+        default:
+            break;
+        }
+    }
 }
 
 //

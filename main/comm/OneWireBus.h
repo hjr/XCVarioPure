@@ -9,6 +9,7 @@
 #pragma once
 
 #include "InterfaceCtrl.h"
+#include "smp/Mutex.h"
 
 #include <cstdint>
 #include <vector>
@@ -36,7 +37,10 @@ public:
     esp_err_t writeBytes(const uint8_t *buf, uint8_t size);
     esp_err_t readBytes(uint8_t *buf, size_t size);
     uint8_t crc8(const uint8_t *data, size_t len);
+    // the bus transactions, in the background task: a conversion or a read takes 6-13 ms on the bus
     bool groupUpdate(uint32_t now_ms);
+    // the sensor loop stub: the background's results into the sensors' history and publication
+    void collect();
 
     // Ctrl
     InterfaceId getId() const override { return OW_BUS; }
@@ -51,6 +55,7 @@ private:
     onewire_bus_t *_onewire = nullptr;
     static const int _ONEWIRE_BUS_GPIO;
     std::vector<OwSens*> _all_sensor;
+    SemaphoreMutex _mutex; // the bus and the sensor list, between the background task and the others
     int16_t errors = 0;
 };
 

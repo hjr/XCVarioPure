@@ -24,9 +24,15 @@ public:
     onewire_device_address_t getAddress() const { return _address; }
     bool isConverting() const { return _converting; }
     uint32_t getConvertStartMs() const { return _convert_start_ms; }
+    // the bus read's result, handed from the background task to the sensor loop, both under the bus lock
+    enum Result : uint8_t { NONE, VALUE, FAILED };
+    void putResult(Result r, float val = 0.f) { _result = r; _result_val = val; }
+    Result takeResult(float &val) { const Result r = _result; _result = NONE; val = _result_val; return r; }
 
 protected:
     onewire_device_address_t _address;
     bool _converting = false;
     uint32_t _convert_start_ms = 0;
+    Result   _result = NONE;
+    float    _result_val = 0.f;
 };

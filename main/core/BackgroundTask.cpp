@@ -11,6 +11,7 @@
 #include "driver/gpio/S2fSwitch.h"
 #include "driver/time/Clock.h"
 #include "Atmosphere.h"
+#include "comm/OneWireBus.h"
 #include "protocol/NMEA.h"
 #include "setup/SetupCommon.h"
 #include "setup/SetupNG.h"
@@ -114,6 +115,11 @@ static void background_task(void *arg)
                     S2FSWITCH->checkCruiseMode();
                 }
                 Atmosphere::cacheTasPerIas();
+                break;
+            case CalkTaskJob::CALK_TASK_ONEWIRE:
+                if ( OneWIRE ) {
+                    OneWIRE->groupUpdate(Clock::getMillis());
+                }
                 break;
             default:
                 ESP_LOGE(FNAME, "Unknown job type %d", job.getJobTyp() );

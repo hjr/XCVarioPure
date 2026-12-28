@@ -287,9 +287,13 @@ void readSensors(void *pvParameters)
             }
 
 
-            if (OneWIRE) { // todo might fit into sensor management framework
-                // read one wire sensors
-                OneWIRE->groupUpdate(Clock::getMillis());
+            if (OneWIRE) {
+                // the one wire sensors: the results in, and the next bus transactions to the background
+                OneWIRE->collect();
+                if ( !(count % 4) ) {
+                    CalkTaskJob job(CalkTaskJob::CALK_TASK_ONEWIRE);
+                    xQueueSend(BackgroundTaskQueue, &job, 0);
+                }
             }
 
             // NVS lazy commit
