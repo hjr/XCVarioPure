@@ -26,9 +26,38 @@
 #include "WindAPI.h"
 #include "sensor/Filters.h"
 #include "driver/time/Clock.h"
-#include "vector.h"
+#include "math/Units.h"
 
 #include <list>
+
+// A ground or wind speed in a direction (0 north, pi/2 east), kept as angle and speed or as north and east
+// components, whichever was set last; the other one is derived when asked for.
+class Vector
+{
+public:
+    Vector() = default;
+    Vector(rad_t angle, mps_t speed);
+
+    degree_t getAngleDeg();
+    rad_t getAngleRad();
+    void setAngleRad(rad_t angle);
+    mps_t getSpeed();
+    void setSpeed(mps_t mps);
+    void setSpeedKmh(kmh_t kmh);
+    float normBy(float x); // the speed divided by x
+    Vector operator+(Vector& v);
+    void add(Vector& v);
+
+private:
+    void recalcXY();
+    void recalcDR();
+    bool _dirtyXY = false; // the components need to be derived from angle and speed
+    bool _dirtyDR = true;  // angle and speed need to be derived from the components
+    rad_t _angle = 0.f;
+    mps_t _speed = 0.f;
+    mps_t _x = 0.f; // north
+    mps_t _y = 0.f; // east
+};
 
 enum class circling_t : uint8_t {
   undefined,

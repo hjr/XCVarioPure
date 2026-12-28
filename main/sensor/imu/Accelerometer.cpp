@@ -12,8 +12,6 @@
 #include "Gyroscope.h"
 #include "FlightAHRS.h"
 #include "math/Units.h"
-#include "math/Trigonometry.h"
-#include "vector.h"
 #include "sensor/SensorMgr.h"
 #include "screen/element/ThermalAssist.h"
 #include "logdefnone.h"

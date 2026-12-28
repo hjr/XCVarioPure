@@ -13,7 +13,6 @@
 #include "math/Units.h"
 #include "math/Trigonometry.h"
 #include "math/Quaternion.h"
-#include "vector.h"
 #include "screen/element/ThermalAssist.h"
 #include "logdefnone.h"
 #include "setup/SetupNG.h"
@@ -97,7 +96,7 @@ void FlightAHRS::postProcess() {
 
     // a pseudo heading integration using the AHRS omega
     rad_t gyro_heading_step = _omega * dt; // gyro heading change in this step (NED)
-    _circle_footing = Vector::normalizePI2(_circle_footing + gyro_heading_step); // integrate gyro heading change to get the current circle footing
+    _circle_footing = Angle::wrap2Pi(_circle_footing + gyro_heading_step); // integrate gyro heading change to get the current circle footing
 
     // drive the thermal assistent
     if ( thrmAssist ) {

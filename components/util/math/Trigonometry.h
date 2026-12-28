@@ -26,6 +26,15 @@ constexpr degree_t rad2deg(rad_t rad)       { return rad * 180.0f / My_PIf; }
 int normalizeDeg(int angle);
 int angleDiffDeg(int a1, int a2);
 
+// angle math
+namespace Angle {
+rad_t wrap2Pi(rad_t a);           // 0 .. 2pi
+rad_t wrapPi(rad_t a);            // -pi .. pi
+rad_t diff(rad_t a, rad_t b);     // a - b, -pi .. pi
+rad_t polar(float y, float x);    // atan2, 0 .. 2pi
+degree_t wrapDeg(degree_t a);     // 0 .. 360
+}
+
 // fast gauge routines with reduced precision
 rad_t fast_sin_deg(degree_t angle);
 rad_t fast_cos_deg(degree_t angle);

@@ -12,7 +12,6 @@
 #include "math/Units.h"
 #include "core/Wind.h"
 #include "setup/SetupNG.h"
-#include "vector.h"
 
 
 #include "logdefnone.h"
@@ -84,9 +83,9 @@ void GpsVSensor::postProcess() {
 
     // calculate an omega when we have at lease 3 valid points in the history
     if ( _history.level() >= 3 ) {
-        Vector vec(getHead() - getIdx(1));
-        float d = _prev_diff.dot(vec);
-        float c = _prev_diff.cross(vec);
+        const vector_f vec = getHead() - getIdx(1);
+        const float d = _prev_diff.x * vec.x + _prev_diff.y * vec.y;
+        const float c = _prev_diff.y * vec.x - _prev_diff.x * vec.y;
         constexpr float one_div_by_dt = 1.f / (DUTY_CYCLE_MS / 1000.f);
         _omega = std::atan2(c, d) * one_div_by_dt;
         _prev_diff = vec;
@@ -126,13 +125,13 @@ void GpsVSensor::postProcess() {
             Units::mps_to_kmh(air_vec.get_norm()), Units::mps_to_kmh(true_airspeed));
         return;
     }
-    float headg = Vector::polar(air_vec.y, air_vec.x);
+    float headg = Angle::polar(air_vec.y, air_vec.x);
     ESP_LOGI(FNAME, "computeHeading: track=%.1f groundspeed=%.1f tas=%.1f wind=%d@%.1f -> head=%.1f airspeed=%.1f wca=%.1f", 
         Units::rad_to_deg(track), Units::mps_to_kmh(groundspeed), Units::mps_to_kmh(true_airspeed), wind.getDeg(), 
         Units::mps_to_kmh(wind.getVal()), Units::rad_to_deg(headg), Units::mps_to_kmh(air_vec.get_norm()), 
-        Units::rad_to_deg(Vector::angleDiff(headg, track)));
+        Units::rad_to_deg(Angle::diff(headg, track)));
     heading_tru.set(headg);
-    heading_wca.set(Vector::angleDiff(headg, track));
+    heading_wca.set(Angle::diff(headg, track));
 
 }
 

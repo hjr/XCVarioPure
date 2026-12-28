@@ -26,6 +26,36 @@ int angleDiffDeg(int a1, int a2)
     return normalizeDeg(a1 - a2);
 }
 
+namespace Angle {
+
+rad_t wrap2Pi(rad_t a)
+{
+    return a - PI2f * fast_floorf(a / PI2f);
+}
+
+rad_t wrapPi(rad_t a)
+{
+    return a - PI2f * fast_floorf((a + My_PIf) / PI2f);
+}
+
+rad_t diff(rad_t a, rad_t b)
+{
+    return wrapPi(a - b);
+}
+
+rad_t polar(float y, float x)
+{
+    const rad_t a = std::atan2(y, x);
+    return a < 0.f ? a + PI2f : a;
+}
+
+degree_t wrapDeg(degree_t a)
+{
+    return a - 360.f * fast_floorf(a / 360.f);
+}
+
+} // namespace Angle
+
 
 // Operation	    Rough Cycle Cost    Notes
 // (int)a           ~1–5 cycles         Hardware FP convert, extremely fast

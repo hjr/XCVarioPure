@@ -11,7 +11,6 @@
 #include "../SensorBase.h"
 #include "../SensorMgr.h"
 #include "math/vector_3d.h"
-#include "vector.h"
 #include "math/Units.h"
 
 class GpsVSensor;
@@ -50,6 +49,6 @@ private:
     float _lon_ref = 0.f;
     float _alt = 0.f;
     rps_t _omega = 0.f;
-    Vector _prev_diff = {};
+    vector_f _prev_diff = {}; // the last fix difference, for the turn rate
 };
 

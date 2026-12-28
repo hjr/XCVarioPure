@@ -15,7 +15,6 @@
 #include "math/Trigonometry.h"
 #include "Flarm.h"
 #include "driver/audio/ESPAudio.h"
-#include "vector.h"
 #include "sensor/imu/Gyroscope.h"
 #include "setup/SetupNG.h"
 #include "driver/display/Lcd.h"
@@ -352,11 +351,11 @@ void ThermalAssist::checkHeading(rad_t vheading, rad_t omega, rad_t bank) {
     _confidence.filter( (c_turn + c_bank) / 2.f );
 
     // integrate footing/heading, create a new thermal when the heading has changed by 15° or more
-    rad_t diff = Vector::angleDiff( vheading, cur_heading );
+    rad_t diff = Angle::diff( vheading, cur_heading );
     if ( fabsf(diff) > CA_STEP ) {
         // ESP_LOGI(FNAME,"CheckHeading, heading: %.1f, diff: %.1f", Units::rad_to_deg(vheading), Units::rad_to_deg(diff) );
         // advance in CA_STEP's
-        cur_heading = Vector::normalizePI2(cur_heading + (std::signbit(diff) ? -CA_STEP : CA_STEP));
+        cur_heading = Angle::wrap2Pi(cur_heading + (std::signbit(diff) ? -CA_STEP : CA_STEP));
 
         // calc next thermal
         uint32_t dt = Clock::getMillis() - thermals[_idir].timestamp; // last updated at
@@ -476,7 +475,7 @@ void ThermalAssist::centeringAid(rad_t vheading, rad_t omega, rad_t bank)
         rad_t h_cg = cur_heading - _cg.angle;
         // the lift lies 90° into the turn from there, fly straight on that bearing
         rad_t h_cmd = h_cg + (right ? -My_PIf / 2.f : My_PIf / 2.f);
-        rad_t togo = Vector::normalizePI2(right ? h_cmd - vheading : vheading - h_cmd);
+        rad_t togo = Angle::wrap2Pi(right ? h_cmd - vheading : vheading - h_cmd);
         if ( togo > aomega * _lead_s.get() ) {
             break; // not yet
         }
@@ -489,7 +488,7 @@ void ThermalAssist::centeringAid(rad_t vheading, rad_t omega, rad_t bank)
         _shift_target = target;
         _roll_onset = false;
         ESP_LOGI(FNAME, "turn out: R %.0fm (bank R %.0fm), ecc %.2f, shift %.0fm towards %.0f°, lead %.1fs",
-            radius, radius_bank, _cg.ecc, target, Units::rad_to_deg(Vector::normalizePI2(h_cmd)), _lead_s.get());
+            radius, radius_bank, _cg.ecc, target, Units::rad_to_deg(Angle::wrap2Pi(h_cmd)), _lead_s.get());
         break;
     }
     case cmd_state_t::OUT_CMD:

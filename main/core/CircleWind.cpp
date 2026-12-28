@@ -28,6 +28,99 @@
 #include <cstdio>
 
 
+Vector::Vector(rad_t angle, mps_t speed) :
+    _dirtyXY(true),
+    _dirtyDR(false),
+    _angle(Angle::wrap2Pi(angle)),
+    _speed(speed)
+{
+}
+
+degree_t Vector::getAngleDeg()
+{
+    return Units::rad_to_deg(getAngleRad());
+}
+
+rad_t Vector::getAngleRad()
+{
+    if ( _dirtyDR ) {
+        recalcDR();
+    }
+    return _angle;
+}
+
+void Vector::setAngleRad(rad_t angle)
+{
+    if ( _dirtyDR ) {
+        recalcDR();
+    }
+    _angle = Angle::wrap2Pi(angle);
+    _dirtyXY = true;
+}
+
+mps_t Vector::getSpeed()
+{
+    if ( _dirtyDR ) {
+        recalcDR();
+    }
+    return _speed;
+}
+
+void Vector::setSpeed(mps_t mps)
+{
+    if ( _dirtyDR ) {
+        recalcDR();
+    }
+    _speed = mps;
+    _dirtyXY = true;
+}
+
+void Vector::setSpeedKmh(kmh_t kmh)
+{
+    setSpeed(Units::kmh_to_mps(kmh));
+}
+
+float Vector::normBy(float x)
+{
+    return getSpeed() / x;
+}
+
+Vector Vector::operator+(Vector& v)
+{
+    Vector r = *this;
+    r.add(v);
+    return r;
+}
+
+void Vector::add(Vector& v)
+{
+    if ( v._dirtyXY ) {
+        v.recalcXY();
+    }
+    if ( _dirtyXY ) {
+        recalcXY();
+    }
+    _x += v._x;
+    _y += v._y;
+    _dirtyDR = true;
+}
+
+void Vector::recalcDR()
+{
+    _angle = Angle::polar(_y, _x);
+    _speed = std::hypot(_y, _x);
+    _dirtyDR = false;
+}
+
+void Vector::recalcXY()
+{
+    _y = _speed * std::sin(_angle);
+    _x = _speed * std::cos(_angle);
+    _dirtyXY = false;
+}
+
+
+
 /*
   About Wind analysis
 
@@ -102,7 +195,7 @@ void CircleWind::gnssTimeout()
 /** Called if a new sample is available in the sample list. */
 void CircleWind::newSample() {
     // circle detection
-    rad_t headingDiff = _lp_headdiff.filter(Vector::angleDiff(flarmVec.getAngleRad(), lastHeading));
+    rad_t headingDiff = _lp_headdiff.filter(Angle::diff(flarmVec.getAngleRad(), lastHeading));
     calcFlightMode(headingDiff, flarmVec.getSpeed());
     if (flightMode == circling_t::circlingL || flightMode == circling_t::circlingR) {
         circleArc += fabs(headingDiff);
@@ -222,7 +315,7 @@ const char* CircleWind::getFlightModeStr() const {
 
 void CircleWind::calcWind() {
     // the angle difference between the minimum and maximum speed vectors should be 180 degree, so we add 180 degree to the max vector
-    rad_t aDiff = Vector::angleDiff(minVector.getAngleRad() + My_PIf, maxVector.getAngleRad());
+    rad_t aDiff = Angle::diff(minVector.getAngleRad() + My_PIf, maxVector.getAngleRad());
 
     Vector maxVec = maxVector;
     maxVec.setAngleRad(maxVector.getAngleRad() + My_PIf);
@@ -276,7 +369,7 @@ void CircleWind::newWind( rad_t angle, mps_t speed ){
     WindData wd(direction, windspeed);
     synoptic_wind.set(wd.data(), true, false);
 
-    rad_t deltaDir = abs( Vector::angleDiff( lastWindDir, angle ) );
+    rad_t deltaDir = abs( Angle::diff( lastWindDir, angle ) );
 	mps_t deltaSpeed = abs( lastWindSpeed - speed );
 	lastWindDir = angle;
 	lastWindSpeed = speed;
