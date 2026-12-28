@@ -14,8 +14,8 @@
 // The hook for the in flight estimation of the IMU mounting reference: what is left in roll and pitch after the
 // IMU calibration and the ground angle of attack.
 //
-// MountAPI::create() lives in MountFactory.cpp and picks the implementation at link time: the public build has
-// none and keeps the ground angle of attack setting alone, an overlay replaces MountFactory.cpp.
+// MountAPI::create() lives in MountFactory.cpp and picks the implementation at link time; without one the ground
+// angle of attack setting stays alone.
 //
 class MountAPI
 {

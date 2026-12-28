@@ -9,7 +9,7 @@
 #include "WindAPI.h"
 #include "CircleWind.h"
 
-// The public wind estimation: the historic circling wind. An overlay replaces this file.
+// The wind estimation: the historic circling wind.
 WindAPI* WindAPI::create()
 {
     return new CircleWind();

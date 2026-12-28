@@ -8,7 +8,7 @@
 
 #include "MountAPI.h"
 
-// The public build has no mounting estimation: the ground angle of attack is adjusted by hand
+// No mounting estimation: the ground angle of attack is set by hand
 MountAPI* MountAPI::create()
 {
     return nullptr;

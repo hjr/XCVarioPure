@@ -15,8 +15,8 @@
 //
 // The hook for the internal wind estimation.
 //
-// WindAPI::create() lives in WindFactory.cpp and picks the implementation at link time: the public
-// build uses the historic CircleWind, an overlay replaces WindFactory.cpp with its own estimator.
+// WindAPI::create() lives in WindFactory.cpp and picks the implementation at link time, here the historic
+// CircleWind.
 // Results go to the black board only (synoptic_wind, inst_wind).
 //
 class WindAPI
