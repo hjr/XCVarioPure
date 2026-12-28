@@ -12,9 +12,7 @@
 #include "math/Units.h"
 #include "math/Floats.h"
 
-#include "ScreenRoot.h"
 #include "sensor/imu/FlightAHRS.h"
-#include "sensor/imu/MountAPI.h"
 #include "sensor/gps/GpsVSensor.h"
 #include "setup/SetupNG.h"
 #include "driver/display/Lcd.h"
@@ -51,42 +49,6 @@ HorizonPage::HorizonPage()
     _DIRTY = true;
 }
 
-// the adjustment shows for some frames; with the mounting estimation its two lines take turns
-constexpr int16_t ADJUST_FRAMES = 50;
-constexpr int16_t MOUNT_FRAMES = 120;
-constexpr int16_t MOUNT_LINE_FRAMES = 30;
-
-void HorizonPage::rot(int count)
-{
-    // adjust the GAA and thus the horizon pitch, on the ground only: in flight the mounting estimate is the way;
-    // the mounting estimation follows a GAA moved by hand
-    if ( count != 0 ) {
-        if ( airborne.get() ) {
-            return;
-        }
-        _turned = true;
-        degree_t gaa = std::clamp(glider_ground_aa.get() + count, glider_ground_aa.getMin(), glider_ground_aa.getMax());
-        glider_ground_aa.set( gaa);
-        // the line with the GAA first
-        _show_adjustment = mountEstimator ? MOUNT_FRAMES - MOUNT_LINE_FRAMES : ADJUST_FRAMES;
-    }
-    else {
-        _applied = false; // entering
-        _turned = false;
-        _show_adjustment = mountEstimator ? MOUNT_FRAMES : ADJUST_FRAMES;
-    }
-}
-
-bool HorizonPage::press()
-{
-    if ( ! mountEstimator || _applied || _turned || ! mountEstimator->apply() ) {
-        return false;
-    }
-    _applied = true;
-    _show_adjustment = MOUNT_FRAMES - MOUNT_LINE_FRAMES;
-    return true;
-}
-
 // The corners outside the disc, the same in both display orientations: a label and a value each, in tiles of a fixed
 // width that also clear what was there
 enum Corner { TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT };
@@ -105,8 +67,7 @@ static void cornerText(int16_t x0, int16_t bottom, int16_t h, bool right, const 
     Lcd.endTile();
 }
 
-// the value in the label's font when it is a word too long for the large one
-static void corner(Corner where, const char *label, Color lc, const char *value, Color vc, bool small = false)
+static void corner(Corner where, const char *label, Color lc, const char *value, Color vc)
 {
     const bool right = where == TOP_RIGHT || where == BOTTOM_RIGHT;
     const bool top = where == TOP_LEFT || where == TOP_RIGHT;
@@ -115,39 +76,7 @@ static void corner(Corner where, const char *label, Color lc, const char *value,
     const int16_t label_bottom = top ? CORNER_MARGIN + hl : DISPLAY_H - CORNER_MARGIN - hv;
     Lcd.setBackground(COLOR_BLACK);
     cornerText(x0, label_bottom, hl, right, Font::Sans18, lc, label);
-    cornerText(x0, label_bottom + hv, hv, right, small ? Font::Sans18 : Font::Sans28, vc, value);
-}
-
-// the in flight mounting estimate and what a press does, one at a time in the lower corners
-void HorizonPage::drawAdjustment()
-{
-    char buf[16];
-    if ( ! mountEstimator ) {
-        snprintf(buf, sizeof(buf), "%.1f'", glider_ground_aa.get());
-        corner(BOTTOM_LEFT, "GAA", COLOR_LBBLUE, buf, COLOR_WHITE);
-        return;
-    }
-    if ( _show_adjustment % MOUNT_LINE_FRAMES != 0 ) {
-        return; // only at a change
-    }
-    const bool first = ((MOUNT_FRAMES - _show_adjustment) / MOUNT_LINE_FRAMES) % 2 == 0;
-    const MountAPI::Estimate e = mountEstimator->estimate();
-    if ( first && ! _applied ) {
-        snprintf(buf, sizeof(buf), "%+.1f'", Units::rad_to_deg(e.roll));
-        corner(BOTTOM_LEFT, "Roll", COLOR_LBBLUE, buf, e.roll_ready ? COLOR_GREEN : COLOR_MGREY);
-        snprintf(buf, sizeof(buf), "%+.1f'", Units::rad_to_deg(e.pitch));
-        corner(BOTTOM_RIGHT, "Pitch", COLOR_LBBLUE, buf, e.pitch_ready ? COLOR_GREEN : COLOR_MGREY);
-    }
-    else {
-        snprintf(buf, sizeof(buf), "%.1f'", glider_ground_aa.get());
-        corner(BOTTOM_LEFT, "GAA", COLOR_LBBLUE, buf, COLOR_WHITE);
-        // two short lines: the corner is narrow beside the disc in the ninety orientation
-        const bool ready = e.roll_ready || e.pitch_ready;
-        const bool offer = ready && ! _applied && ! _turned;
-        corner(BOTTOM_RIGHT, offer ? "Press:" : "Mount", COLOR_LBBLUE,
-            _applied ? "applied" : _turned ? "by hand" : ready ? "apply" : "learning", _applied ? COLOR_GREEN : COLOR_WHITE,
-            true);
-    }
+    cornerText(x0, label_bottom + hv, hv, right, Font::Sans28, vc, value);
 }
 
 // the disc
@@ -327,41 +256,30 @@ void HorizonPage::draw( Quaternion q )
 
     static bool was_valid = false;
     bool valid = heading_tru.getValid() && GpsVSensor::getValid();
-    if ( _show_adjustment > 0 ) {
-        // show GAA adjustment for a few seconds
-        drawAdjustment();
-        _show_adjustment--;
-        if ( _show_adjustment == 0 ) {
-            _DIRTY = true;
-            MenuRoot->inPageSetupDone();
+    // the true heading (HDG), from the compass or the GPS track and the wind correction angle
+    if (valid) {
+        const int heading = fast_iroundf(Units::rad_to_deg(heading_tru.get()));
+        if (heading >= 0 && (heading != heading_old || !was_valid)) {
+            snprintf(buf, sizeof(buf), "%d'", heading);
+            corner(BOTTOM_LEFT, "HDG", COLOR_HEADER, buf, COLOR_WGREY);
+            heading_old = heading;
         }
+    } else if (was_valid) {
+        // clear when the signal is lost
+        corner(BOTTOM_LEFT, "", COLOR_HEADER, "", COLOR_WGREY);
+        heading_old = -1;   // force redraw when signal returns
     }
-    else {
-        // the true heading (HDG), from the compass or the GPS track and the wind correction angle
-        if (valid) {
-            const int heading = fast_iroundf(Units::rad_to_deg(heading_tru.get()));
-            if (heading >= 0 && (heading != heading_old || !was_valid)) {
-                snprintf(buf, sizeof(buf), "%d'", heading);
-                corner(BOTTOM_LEFT, "HDG", COLOR_HEADER, buf, COLOR_WGREY);
-                heading_old = heading;
-            }
-        } else if (was_valid) {
-            // clear when the signal is lost
-            corner(BOTTOM_LEFT, "", COLOR_HEADER, "", COLOR_WGREY);
-            heading_old = -1;   // force redraw when signal returns
+    // the GPS track (TRK)
+    if (GpsVSensor::getValid()) {
+        const int track = fast_iroundf(Units::rad_to_deg(gnd_course.get()));
+        if (track >= 0 && track != track_old) {
+            snprintf(buf, sizeof(buf), "%d'", track);
+            corner(BOTTOM_RIGHT, "TRK", COLOR_HEADER, buf, COLOR_WGREY);
+            track_old = track;
         }
-        // the GPS track (TRK)
-        if (GpsVSensor::getValid()) {
-            const int track = fast_iroundf(Units::rad_to_deg(gnd_course.get()));
-            if (track >= 0 && track != track_old) {
-                snprintf(buf, sizeof(buf), "%d'", track);
-                corner(BOTTOM_RIGHT, "TRK", COLOR_HEADER, buf, COLOR_WGREY);
-                track_old = track;
-            }
-        } else if (track_old != -1) {
-            corner(BOTTOM_RIGHT, "", COLOR_HEADER, "", COLOR_WGREY);
-            track_old = -1;
-        }
+    } else if (track_old != -1) {
+        corner(BOTTOM_RIGHT, "", COLOR_HEADER, "", COLOR_WGREY);
+        track_old = -1;
     }
 
     was_valid = valid;
@@ -413,7 +331,3 @@ void HorizonPage::draw( Quaternion q )
 #endif
 }
 
-
-void HorizonPage::leave() {
-    _show_adjustment = 0; // reset the show adjustment flag when leaving the page
-}

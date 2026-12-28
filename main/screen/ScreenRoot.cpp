@@ -23,7 +23,6 @@
 #include "driver/audio/ESPAudio.h"
 
 #include "sensor.h"
-#include "sensor/imu/MountAPI.h"
 #include "logdefnone.h"
 
 // the global screen root
@@ -177,11 +176,6 @@ void ScreenRoot::exit(int levels)
 
 void ScreenRoot::rot(int count)
 {
-    if ( _page_setup && active_screen == SCREEN_HORIZON ) {
-        HorizonPage::HORIZON()->rot(count); // todo needs a better solution than static access
-        return;
-    }
-    
     Screen::showProgressive();
 
     if ( active_screen == SCREEN_VARIO && VarioScreen::mcPrompt() ) {
@@ -230,16 +224,8 @@ void ScreenRoot::press()
     int current_screen = active_screen;
     ESP_LOGI(FNAME,"root press active_srceen %d (0x%x)", active_screen, (unsigned)all_screens);
 
-    // a press terminates the in page quick setup, unless the horizon takes it to apply the mounting estimate
-    if ( _page_setup && active_screen == SCREEN_HORIZON && HorizonPage::HORIZON()->press() ) {
-        return;
-    }
     if ( active_screen == SCREEN_VARIO && VarioScreen::mcPromptConfirm() ) {
         return;
-    }
-    if ( _page_setup ) {
-        if (active_screen == SCREEN_HORIZON) HorizonPage::HORIZON()->leave();
-        _page_setup = false;
     }
 
     // cycle through screens, incl. setup
@@ -271,14 +257,6 @@ void ScreenRoot::longPress()
 {
     // enter setup from any screen
     if (!inSetup()) {
-        // check for any quick "in-page" setup option
-        // without a mounting estimate there is nothing to do there in flight
-        if ( active_screen == SCREEN_HORIZON && (mountEstimator || ! airborne.get()) ) {
-            // quick access to horizon ground angle adjustment
-            HorizonPage::HORIZON()->rot(0);
-            _page_setup = true;
-            return;
-        }
         begin();
     }
 }

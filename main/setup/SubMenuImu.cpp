@@ -50,15 +50,10 @@ static int set_ahrs_defaults(SetupMenuSelect *p) {
 	return 0;
 }
 
-// the in flight mounting estimate: into the reference, or forgotten
+// the in flight mounting estimate forgotten
 static int mount_action(SetupMenuSelect *p) {
-    if ( mountEstimator ) {
-        if ( p->getValue() == 1 ) {
-            mountEstimator->apply();
-        }
-        else if ( p->getValue() == 2 ) {
-            mountEstimator->reset();
-        }
+    if ( mountEstimator && p->getValue() == 1 ) {
+        mountEstimator->reset();
     }
     p->setSelect(0);
     return 0;
@@ -546,18 +541,15 @@ void system_menu_create_hardware_imu(SetupMenu *top) {
     if ( mountEstimator ) {
         const MountAPI::Estimate e = mountEstimator->estimate();
         char buf[160];
-        snprintf(buf, sizeof(buf), "Learned in flight:\nRoll %+.1f ± %.1f° %s\nPitch %+.1f ± %.1f° %s\nGround Angle %.1f°%s",
-            rad2deg(e.roll), rad2deg(e.roll_sigma), e.roll_ready ? "ready" : "learning",
-            rad2deg(e.pitch), rad2deg(e.pitch_sigma), e.pitch_ready ? "ready" : "learning",
-            glider_ground_aa.get() - (e.pitch_ready ? rad2deg(e.pitch) : 0.f), e.pitch_ready ? " to apply" : "");
+        snprintf(buf, sizeof(buf), "Learned in flight, applied at landing:\n"
+            "Roll %+.1f° +/-%.1f° %s\nPitch %+.1f° +/-%.1f° %s",
+            rad2deg(e.roll), rad2deg(e.roll_sigma), e.roll_ready ? "ok" : "",
+            rad2deg(e.pitch), rad2deg(e.pitch_sigma), e.pitch_ready ? "ok" : "");
         mount_help = buf;
         SetupMenuSelect* mount = new SetupMenuSelect("Auto Mount", RST_NONE, mount_action);
         mount->setHelp(mount_help.c_str());
         mount->addEntry("Cancel", 0);
-        if ( e.roll_ready || e.pitch_ready ) {
-            mount->addEntry("Apply", 1);
-        }
-        mount->addEntry("Reset", 2);
+        mount->addEntry("Reset", 1);
         top->addEntry(mount);
     }
 
