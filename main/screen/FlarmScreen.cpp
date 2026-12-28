@@ -52,6 +52,9 @@ void FlarmScreen::exit(int ups)
     ESP_LOGI(FNAME,"FlarmScreen exit");
 
     FLARMSCREEN = nullptr;
+    if ( _msgid ) {
+        MBOX->popMessage(_msgid); // the traffic message goes with the screen, by button or by time-out
+    }
     MenuEntry::exit();
     delete this;
 }
@@ -228,7 +231,6 @@ void FlarmScreen::remove()
 {
     ESP_LOGI(FNAME,"FlarmScreen remove - called");
     // protect double/competing exit calls from watch dog and e.g. UI interaction
-    MBOX->popMessage(_msgid); // remove the message box if still there
     int expected = 0;
     if ( atomic_compare_exchange_strong(&_done, &expected, 1) ) {
         ESP_LOGI(FNAME,"FlarmScreen remove - done");

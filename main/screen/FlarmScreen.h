@@ -43,7 +43,7 @@ private:
     WatchDog_C _time_out;
     uint16_t _prev_alarm = 0;
     std::atomic<int> _done = 0; // int because of atomic operations
-    int8_t _msgid;
+    uint8_t _msgid = 0; // the traffic message, 0 for none (popMessage(0) would pop any)
 };
 
 

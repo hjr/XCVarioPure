@@ -146,8 +146,10 @@ void UiEventLoop(void *arg)
                     MBOX->draw(); // time triggered mbox update
                 } else if ( detail == ScreenEvent::FLARM_ALARM ) {
                     if ( ! FLARMSCREEN ) {
-                        ESP_LOGI(FNAME,"Flarm::alarmLevel: %d, flarm_warning.get() %d", Flarm::alarmLevel(), flarm_warning.get() );
-                        MenuRoot->pushTop(FlarmScreen::create());
+                        if ( ! Flarm::isConfirmed() ) { // the event may have been queued before a button press confirmed it
+                            ESP_LOGI(FNAME,"Flarm::alarmLevel: %d, flarm_warning.get() %d", Flarm::alarmLevel(), flarm_warning.get() );
+                            MenuRoot->pushTop(FlarmScreen::create());
+                        }
                     } else {
                         FLARMSCREEN->display(1);
                     }
