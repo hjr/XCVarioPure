@@ -33,6 +33,9 @@
 class SemaphoreMutex {
 public:
     SemaphoreMutex() { handle = xSemaphoreCreateMutex(); }
+    ~SemaphoreMutex() { vSemaphoreDelete(handle); }
+    SemaphoreMutex(const SemaphoreMutex &) = delete; // one owner of the handle
+    SemaphoreMutex &operator=(const SemaphoreMutex &) = delete;
 
     void lock() {
         // Wait indefinitely until the mutex can be taken
