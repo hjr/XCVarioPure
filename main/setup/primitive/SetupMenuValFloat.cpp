@@ -17,7 +17,7 @@
 #include <algorithm>
 
 
-char SetupMenuValFloat::_val_str[50];
+char SetupMenuValFloat::_val_str[24];
 
 static float valueAsQuantity(float val, quantity_t q) {
     switch (q) {
@@ -108,7 +108,7 @@ const char *SetupMenuValFloat::value() const
 {
 	float uval = valueAsQuantity( _value, _nvs->quantityType() );
 	// ESP_LOGI(FNAME,"value() ulen: %d val: %f, utype: %d unitval: %f", strlen( _unit ), _nvs->get(), _nvs->quantityType(), uval  );
-	sprintf(_val_str,"%0.*f %s   ", bits._precision, uval, _unit );
+	snprintf(_val_str, sizeof(_val_str), "%0.*f %s   ", bits._precision, uval, _unit );
 	return _val_str;
 }
 
