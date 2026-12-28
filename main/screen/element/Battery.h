@@ -18,6 +18,7 @@ public:
     // API
     using BatteryDisplay = enum { BAT_NONE, BAT_PERCENTAGE, BAT_VOLTAGE, BAT_VOLTAGE_BIG };
     void draw(float volt);
+    void update(uint32_t tick) override;
     void paint(const BoundingBox &area) const override;
 
     // attributes

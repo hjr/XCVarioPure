@@ -97,7 +97,7 @@ void ThermalAssist::remove()
 
 ThermalAssist::ThermalAssist(PolarGauge &g) :
     ScreenElement(g._ref.x, g._ref.y),
-    _gauge(g),
+    _gauge_radius(g._radius),
     _glider_on_top(true),
     _confidence(LowPassFilterT<float>::alphaFromTau(2.0, 0.1f)),
     _th_norm(LowPassFilterT<float>::alphaFromTau(vario_av_delay.get() * 2, .5f)),
@@ -109,7 +109,7 @@ ThermalAssist::ThermalAssist(PolarGauge &g) :
     _shown_on_top = _glider_on_top;
     _th_norm.reset(std::max(1.f, MC.get()));
     _lead_s.reset(LEAD_INIT);
-    const int16_t r = _gauge._radius + MAX_DISK_RAD + 2;
+    const int16_t r = _gauge_radius + MAX_DISK_RAD + 2;
     _bbox = BoundingBox::around(_ref, r);
 }
 
@@ -135,8 +135,8 @@ Point ThermalAssist::spotCenter(int i) const
     const int ddir = slotDir(i);
     // slot 0 on top, counting counter clockwise (slot i was flown at heading - i*CA_STEP, screen y grows downwards),
     // so the spots move against the glider's flight direction in both circling directions
-    return Point(_gauge._ref.x - (int16_t)(fast_sin_rad(ddir * CA_STEP) * _gauge._radius),
-        _gauge._ref.y - (int16_t)(fast_cos_rad(ddir * CA_STEP) * _gauge._radius));
+    return Point(_ref.x - (int16_t)(fast_sin_rad(ddir * CA_STEP) * _gauge_radius),
+        _ref.y - (int16_t)(fast_cos_rad(ddir * CA_STEP) * _gauge_radius));
 }
 
 BoundingBox ThermalAssist::spotBox(int i) const
@@ -264,7 +264,7 @@ float ThermalAssist::getTop8Norm() const {
     return sum / TOP_N;
 }
 
-void ThermalAssist::update() {
+void ThermalAssist::update(uint32_t tick) {
     // calculate a thermals norm
     float th_top = std::min(getTop8Norm(), MC.get() + 2.f); // max. norm according to MC
     float th_min = std::max(th_top - 3.0f, .0f);

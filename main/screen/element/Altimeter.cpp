@@ -300,3 +300,8 @@ void Altimeter::paintValue() const
         Lcd.undoClip();
     }
 }
+
+void Altimeter::update(uint32_t tick)
+{
+    draw(altitude.get());
+}

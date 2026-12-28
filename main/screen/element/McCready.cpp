@@ -59,3 +59,10 @@ void McCready::paint(const BoundingBox &area) const
     Lcd.setColor(COLOR_HEADER);
     Lcd.drawText(_ref.x + _x_offset+ 2, _ref.y, "MC");
 }
+
+void McCready::update(uint32_t tick)
+{
+    if ( !(tick % 5) ) {
+        draw(MC.get());
+    }
+}

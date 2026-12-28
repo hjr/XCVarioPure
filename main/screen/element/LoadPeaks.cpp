@@ -72,3 +72,8 @@ void LoadPeaks::paint(const BoundingBox &area) const
         printRight(buf, _ias_y + 24);
     }
 }
+
+void LoadPeaks::update(uint32_t tick)
+{
+    set(gload_pos_max.get(), gload_neg_max.get(), airspeed_max.get());
+}

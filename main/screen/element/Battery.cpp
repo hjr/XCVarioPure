@@ -90,3 +90,10 @@ void Battery::paint(const BoundingBox &area) const
     const char str[2] = {unit, 0};
     Lcd.drawText(_ref.x, _ref.y, str);
 }
+
+void Battery::update(uint32_t tick)
+{
+    if ( !(tick % 15) ) {
+        draw(battery_voltage.get());
+    }
+}

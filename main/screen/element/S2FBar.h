@@ -27,6 +27,7 @@ public:
     void setGap(int16_t gap) { _gap_half=gap/2; updateBounds(); }
     using ScreenElement::draw;
     void draw(mps_t s2fd, bool cruise);
+    void update(uint32_t tick) override;
     void paint(const BoundingBox &area) const override;
 
 private:

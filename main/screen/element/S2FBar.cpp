@@ -9,6 +9,8 @@
 #include "S2FBar.h"
 
 #include "setup/SetupNG.h"
+#include "setup/CruiseMode.h"
+#include "S2F.h"
 #include "driver/display/Colors.h"
 #include "driver/display/Lcd.h"
 #include "math/Floats.h"
@@ -136,5 +138,14 @@ void S2FBar::paint(const BoundingBox &area) const
     }
     else {
         drawCircle(current._score);
+    }
+}
+
+// at once after a forced redraw, e.g. a changed cruise mode
+void S2FBar::update(uint32_t tick)
+{
+    if ( !(tick % 11) || _dirty ) {
+        _dirty = false;
+        draw(Speed2Fly.getDelta(), CRMOD.getCMode());
     }
 }

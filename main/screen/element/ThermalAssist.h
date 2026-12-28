@@ -42,7 +42,7 @@ public:
     static ThermalAssist *create(PolarGauge &g);
     static void remove();
     void checkHeading(rad_t vheading, rad_t omega, rad_t bank); // 10Hz ticker
-    void update();
+    void update(uint32_t tick) override; // the display, by its screen
     void setGliderOnTop(bool onTop) { _glider_on_top = onTop; }
     void paint(const BoundingBox &area) const override;
 
@@ -68,7 +68,7 @@ private:
     void centeringAid(rad_t vheading, rad_t omega, rad_t bank);
     void updateCircleGeometry(uint32_t step_ms);
 
-    const PolarGauge &_gauge;
+    const int16_t _gauge_radius; // of the compass gauge it is centered on; the gauge may come and go with its screen
     bool _glider_on_top; // circle aid reference on top, or 90° on the side.
 
     Thermal thermals[CA_NUM_DIRS] = {};  // every 15°: [m/s]

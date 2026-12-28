@@ -18,6 +18,7 @@
 #include "math/Floats.h"
 #include "math/Units.h"
 #include "setup/SetupNG.h"
+#include "screen/MessageBox.h"
 #include "logdefnone.h"
 
 #include <cstdio>
@@ -239,4 +240,17 @@ void FlapsBox::draw(mps_t ias)
         _last_event = SwitchEvent(0,0);
     }
 
+}
+
+void FlapsBox::update(uint32_t tick)
+{
+    if ( tick % 3 ) {
+        return;
+    }
+    draw(ias.get());
+    static bool speed_msg_shown = false; // once after boot
+    if ( FLAP->getNrPositions() == 0 && ! speed_msg_shown ) {
+        MBOX->pushMessage(2, "Pls. set flap speeds" );
+        speed_msg_shown = true;
+    }
 }

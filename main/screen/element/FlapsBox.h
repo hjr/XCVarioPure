@@ -49,6 +49,7 @@ public:
     // void setLength(int16_t length);
     using ScreenElement::draw;
     void draw(mps_t ias);
+    void update(uint32_t tick) override;
     void paint(const BoundingBox &area) const override;
 
 private:

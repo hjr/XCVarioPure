@@ -10,6 +10,7 @@ class LoadPeaks : public ScreenElement
 public:
     LoadPeaks(int16_t right, int16_t g_y, int16_t ias_y);
     void set(float gmax, float gmin, float ias_max);
+    void update(uint32_t tick) override;
     void paint(const BoundingBox &area) const override;
 
 private:

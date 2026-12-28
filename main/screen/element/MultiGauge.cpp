@@ -14,6 +14,7 @@
 #include "setup/SetupNG.h"
 #include "math/Units.h"
 #include "driver/display/Lcd.h"
+#include "screen/Screen.h"
 #include "logdefnone.h"
 
 #include <cstdio>
@@ -270,5 +271,19 @@ void MultiGauge::update_nvs()
     default:
         _nvsvar = &ias;
         break;
+    }
+}
+
+// the mode label shows for a while after the screen starts, or after showProgressive()
+void MultiGauge::update(uint32_t tick)
+{
+    if ( tick == 1 ) {
+        showMode(true);
+    }
+    if ( vario_upper_gauge.get() && !(tick % 3) ) {
+        draw();
+    }
+    if ( tick == Screen::PROGRESSIVE_TO ) {
+        clearProgressive();
     }
 }

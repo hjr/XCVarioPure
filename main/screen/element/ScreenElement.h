@@ -25,6 +25,8 @@ public:
     virtual void draw() {};
     virtual void draw(float a) { } // default implementation ignores the value
     virtual void clearProgressive() {}
+    // a screen refresh: the element reads its data, keeps its own rate and invalidates what changed
+    virtual void update(uint32_t tick) {}
 
 public:
     Point _ref;

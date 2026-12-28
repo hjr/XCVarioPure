@@ -29,6 +29,7 @@ public:
 
     using ScreenElement::draw;
     void draw(meter_t alt);
+    void update(uint32_t tick) override;
     void paint(const BoundingBox &area) const override;
 
 private:

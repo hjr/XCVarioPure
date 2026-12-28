@@ -26,6 +26,7 @@ public:
     // API
     void setDisplay(MultiDisplay d);
     void draw() override;
+    void update(uint32_t tick) override;
     void showMode(bool show);
     void clearProgressive() override { showMode(false); }
     void paint(const BoundingBox &area) const override;

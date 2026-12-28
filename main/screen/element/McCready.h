@@ -22,6 +22,7 @@ public:
     void setLarge(bool l);
     using ScreenElement::draw;
     void draw(mps_t mc);
+    void update(uint32_t tick) override;
     void paint(const BoundingBox &area) const override;
 
     // attributes

@@ -133,7 +133,7 @@ void UiEventLoop(void *arg)
                                 break;
                             case SCREEN_GMETER:
                                 assert(accSensor);
-                                Display->drawLoadDisplay( accSensor->getGload() );
+                                Display->drawLoadDisplay();
                                 break;
                             case SCREEN_HORIZON:
                                 assert(ahrsSensor);
