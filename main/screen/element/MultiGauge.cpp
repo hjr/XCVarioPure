@@ -9,7 +9,7 @@
 #include "MultiGauge.h"
 
 #include "Altimeter.h"
-#include "Colors.h"
+#include "driver/display/Colors.h"
 #include "math/Floats.h"
 #include "setup/SetupNG.h"
 #include "math/Units.h"

@@ -3,7 +3,7 @@
 #include "comm/DeviceMgr.h"
 #include "setup/primitive/SetupAction.h"
 #include "setup/SetupNG.h"
-#include "Colors.h"
+#include "driver/display/Colors.h"
 #include "driver/display/Lcd.h"
 #include "logdefnone.h"
 

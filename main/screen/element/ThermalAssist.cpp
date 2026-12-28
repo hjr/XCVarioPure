@@ -19,7 +19,7 @@
 #include "sensor/imu/Gyroscope.h"
 #include "setup/SetupNG.h"
 #include "driver/display/Lcd.h"
-#include "Colors.h"
+#include "driver/display/Colors.h"
 #include "screen/MessageBox.h"
 #include "logdefnone.h"
 

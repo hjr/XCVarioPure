@@ -9,7 +9,7 @@
 #include "McCready.h"
 
 #include "Atmosphere.h"
-#include "Colors.h"
+#include "driver/display/Colors.h"
 #include "driver/display/Lcd.h"
 
 #include <cstdio>

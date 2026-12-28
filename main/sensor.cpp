@@ -1,7 +1,7 @@
 
 #include "sensor.h"
 
-#include "ESP32NVS.h"
+#include "driver/nvs/ESP32NVS.h"
 #include "imu/ImuSensor.h"
 #include "sensor/SensorTypes.h"
 #include "sensor/adc/BatteryVoltage.h"

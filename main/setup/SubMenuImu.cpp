@@ -18,7 +18,7 @@
 #include "driver/audio/ESPAudio.h"
 #include "math/Trigonometry.h"
 #include "math/Floats.h"
-#include "Colors.h"
+#include "driver/display/Colors.h"
 #include "driver/display/Lcd.h"
 #include "sensor.h"
 #include <ft_log.h>

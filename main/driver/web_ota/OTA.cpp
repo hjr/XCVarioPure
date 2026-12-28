@@ -14,7 +14,7 @@
 #include "screen/ScreenRoot.h"
 #include "IpsDisplay.h"
 #include "driver/display/Lcd.h"
-#include "Colors.h"
+#include "driver/display/Colors.h"
 #include "driver/time/Clock.h"
 #include "comm/WifiApSta.h"
 #include "logdef.h"

@@ -9,7 +9,7 @@
 #include "FlapsBox.h"
 
 #include "Flap.h"
-#include "Colors.h"
+#include "driver/display/Colors.h"
 #include "driver/display/Lcd.h"
 #include "comm/DeviceMgr.h"
 #include "protocol/NMEA.h"

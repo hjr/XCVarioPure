@@ -8,7 +8,7 @@
 #include "setup/SetupCommon.h"
 
 #include "setup/SetupNG.h"
-#include "ESP32NVS.h"
+#include "driver/nvs/ESP32NVS.h"
 #include "sensor.h"
 #include "comm/DeviceMgr.h"
 #include "comm/CanBus.h"

@@ -13,7 +13,7 @@
 #include "comm/BTnus.h"
 #include "comm/DeviceMgr.h"
 #include "driver/time/AliveMonitor.h"
-#include "Colors.h"
+#include "driver/display/Colors.h"
 #include "driver/display/Lcd.h"
 #include "setup/SetupNG.h"
 

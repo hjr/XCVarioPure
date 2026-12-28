@@ -8,7 +8,7 @@
 
 #include "SetupMenu.h"
 #include "setup/SetupCommon.h"
-#include "Colors.h"
+#include "driver/display/Colors.h"
 #include "driver/audio/ESPAudio.h"
 #include "driver/display/Lcd.h"
 #include "logdefnone.h"

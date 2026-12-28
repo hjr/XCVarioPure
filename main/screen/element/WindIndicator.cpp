@@ -10,7 +10,7 @@
 
 #include "math/Floats.h"
 #include "PolarGauge.h"
-#include "Colors.h"
+#include "driver/display/Colors.h"
 #include "driver/display/Lcd.h"
 #include "setup/SetupNG.h"
 #include "logdefnone.h"

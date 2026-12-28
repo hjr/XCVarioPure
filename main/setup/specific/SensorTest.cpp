@@ -18,7 +18,7 @@
 #include "sensor/imu/Gyroscope.h"
 #include "sensor/adc/BatteryVoltage.h"
 #include "driver/gpio/S2fSwitch.h"
-#include "Colors.h"
+#include "driver/display/Colors.h"
 #include "IpsDisplay.h"
 #include "Atmosphere.h"
 #include "driver/display/Lcd.h"

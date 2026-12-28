@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Colors.h"   // pulls in skin_t, g_skin
+#include "driver/display/Colors.h"   // pulls in skin_t, g_skin
 
 // Number of built-in skins
 static constexpr int SKIN_COUNT = 9;
