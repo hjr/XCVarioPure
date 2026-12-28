@@ -13,7 +13,6 @@
 #include "math/Floats.h"
 #include "setup/SetupNG.h"
 #include "math/Units.h"
-#include "Atmosphere.h"
 #include "driver/display/Lcd.h"
 #include "logdefnone.h"
 

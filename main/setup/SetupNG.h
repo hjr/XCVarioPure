@@ -455,3 +455,19 @@ extern SetupNG<DeviceNVS>	radio_host_setup;
 extern SetupNG<DeviceNVS>	krt_devsetup;
 extern SetupNG<DeviceNVS>	atr_devsetup;
 extern SetupNG<DeviceNVS>	temp_devsetup;
+
+namespace Units {
+
+    void setAll(); // the display units from the setup
+
+} // namespace Units
+
+extern const Units::unit_t *AltUnit;
+extern const Units::unit_t *SpeedUnit;
+extern const Units::unit_t *VarioUnit;
+extern const Units::unit_t *TempUnit;
+extern const Units::unit_t *DistanceUnit;
+extern const Units::unit_t *PressureUnit;
+
+// tas_per_ias from OAT and the static pressure, in the background task
+void cacheTasPerIas();

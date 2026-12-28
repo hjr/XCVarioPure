@@ -21,7 +21,6 @@
 #include "setup/SetupNG.h"
 #include "math/Floats.h"
 #include "math/Trigonometry.h"
-#include "Atmosphere.h"
 #include "logdefnone.h"
 
 #include <cmath>

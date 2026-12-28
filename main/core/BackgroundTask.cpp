@@ -10,7 +10,6 @@
 #include "WindAPI.h"
 #include "driver/gpio/S2fSwitch.h"
 #include "driver/time/Clock.h"
-#include "Atmosphere.h"
 #include "comm/OneWireBus.h"
 #include "protocol/NMEA.h"
 #include "setup/SetupCommon.h"
@@ -114,7 +113,7 @@ static void background_task(void *arg)
                 if (S2FSWITCH) {
                     S2FSWITCH->checkCruiseMode();
                 }
-                Atmosphere::cacheTasPerIas();
+                cacheTasPerIas();
                 break;
             case CalkTaskJob::CALK_TASK_ONEWIRE:
                 if ( OneWIRE ) {

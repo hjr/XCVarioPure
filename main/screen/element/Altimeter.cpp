@@ -11,7 +11,6 @@
 #include "driver/display/Colors.h"
 #include "math/Floats.h"
 #include "math/Units.h"
-#include "Atmosphere.h"
 #include "driver/display/Lcd.h"
 #include "setup/SetupNG.h"
 #include "logdefnone.h"

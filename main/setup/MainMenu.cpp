@@ -36,7 +36,6 @@
 #include "glider/Polars.h"
 #include "math/Floats.h"
 #include "math/Units.h"
-#include "Atmosphere.h"
 #include "driver/gpio/S2fSwitch.h"
 #include "Flap.h"
 #include "SetupNG.h"

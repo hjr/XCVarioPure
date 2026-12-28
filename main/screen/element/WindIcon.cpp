@@ -9,7 +9,6 @@
 #include "WindIcon.h"
 
 #include "driver/display/Colors.h"
-#include "Atmosphere.h"
 #include "driver/display/Lcd.h"
 #include "sensor/gps/GpsVSensor.h"
 #include "setup/SetupNG.h"

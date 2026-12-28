@@ -20,7 +20,7 @@
 #include "math/vector_3d.h"
 #include "math/Trigonometry.h"
 #include "math/Quaternion.h"
-#include "Atmosphere.h"
+#include "setup/SetupNG.h"
 #include "driver/display/Lcd.h"
 #include "logdefnone.h"
 

@@ -15,7 +15,6 @@
 #include "setup/primitive/SetupMenu.h"
 #include "SetupNG.h"
 #include "math/Floats.h"
-#include "Atmosphere.h"
 #include "logdef.h"
 
 #include <algorithm>

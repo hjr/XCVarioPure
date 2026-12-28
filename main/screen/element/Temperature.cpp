@@ -9,7 +9,7 @@
 #include "Temperature.h"
 
 #include "sensor/imu/ImuSensor.h"
-#include "Atmosphere.h"
+#include "setup/SetupNG.h"
 #include "driver/display/Colors.h"
 #include "driver/display/Lcd.h"
 #include "logdefnone.h"

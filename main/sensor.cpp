@@ -45,7 +45,6 @@
 #include "screen/UiEvents.h"
 #include "math/Trigonometry.h"
 #include "math/Units.h"
-#include "Atmosphere.h"
 
 // #include "math/Quaternion.h"
 #include "math/Floats.h"

@@ -32,7 +32,6 @@
 #include "math/Quaternion.h"
 #include "math/vector_3d_fwd.h"
 #include "math/Units.h"
-#include "Atmosphere.h"
 #include "Flap.h"
 #include "S2F.h"
 #include "Flarm.h"

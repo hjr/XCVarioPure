@@ -12,7 +12,6 @@
 #include "comm/DeviceMgr.h"
 #include "comm/WifiApSta.h"
 #include "sensor/adc/FlapSens.h"
-#include "Atmosphere.h"
 #include "SetupNG.h"
 #include "primitive/SetupMenu.h"
 #include "primitive/SetupMenuSelect.h"

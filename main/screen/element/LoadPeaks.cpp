@@ -2,7 +2,6 @@
 
 #include "driver/display/Colors.h"
 #include "driver/display/Lcd.h"
-#include "Atmosphere.h"
 #include "math/Floats.h"
 #include "setup/SetupNG.h"
 

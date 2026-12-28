@@ -9,7 +9,6 @@
 #include "AutoMC.h"
 
 #include "FlightPhase.h"
-#include "Atmosphere.h"
 #include "screen/MessageBox.h"
 #include "setup/SetupNG.h"
 #include "setup/SetupCommon.h"
