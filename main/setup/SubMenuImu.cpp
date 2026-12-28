@@ -14,6 +14,7 @@
 #include "sensor/imu/Accelerometer.h"
 #include "sensor/imu/Gyroscope.h"
 #include "sensor/imu/FlightAHRS.h"
+#include "sensor/imu/MountAPI.h"
 #include "sensor/gps/GpsVSensor.h"
 #include "driver/audio/ESPAudio.h"
 #include "math/Trigonometry.h"
@@ -28,6 +29,7 @@
 
 
 std::string imu_menu_help;
+static std::string mount_help;
 
 static int gload_reset(SetupMenuSelect *p) {
 	if ( p->getSelect() == 1 ) {
@@ -46,6 +48,20 @@ static int set_ahrs_defaults(SetupMenuSelect *p) {
 	}
 	p->setSelect(0);
 	return 0;
+}
+
+// the in flight mounting estimate: into the reference, or forgotten
+static int mount_action(SetupMenuSelect *p) {
+    if ( mountEstimator ) {
+        if ( p->getValue() == 1 ) {
+            mountEstimator->apply();
+        }
+        else if ( p->getValue() == 2 ) {
+            mountEstimator->reset();
+        }
+    }
+    p->setSelect(0);
+    return 0;
 }
 
 // 1: left wing down, -1: right wing down, 0: leveled
@@ -519,6 +535,32 @@ void system_menu_create_hardware_imu(SetupMenu *top) {
     top->addEntry(imu_calib_collect);
 #endif
 
+    if ( ! airborne.get() ) {
+        // an installation value: on the ground only, in flight the mounting estimate takes over
+        SetupMenuValFloat* gaa = new SetupMenuValFloat("Ground Angle", "°", nullptr, &glider_ground_aa, RST_NONE, false);
+        gaa->setHelp("Angle of attack of the glider resting on the ground, the angle from its ground attitude "
+            "to the flight attitude. Sets the pitch of the horizon.");
+        top->addEntry(gaa);
+    }
+
+    if ( mountEstimator ) {
+        const MountAPI::Estimate e = mountEstimator->estimate();
+        char buf[160];
+        snprintf(buf, sizeof(buf), "Learned in flight:\nRoll %+.1f ± %.1f° %s\nPitch %+.1f ± %.1f° %s\nGround Angle %.1f°%s",
+            rad2deg(e.roll), rad2deg(e.roll_sigma), e.roll_ready ? "ready" : "learning",
+            rad2deg(e.pitch), rad2deg(e.pitch_sigma), e.pitch_ready ? "ready" : "learning",
+            glider_ground_aa.get() - (e.pitch_ready ? rad2deg(e.pitch) : 0.f), e.pitch_ready ? " to apply" : "");
+        mount_help = buf;
+        SetupMenuSelect* mount = new SetupMenuSelect("Auto Mount", RST_NONE, mount_action);
+        mount->setHelp(mount_help.c_str());
+        mount->addEntry("Cancel", 0);
+        if ( e.roll_ready || e.pitch_ready ) {
+            mount->addEntry("Apply", 1);
+        }
+        mount->addEntry("Reset", 2);
+        top->addEntry(mount);
+    }
+
     SetupMenuSelect* gyro_reset = new SetupMenuSelect("Gyro Zero", RST_NONE, imu_calib);
     gyro_reset->setHelp("Reset gyro bias to zero");
     gyro_reset->addEntry("Cancel", 0);
@@ -549,4 +591,6 @@ void free_imu_menu()
 {
     imu_menu_help.clear();
     imu_menu_help.shrink_to_fit();
+    mount_help.clear();
+    mount_help.shrink_to_fit();
 }

@@ -58,8 +58,13 @@ constexpr int16_t MOUNT_LINE_FRAMES = 30;
 
 void HorizonPage::rot(int count)
 {
-    // adjust the GAA and thus the horizon pitch; the mounting estimation follows a GAA moved by hand
+    // adjust the GAA and thus the horizon pitch, on the ground only: in flight the mounting estimate is the way;
+    // the mounting estimation follows a GAA moved by hand
     if ( count != 0 ) {
+        if ( airborne.get() ) {
+            return;
+        }
+        _turned = true;
         degree_t gaa = std::clamp(glider_ground_aa.get() + count, glider_ground_aa.getMin(), glider_ground_aa.getMax());
         glider_ground_aa.set( gaa);
         // the line with the GAA first
@@ -67,13 +72,14 @@ void HorizonPage::rot(int count)
     }
     else {
         _applied = false; // entering
+        _turned = false;
         _show_adjustment = mountEstimator ? MOUNT_FRAMES : ADJUST_FRAMES;
     }
 }
 
 bool HorizonPage::press()
 {
-    if ( ! mountEstimator || _applied || ! mountEstimator->apply() ) {
+    if ( ! mountEstimator || _applied || _turned || ! mountEstimator->apply() ) {
         return false;
     }
     _applied = true;
@@ -137,8 +143,10 @@ void HorizonPage::drawAdjustment()
         corner(BOTTOM_LEFT, "GAA", COLOR_LBBLUE, buf, COLOR_WHITE);
         // two short lines: the corner is narrow beside the disc in the ninety orientation
         const bool ready = e.roll_ready || e.pitch_ready;
-        corner(BOTTOM_RIGHT, ready && ! _applied ? "Press:" : "Mount", COLOR_LBBLUE,
-            _applied ? "applied" : ready ? "apply" : "learning", _applied ? COLOR_GREEN : COLOR_WHITE, true);
+        const bool offer = ready && ! _applied && ! _turned;
+        corner(BOTTOM_RIGHT, offer ? "Press:" : "Mount", COLOR_LBBLUE,
+            _applied ? "applied" : _turned ? "by hand" : ready ? "apply" : "learning", _applied ? COLOR_GREEN : COLOR_WHITE,
+            true);
     }
 }
 

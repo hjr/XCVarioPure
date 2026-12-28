@@ -23,6 +23,7 @@
 #include "driver/audio/ESPAudio.h"
 
 #include "sensor.h"
+#include "sensor/imu/MountAPI.h"
 #include "logdefnone.h"
 
 // the global screen root
@@ -271,7 +272,8 @@ void ScreenRoot::longPress()
     // enter setup from any screen
     if (!inSetup()) {
         // check for any quick "in-page" setup option
-        if ( active_screen == SCREEN_HORIZON ) {
+        // without a mounting estimate there is nothing to do there in flight
+        if ( active_screen == SCREEN_HORIZON && (mountEstimator || ! airborne.get()) ) {
             // quick access to horizon ground angle adjustment
             HorizonPage::HORIZON()->rot(0);
             _page_setup = true;

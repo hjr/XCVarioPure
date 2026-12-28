@@ -42,6 +42,7 @@ private:
     int16_t _bank_shown = INT16_MIN, _pitch_shown = INT16_MIN;
     int16_t _show_adjustment = 0; // show adjustment for some seconds
     bool _applied = false;        // the mounting estimate went into the reference in this adjustment
+    bool _turned = false;         // the knob set the GAA by hand in this adjustment: a press keeps it
     void drawDisc();
     void drawAdjustment();
 };

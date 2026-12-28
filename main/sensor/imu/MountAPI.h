@@ -15,7 +15,7 @@
 // IMU calibration and the ground angle of attack.
 //
 // MountAPI::create() lives in MountFactory.cpp and picks the implementation at link time: the public build has
-// none and keeps the manual ground angle of attack adjustment, an overlay replaces MountFactory.cpp.
+// none and keeps the ground angle of attack setting alone, an overlay replaces MountFactory.cpp.
 //
 class MountAPI
 {
@@ -34,6 +34,8 @@ public:
     virtual Estimate estimate() const = 0;
     // UI task: the ready parts into imu_reference and the ground angle of attack; false when none was ready
     virtual bool apply() = 0;
+    // UI task: forget what was learned, start over from the prior
+    virtual void reset() = 0;
 };
 
 // nullptr without the estimation
