@@ -9,7 +9,6 @@
 #pragma once
 
 #include "ScreenElement.h"
-#include "IpsDisplay.h"
 
 // a related prominent figure to the gauge visual indicator, optional with the vario mode above and the unit below
 class LargeFigure : public ScreenElement

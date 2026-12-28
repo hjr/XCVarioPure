@@ -8,7 +8,6 @@
 
 #include "WiperControl.h"
 
-#include "IpsDisplay.h"
 #include "driver/display/Lcd.h"
 #include "driver/display/Colors.h"
 #include "comm/DeviceMgr.h"

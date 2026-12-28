@@ -19,7 +19,6 @@
 #include "sensor/adc/BatteryVoltage.h"
 #include "driver/gpio/S2fSwitch.h"
 #include "driver/display/Colors.h"
-#include "IpsDisplay.h"
 #include "setup/SetupNG.h"
 #include "driver/display/Lcd.h"
 #include "logdefnone.h"

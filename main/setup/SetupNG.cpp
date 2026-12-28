@@ -7,7 +7,7 @@
 
 #include "setup/SetupNG.h"
 
-#include "IpsDisplay.h"
+#include "screen/VarioScreen.h"
 #include "math/Units.h"
 #include "setup/CruiseMode.h"
 #include "math/Quaternion.h"
@@ -267,7 +267,7 @@ static void changeQnh() {
     if ( prtcl ) {
         (static_cast<NmeaPrtcl*>(prtcl))->sendSeeYouVal(QNH.get(), SeeYouMsg::QNH_VAL);
     }
-    Display->setQnhChanged();
+    VarioScreen::setQnhChanged();
 }
 
 void change_ballast() {
@@ -326,7 +326,7 @@ static void change_bugs() {
 
 void change_cruise() {
     CRMOD.updateCache();
-    Display->setCruiseChanged();
+    VarioScreen::setCruiseChanged();
     AUDIO->updateAudioMode();
 }
 

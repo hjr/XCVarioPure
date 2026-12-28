@@ -9,7 +9,6 @@
 #pragma once
 
 #include "ScreenElement.h"
-#include "IpsDisplay.h"
 #include "driver/display/Lcd.h"
 #include "sensor/Filters.h"
 #include "math/Units.h"

@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "IpsDisplay.h"
+#include "Horizon.h"
 #include "math/Quaternion.h"
 
 #include <cstdint>

@@ -1,43 +1,21 @@
-/*
- * IpsDisplay.cpp
- *
- *  Created on: Oct 7, 2019
- *      Author: iltis
- *
- */
+/***********************************************************
+ ***   THIS DOCUMENT CONTAINS PROPRIETARY INFORMATION.   ***
+ ***    IT IS THE EXCLUSIVE CONFIDENTIAL PROPERTY OF     ***
+ ***     Rohs Engineering Design AND ITS AFFILIATES.     ***
+ ***                                                     ***
+ ***       Copyright (C) Rohs Engineering Design         ***
+ ***********************************************************/
 
-#include "IpsDisplay.h"
+#include "Horizon.h"
 
-#include "screen/VarioScreen.h"
-#include "screen/MessageBox.h"
-#include "ipslib/Compositor.h"
+#include "MessageBox.h"
+#include "driver/display/Colors.h"
 #include "math/Floats.h"
 #include "math/Quaternion.h"
 #include "math/vector_3d.h"
-#include "setup/SetupNG.h"
-#include "driver/display/Lcd.h"
-#include "driver/display/Colors.h"
-#include "Skins.h"
-#include "test/HeapMark.h"
-#include "logdefnone.h"
 
 #include <cmath>
-#include <cstdint>
 #include <algorithm>
-
-
-int screens_init = INIT_DISPLAY_NULL;
-
-Compositor* IpsDisplay::compositor = nullptr;
-Screen* IpsDisplay::_screen = nullptr;
-
-int16_t DISPLAY_H;
-int16_t DISPLAY_W;
-
-IpsDisplay *Display = nullptr;
-
-////////////////////////////
-// Geometry helpers
 
 // NED to NAV frame with Z axes up
 Point centralProjection(const vector_f &obj, float focus) {
@@ -119,111 +97,4 @@ Point Horizon::limitToScreen(Point p, bool respect_mbox) const
 
     // Compute intersection
     return Point(cx + t_min * dx, cy + t_min * dy);
-}
-
-////////////////////////////
-// IpsDisplay implementation
-IpsDisplay::IpsDisplay() {
-    DISPLAY_W = Lcd.width();
-    DISPLAY_H = Lcd.height();
-    compositor = new Compositor(Lcd, BoundingBox(0, 0, DISPLAY_W, DISPLAY_H), IpsCanvas::TILE_PIXELS);
-
-    setGlobalColors();
-}
-
-IpsDisplay::~IpsDisplay() {
-    // never gets deleted, save the flash memory
-}
-
-void IpsDisplay::writeText( int line, const char *text )
-{
-	Lcd.setFont(Font::Sans20);
-	Lcd.setColor(COLOR_WHITE);
-	Lcd.drawText(1, 26*line, text);
-}
-
-void IpsDisplay::writeText( int line, std::string &text ){
-	Lcd.setFont(Font::Sans20);
-	Lcd.setColor(COLOR_WHITE);
-	Lcd.drawText(1, 26*line, text.c_str());
-}
-
-
-void IpsDisplay::clear(){
-	// ESP_LOGI(FNAME,"display clear()");
-	deleteScreen();
-	Lcd.setColor(COLOR_BLACK);
-	Lcd.fillRect(0, 0, DISPLAY_W, DISPLAY_H);
-	screens_init = INIT_DISPLAY_NULL;
-}
-
-void IpsDisplay::deleteScreen()
-{
-    delete _screen; // its elements with it
-    _screen = nullptr;
-    compositor->clear();
-}
-
-// another screen takes over the display
-void IpsDisplay::releaseScreen()
-{
-    if ( _screen ) {
-        deleteScreen();
-        screens_init &= ~(INIT_DISPLAY_RETRO | INIT_DISPLAY_GLOAD);
-    }
-}
-
-void IpsDisplay::setupDisplay() {
-    beginLcd();
-    setGlobalColors();
-	Lcd.setBackground(COLOR_BLACK);
-	Lcd.setColor(COLOR_WHITE);
-	clear();
-	Lcd.setFont(Font::Sans17);
-}
-
-void IpsDisplay::setGlobalColors() {
-    skin_apply(color_scheme.get());
-}
-
-void IpsDisplay::showProgressive()
-{
-    if ( _screen ) {
-        _screen->showProgressive();
-    }
-}
-
-void IpsDisplay::setCruiseChanged()
-{
-    VarioScreen::setCruiseChanged();
-}
-
-void IpsDisplay::setQnhChanged() {
-    VarioScreen::setQnhChanged();
-}
-
-// the screen of the init flag shown, a new one when it is not yet
-template <typename S>
-void IpsDisplay::show(int init_flag, const char *name)
-{
-    if ( !(screens_init & init_flag) ) {
-        clear();
-        heapMark("before a screen");
-        _screen = new S(*compositor);
-        _screen->init();
-        heapMark(name);
-        screens_init |= init_flag;
-    }
-    _screen->refresh();
-}
-
-void IpsDisplay::drawLoadDisplay()
-{
-    show<LoadScreen>(INIT_DISPLAY_GLOAD, "load screen");
-}
-
-// max. 10 Hz update rate for the display
-void IpsDisplay::drawDisplay()
-{
-    show<VarioScreen>(INIT_DISPLAY_RETRO, "vario screen");
 }

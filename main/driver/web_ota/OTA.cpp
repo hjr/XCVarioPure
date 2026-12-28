@@ -12,7 +12,7 @@
 
 #include "Webserver.h"
 #include "screen/ScreenRoot.h"
-#include "IpsDisplay.h"
+#include "driver/display/IpsDisplay.h"
 #include "driver/display/Lcd.h"
 #include "driver/display/Colors.h"
 #include "driver/time/Clock.h"

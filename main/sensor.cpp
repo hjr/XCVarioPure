@@ -28,7 +28,7 @@
 #include "driver/audio/ESPAudio.h"
 #include "driver/audio/Poti.h"
 #include "driver/gpio/ESPRotary.h"
-#include "IpsDisplay.h"
+#include "driver/display/IpsDisplay.h"
 #include "S2F.h"
 #include "version.h"
 #include "glider/Polars.h"

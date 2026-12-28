@@ -8,7 +8,7 @@
 
 #include "DrawDisplay.h"
 
-#include "IpsDisplay.h"
+#include "Screen.h"
 #include "UiEvents.h"
 #include "ScreenRoot.h"
 #include "MessageBox.h"
@@ -129,11 +129,11 @@ void UiEventLoop(void *arg)
                     if (!MenuRoot->inSetup()) {
                         switch (MenuRoot->getActiveScreen()) {
                             case SCREEN_VARIO:
-                                Display->drawDisplay();
+                                Screen::showVario();
                                 break;
                             case SCREEN_GMETER:
                                 assert(accSensor);
-                                Display->drawLoadDisplay();
+                                Screen::showLoad();
                                 break;
                             case SCREEN_HORIZON:
                                 assert(ahrsSensor);
@@ -187,7 +187,7 @@ void UiEventLoop(void *arg)
                 // ESP_LOGI(FNAME, "Unknown event %x", event);
             }
             if (!compositedScreen()) {
-                Display->releaseScreen();
+                Screen::releaseShown();
             }
         }
 

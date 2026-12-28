@@ -7,6 +7,7 @@
  ***********************************************************/
 
 #include "HorizonPage.h"
+#include "driver/display/IpsDisplay.h"
 
 #include "math/Units.h"
 #include "math/Floats.h"

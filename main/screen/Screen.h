@@ -10,6 +10,10 @@
 
 #include <cstdint>
 
+// the composited screens, as a flag of the one initialized, or none
+enum e_screens_t { INIT_DISPLAY_NULL, INIT_DISPLAY_RETRO=1, INIT_DISPLAY_GLOAD=4 };
+extern int screens_init; // INIT_DISPLAY_NULL forces the shown screen to init again
+
 class Compositor;
 class ScreenElement;
 
@@ -26,8 +30,13 @@ public:
 
     virtual void init() = 0;
     void refresh();
-    void showProgressive(); // the progressive elements once more, for a while
     static constexpr uint32_t PROGRESSIVE_TO = 1000;
+
+    // the composited screen shown, created on its first refresh, deleted when another one takes the display
+    static void showVario();
+    static void showLoad();
+    static void releaseShown();
+    static void showProgressive(); // the progressive elements once more, for a while
 
 protected:
     // the screen wide part of a refresh, before the elements
@@ -39,6 +48,10 @@ protected:
     Compositor &_comp;
 
 private:
+    template <typename S>
+    static void show(int init_flag, const char *name);
+    static Screen *_shown;
+
     static constexpr int MAX_ELEMENTS = 16;
     ScreenElement *_elem[MAX_ELEMENTS] = {};
     int _nr = 0;

@@ -9,7 +9,6 @@
 
 #include "SetupMenu.h"
 #include "driver/display/Lcd.h"
-#include "IpsDisplay.h"
 #include "math/Units.h"
 #include "setup/SetupNG.h"
 #include "logdefnone.h"

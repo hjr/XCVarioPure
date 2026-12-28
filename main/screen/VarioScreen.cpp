@@ -20,7 +20,6 @@
 #include "element/LoadPeaks.h"
 #include "screen/MessageBox.h"
 #include "ipslib/Compositor.h"
-#include "IpsDisplay.h"
 #include "sensor/imu/Accelerometer.h"
 #include "core/VarioFilter.h"
 #include "core/Wind.h"

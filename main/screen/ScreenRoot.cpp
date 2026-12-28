@@ -19,7 +19,7 @@
 #include "setup/SubMenuOTA.h"
 #include "setup/SetupNG.h"
 #include "core/AutoMC.h"
-#include "IpsDisplay.h"
+#include "Screen.h"
 #include "driver/audio/ESPAudio.h"
 
 #include "sensor.h"
@@ -181,7 +181,7 @@ void ScreenRoot::rot(int count)
         return;
     }
     
-    IpsDisplay::showProgressive();
+    Screen::showProgressive();
     
     // ESP_LOGI(FNAME,"root: rot");
     if (rot_default.get() == 1) {
