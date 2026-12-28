@@ -21,6 +21,7 @@
 #include "math/Quaternion.h"
 #include "setup/SetupNG.h"
 #include "driver/display/Lcd.h"
+#include "test/HeapMark.h"
 #include "logdefnone.h"
 
 #include <algorithm>
@@ -31,7 +32,9 @@ FlarmScreen *FLARMSCREEN = nullptr;
 FlarmScreen *FlarmScreen::create()
 {
     if ( ! FLARMSCREEN ) {
+        heapMark("before the Flarm screen");
         FLARMSCREEN = new FlarmScreen();
+        heapMark("Flarm screen");
     }
     return FLARMSCREEN;
 }

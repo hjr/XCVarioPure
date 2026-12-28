@@ -43,6 +43,7 @@
 #include "driver/display/Colors.h"
 #include "Skins.h"
 #include "sensor.h"
+#include "test/HeapMark.h"
 #include "logdefnone.h"
 
 #include <cmath>
@@ -579,7 +580,9 @@ void IpsDisplay::drawLoadDisplay( float loadFactor ){
 	tick++;
 
 	if( !(screens_init & INIT_DISPLAY_GLOAD) ){
+		heapMark("before the load screen");
 		initLoadDisplay();
+		heapMark("load screen");
 		screens_init |= INIT_DISPLAY_GLOAD;
 	}
 	// draw G pointer
@@ -600,7 +603,9 @@ void IpsDisplay::drawLoadDisplay( float loadFactor ){
 // max. 10 Hz update rate for the display
 void IpsDisplay::drawDisplay(){
 	if( !(screens_init & INIT_DISPLAY_RETRO) ){
+		heapMark("before the vario screen");
 		initDisplay();
+		heapMark("vario screen");
 		screens_init |= INIT_DISPLAY_RETRO;
 	}
 

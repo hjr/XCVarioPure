@@ -18,6 +18,7 @@
 #include "setup/SetupNG.h"
 #include "driver/display/Lcd.h"
 #include "driver/display/Colors.h"
+#include "test/HeapMark.h"
 #include "logdefnone.h"
 
 #include <algorithm>
@@ -37,7 +38,9 @@ HorizonPage* HorizonPage::HORIZON()
 {
     static HorizonPage* instance = nullptr;
     if ( ! instance ) {
+        heapMark("before the horizon page");
         instance = new HorizonPage();
+        heapMark("horizon page");
     }
     return instance;
 }

@@ -61,6 +61,7 @@
 #include "comm/DeviceMgr.h"
 // #include "protocol/TestQuery.h"
 #include "driver/display/Lcd.h"
+#include "test/HeapMark.h"
 #include "logdef.h"
 #include "comm/Messages.h"
 
@@ -316,7 +317,8 @@ void readSensors(void *pvParameters)
 
 #ifdef DEBUG_AND_TEST
         if ( !(count % 600) ) {
-            std::printf("%s: Free Heap: %d bytes\n", FNAME, heap_caps_get_free_size(MALLOC_CAP_8BIT));
+            std::printf("%s: Free Heap: %d bytes, lowest %d, largest block %d\n", FNAME, heap_caps_get_free_size(MALLOC_CAP_8BIT),
+                heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
             if (uxTaskGetStackHighWaterMark(NULL) < 512)
             {
                 std::printf("Warning %s task stack low: %d bytes\n", pcTaskGetName(NULL), uxTaskGetStackHighWaterMark(NULL));
@@ -337,6 +339,11 @@ void readSensors(void *pvParameters)
             static char buf[2048];
             vTaskGetRunTimeStats(buf);
             std::printf("Task runtime stats:\n%s\n", buf);
+#endif
+#if CONFIG_FREERTOS_USE_STATS_FORMATTING_FUNCTIONS
+            static char tl[1536];
+            vTaskList(tl);
+            std::printf("Task  state  prio  stack free (bytes)  num\n%s\n", tl);
 #endif
 
             // DeviceManager* dm = DeviceManager::Instance();
@@ -402,6 +409,7 @@ void system_startup(void *args){
 
 	bool selftestPassed=true;
 	ESP_LOGI(FNAME, "startup on core %d", xPortGetCoreID());
+	heapMark("startup");
 
 	esp_wifi_set_mode(WIFI_MODE_NULL);
 	spiMutex = xSemaphoreCreateMutex();
@@ -468,6 +476,7 @@ void system_startup(void *args){
 	beginLcd();
 	Display = new IpsDisplay();
 	Display->setupDisplay();
+	heapMark("display");
 
     // MBOX instance, used from everywher and depends on the display
     BootUpScreen *boot_screen = BootUpScreen::create();
@@ -487,6 +496,7 @@ void system_startup(void *args){
 
     // Start UI task responsible to manage screens and display. Needed to habe the boot screen and message box working
     xTaskCreate(&UiEventLoop, "UIloop", 6144, Rotary, 4, NULL);
+    heapMark("message box, root menu, UI task");
 
     if (gflags.schedule_reboot) {
         MBOX->pushMessage(3, "Detecting XCV hardware");
@@ -601,8 +611,10 @@ void system_startup(void *args){
         ft::skip(ft::CAN); // no CAN on this hardware revision
     }
 
+    heapMark("before the devices");
     // DEVMAN serialization, read in all configured devices.
     DEVMAN->reserectFromNvs();
+    heapMark("devices");
     if (gflags.first_pure_run) {
         DEVMAN->introduceDevices(); // create a flarm etc.
     }
@@ -1124,8 +1136,10 @@ void system_startup(void *args){
     // Wind calculation
     BackgroundTask::createWindResources();
 
+    heapMark("before the vario screens");
     // Init the vario screens
     MenuRoot->initScreens();
+    heapMark("vario screens");
 
     if (Speed2Fly.hasFlaps()) {
         Flap::theFlap();  // check on FLAP pointer further on
@@ -1133,6 +1147,7 @@ void system_startup(void *args){
 
     // enter normal operation
     xTaskCreate(&readSensors, "readSensors", 5120, NULL, 12, &ReadSensorsLoop);
+    heapMark("sensor task");
 
     CRMOD.updateCache();  // correct initialization
     AUDIO->initVarioVoice();

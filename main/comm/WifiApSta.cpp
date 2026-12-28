@@ -11,6 +11,7 @@
 #include "setup/SetupCommon.h"
 #include "comm/DataLink.h"
 #include "driver/gpio/ESPRotary.h"
+#include "test/HeapMark.h"
 #include "logdefnone.h"
 
 #include <freertos/FreeRTOS.h>
@@ -888,6 +889,7 @@ static esp_netif_t* wifi_config_ap(uint8_t maxcon, const char* ssid) {
 }
 
 bool WifiApSta::initialize_wifi(bool ap_mode, int maxcon, const char* ssid) {
+    heapMark("before WiFi");
     bool ret = false;
     if (!netif_initialized) {
         netif_initialized = true;
@@ -929,6 +931,7 @@ bool WifiApSta::initialize_wifi(bool ap_mode, int maxcon, const char* ssid) {
         ESP_ERROR_CHECK(esp_wifi_set_max_tx_power(int(wifi_max_power.get() * 80.0 / 100.0)));
         // start only once, even if we add the other mode later
         ESP_ERROR_CHECK(esp_wifi_start());
+        heapMark("WiFi");
     }
     else {
         // we are already configured in one mode, now add the other mode if needed

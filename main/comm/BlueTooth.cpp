@@ -8,6 +8,7 @@
 
 #include "BlueTooth.h"
 #include "setup/SetupCommon.h"
+#include "test/HeapMark.h"
 #include "logdefnone.h"
 
 #include <esp_bt.h>
@@ -39,6 +40,7 @@ void BlueTooth::release()
 void BlueTooth::init()
 {
     ESP_LOGI(FNAME,"BT init()" );
+    heapMark("before Bluetooth");
 
     // Initialize BlueTooth
     esp_bt_controller_config_t bt_cfg = BT_CONTROLLER_INIT_CONFIG_DEFAULT();
@@ -66,6 +68,7 @@ void BlueTooth::init()
         return;
     }
 
+    heapMark("Bluetooth controller and Bluedroid");
     // Set the BlueTooth device name
     ret = esp_bt_gap_set_device_name(SetupCommon::getID());
     if (ret != ESP_OK)
