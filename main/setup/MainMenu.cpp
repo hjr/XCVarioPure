@@ -56,6 +56,8 @@
 #include "logdef.h"
 
 #include <ft_log.h>
+#include <cstdio>
+#include <cstring>
 #include "driver/audio/ESPAudio.h"
 
 #include "comm/DeviceMgr.h"
@@ -426,7 +428,37 @@ static void vario_menu_create_meanclimb(SetupMenu* top) {
     top->addEntry(vcmc);
 }
 
+static const char *const MC_MODE_NAME[MC_NUM_MODES] = { "Manual", "Defensive", "Roll", "Speed" };
+
+// the MC, and its auto mode when one is on
+class SetupMenuMC : public SetupMenuValFloat {
+public:
+    using SetupMenuValFloat::SetupMenuValFloat;
+    const char *value() const override {
+        const char *v = SetupMenuValFloat::value();
+        const int mode = mc_mode.get();
+        if ( mode <= MC_MANUAL || mode >= MC_NUM_MODES ) {
+            return v;
+        }
+        int n = std::strlen(v);
+        while ( n > 0 && v[n - 1] == ' ' ) {
+            n--;
+        }
+        std::snprintf(_buf, sizeof(_buf), "%.*s auto %s", n, v, MC_MODE_NAME[mode]);
+        return _buf;
+    }
+private:
+    mutable char _buf[24]; // "12.5 auto Defensive", freed with the menu
+};
+
 static void vario_menu_create_s2f(SetupMenu *top) {
+    SetupMenuSelect* mcm = new SetupMenuSelect("MC Mode", RST_NONE, nullptr, &mc_mode);
+    mcm->setHelp("Manual: the MC as set. Or choose an auto MC speed.");
+    for (int m = MC_MANUAL; m < MC_NUM_MODES; m++) {
+        mcm->addEntry(MC_MODE_NAME[m], m);
+    }
+    top->addEntry(mcm);
+
 	SetupMenuValFloat *vds2 = new SetupMenuValFloat("Damping", "sec", s2f_change_action, &s2f_delay, RST_NONE, false);
 	vds2->setHelp("Time constant of S2F low pass filter");
 	top->addEntry(vds2);
@@ -820,7 +852,7 @@ static void options_menu_create(SetupMenu* opt) {
     // S2F
     SetupMenu* s2f = new SetupMenu("Speed to Fly", vario_menu_create_s2f);
     opt->addEntry(s2f);
-    s2f->setHelp("S2F switch options");
+    s2f->setHelp("Speed to Fly");
 
     // Vario Sound
     SetupMenu* ad = new SetupMenu("Vario Sound", audio_menu_create);
@@ -1051,29 +1083,20 @@ static void system_menu_create(SetupMenu *sye) {
 }
 
 void setup_create_root(SetupMenu *top) {
-	ESP_LOGI(FNAME,"setup_create_root()");
-	SetupMenuSelect *mcm = new SetupMenuSelect("MC Mode", RST_NONE, nullptr, &mc_mode);
-	mcm->setHelp("Manual: the MC as set. Or choose an auto MC speed."
-		"With the knob on MC it steps the strategy");
-	for ( int m = MC_MANUAL; m < MC_NUM_MODES; m++ ) {
-		static const char *const N[MC_NUM_MODES] = { "Manual", "Defensive", "Roll", "Speed" };
-		mcm->addEntry(N[m], m);
-	}
-	top->addEntry(mcm);
-	if (rot_default.get() == 0) {
-		SetupMenuValFloat *mc = new SetupMenuValFloat("MC", "", nullptr, &MC);
-		mc->setHelp(
-				"Mac Cready value for optimum cruise speed or average climb rate. In an auto MC mode the next "
-				"thermal's end sets it anew");
-		mc->setPrecision(1);
-		mc->setTerminateMenu();
-		top->addEntry(mc);
-	} else {
-		SetupMenuValFloat *vol = new SetupMenuValFloat("Audio Volume", "%", nullptr, &audio_volume, RST_NONE, true);
-		vol->setHelp("Audio volume level for variometer tone on internal and external speaker");
-		vol->setTerminateMenu();
-		top->addEntry(vol);
-	}
+    ESP_LOGI(FNAME, "setup_create_root()");
+    if (rot_default.get() == 0) {
+        SetupMenuValFloat* mc = new SetupMenuMC("MC", "", nullptr, &MC);
+        mc->setHelp("Mac Cready value for optimum cruise speed. In an auto MC mode (Speed to Fly, MC Mode) the next "
+            "thermal's end sets it anew");
+        mc->setPrecision(1);
+        mc->setTerminateMenu();
+        top->addEntry(mc);
+    } else {
+        SetupMenuValFloat* vol = new SetupMenuValFloat("Audio Volume", "%", nullptr, &audio_volume, RST_NONE, true);
+        vol->setHelp("Audio volume level for variometer tone on internal and external speaker");
+        vol->setTerminateMenu();
+        top->addEntry(vol);
+    }
 
     Device* jumbo = DEVMAN->getDevice(DeviceId::JUMBO_DEV);
     if (jumbo) {
