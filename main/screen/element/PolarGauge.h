@@ -111,6 +111,7 @@ public:
     void drawAvgClimb();
     void drawFigure(float a);
     void updateFigureLabel();
+    void setFigureTexts(const char *label, const char *unit);
     void drawWind(WindData s, WindData i);
     using BowColorIdx = enum { GREEN, BLUE, ORANGE, RED };
     void paint(const BoundingBox &area) const override;

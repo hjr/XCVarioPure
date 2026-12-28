@@ -23,6 +23,15 @@ public:
     static void setCruiseChanged() { _mode_dirty = true; }
     static void setQnhChanged() { _qnh_dirty = true; }
 
+    // The MC prompt after a good climb: for PROMPT_MS the big figure shows the new MC, the knob fine tunes it and
+    // restarts the time-out with PROMPT_KNOB_MS, a press confirms it; the time-out keeps it as well.
+    static constexpr uint32_t PROMPT_MS = 60000;
+    static constexpr uint32_t PROMPT_KNOB_MS = 30000;
+    static void promptMc(); // any context
+    static bool mcPrompt(); // UI context, from here on the functions below
+    static void mcPromptRot(int count);
+    static bool mcPromptConfirm(); // true when the press was taken
+
 private:
     void update(uint32_t tick) override;
 
@@ -33,6 +42,9 @@ private:
     ScreenElement *_altimeter = nullptr;
     static volatile bool _mode_dirty;
     static volatile bool _qnh_dirty;
+    static volatile bool _prompt_on;
+    static volatile uint32_t _prompt_end_ms;
+    bool _prompt_shown = false;
 };
 
 // The G-meter screen.

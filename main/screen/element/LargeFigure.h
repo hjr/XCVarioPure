@@ -17,6 +17,7 @@ public:
     LargeFigure(int16_t x, int16_t y);
     void set(float v);
     void updateLabel();
+    void setTexts(const char *label, const char *unit); // label above, unit below; label up to 15 chars
     void showExtras(bool show);
     void paint(const BoundingBox &area) const override;
 

@@ -19,7 +19,7 @@
 #include "setup/SubMenuOTA.h"
 #include "setup/SetupNG.h"
 #include "core/AutoMC.h"
-#include "Screen.h"
+#include "VarioScreen.h"
 #include "driver/audio/ESPAudio.h"
 
 #include "sensor.h"
@@ -182,7 +182,12 @@ void ScreenRoot::rot(int count)
     }
     
     Screen::showProgressive();
-    
+
+    if ( active_screen == SCREEN_VARIO && VarioScreen::mcPrompt() ) {
+        VarioScreen::mcPromptRot(count);
+        return;
+    }
+
     // ESP_LOGI(FNAME,"root: rot");
     if (rot_default.get() == 1) {
         if ( mc_mode.get() != MC_MANUAL ) {
@@ -226,6 +231,9 @@ void ScreenRoot::press()
 
     // a press terminates the in page quick setup, unless the horizon takes it to apply the mounting estimate
     if ( _page_setup && active_screen == SCREEN_HORIZON && HorizonPage::HORIZON()->press() ) {
+        return;
+    }
+    if ( active_screen == SCREEN_VARIO && VarioScreen::mcPromptConfirm() ) {
         return;
     }
     if ( _page_setup ) {

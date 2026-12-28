@@ -81,12 +81,17 @@ void LargeFigure::updateLabel()
     else if ( CRMOD.getVMode() == CruiseMode::MODE_NORMAL_NETTO) {
         mode = " net ";
     }
-    if ( std::strcmp(mode, _label) != 0 ) {
-        std::strcpy(_label, mode);
+    setTexts(mode, VarioUnit->getName());
+}
+
+void LargeFigure::setTexts(const char *label, const char *unit)
+{
+    if ( std::strcmp(label, _label) != 0 ) {
+        std::snprintf(_label, sizeof(_label), "%s", label);
         damage(labelBox());
     }
-    if ( _unit != VarioUnit->getName() ) {
-        _unit = VarioUnit->getName();
+    if ( _unit != unit ) {
+        _unit = unit;
         damage(unitBox());
     }
 }

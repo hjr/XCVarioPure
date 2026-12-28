@@ -338,6 +338,13 @@ void PolarGauge::updateFigureLabel()
     }
 }
 
+void PolarGauge::setFigureTexts(const char *label, const char *unit)
+{
+    if ( _figure ) {
+        _figure->setTexts(label, unit);
+    }
+}
+
 void PolarGauge::drawWind(WindData s, WindData i)
 {
     if ( wind_reference.get() == static_cast<int>(WindReference::WR_HEADING) && heading_tru.getValid() ) {

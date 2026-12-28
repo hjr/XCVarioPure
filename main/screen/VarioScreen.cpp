@@ -28,11 +28,18 @@
 #include "driver/display/Lcd.h"
 #include "driver/display/Colors.h"
 #include "Flap.h"
+#include "core/AutoMC.h"
+#include "driver/time/Clock.h"
 #include "sensor.h"
 #include "logdefnone.h"
 
+#include <algorithm>
+#include <cmath>
+
 volatile bool VarioScreen::_mode_dirty = false;
 volatile bool VarioScreen::_qnh_dirty = false;
+volatile bool VarioScreen::_prompt_on = false;
+volatile uint32_t VarioScreen::_prompt_end_ms = 0;
 
 namespace
 {
@@ -79,15 +86,16 @@ bool instantWindShown()
     return wind_enable.get() == WA_EXTERNAL || ((wind_enable.get() & WA_XCV) && inst_wind.getValid());
 }
 
-// the vario needle, the average climb figure and mark, and the polar sink
+// the vario needle, the average climb figure (or the MC to confirm) and mark, and the polar sink
 class VarioGauge final : public PolarGauge
 {
 public:
     using PolarGauge::PolarGauge;
+    bool _mc_figure = false;
     void update(uint32_t tick) override
     {
-        if ( !(tick % 2) ) {
-            drawFigure(varioSensor->getAvgVario());
+        if ( !(tick % 2) || _mc_figure ) {
+            drawFigure(_mc_figure ? MC.get() : varioSensor->getAvgVario());
         }
         draw(te_vario.get());
         const bool polar_sink = gflags.isPro && CRMOD.isGross();
@@ -222,9 +230,21 @@ void VarioScreen::update(uint32_t tick)
             _altimeter->forceRedraw();
         }
     }
+    const bool prompt = mcPrompt();
+    if ( prompt != _prompt_shown ) {
+        _prompt_shown = prompt;
+        static_cast<VarioGauge*>(_main)->_mc_figure = prompt;
+        if ( prompt ) {
+            _main->setFigureTexts("confirm", "MC");
+        } else {
+            _mode_dirty = true; // back to the vario mode's label
+        }
+    }
     if ( _mode_dirty ) {
         _mode_dirty = false;
-        _main->updateFigureLabel();
+        if ( ! prompt ) {
+            _main->updateFigureLabel();
+        }
         if ( _s2f_bar ) {
             _s2f_bar->forceRedraw();
         }
@@ -262,6 +282,36 @@ void VarioScreen::update(uint32_t tick)
     if ( wind_enable.get() > WA_OFF && _wind_icon ) {
         _wind_icon->draw(swind);
     }
+}
+
+void VarioScreen::promptMc()
+{
+    _prompt_end_ms = Clock::getMillis() + PROMPT_MS;
+    _prompt_on = true;
+}
+
+bool VarioScreen::mcPrompt()
+{
+    if ( _prompt_on && (int32_t)(Clock::getMillis() - _prompt_end_ms) > 0 ) {
+        _prompt_on = false;
+    }
+    return _prompt_on;
+}
+
+void VarioScreen::mcPromptRot(int count)
+{
+    const mps_t mc = std::clamp(std::round((MC.get() + 0.1f * count) * 10.f) / 10.f, 0.f, AutoMC::MC_MAX);
+    MC.setUnstored(mc); // keeps the auto MC's way: no flash commit in flight
+    _prompt_end_ms = Clock::getMillis() + PROMPT_KNOB_MS; // the pilot is at it
+}
+
+bool VarioScreen::mcPromptConfirm()
+{
+    if ( ! mcPrompt() ) {
+        return false;
+    }
+    _prompt_on = false;
+    return true;
 }
 
 void LoadScreen::init()

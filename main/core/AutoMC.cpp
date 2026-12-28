@@ -10,6 +10,7 @@
 
 #include "FlightPhase.h"
 #include "screen/MessageBox.h"
+#include "screen/VarioScreen.h"
 #include "setup/SetupNG.h"
 #include "setup/SetupCommon.h"
 #include "logdefnone.h"
@@ -48,9 +49,13 @@ static void set(const FlightPhase::Thermal *th)
         std::snprintf(buf, sizeof(buf), "MC %.1f %s", VarioUnit->apply(mc), name(mode));
     }
     if ( MBOX ) {
-        MBOX->pushMessage(1, buf, 5);
+        MBOX->pushMessage(1, buf, th ? 15 : 5); // a thermal's climb is worth a longer look
     }
     ESP_LOGI(FNAME, "%s", buf);
+    // defensive follows the height in cruise, a fine tuned MC would not last
+    if ( th && th->gain >= PROMPT_GAIN && (mode == MC_ROLL || mode == MC_SPEED) ) {
+        VarioScreen::promptMc();
+    }
 }
 
 // sensor task: the release, and the end of a thermal

@@ -35,6 +35,7 @@ constexpr float FRACTION[MC_NUM_MODES] = { 0.f, 1.f, 0.75f, 1.f };
 constexpr mps_t START_MC[MC_NUM_MODES] = { 0.f, 0.5f, 1.f, 1.5f };
 constexpr mps_t MC_MAX = 9.9f;
 constexpr float RISK_GAMMA = 0.3f;
+constexpr meter_t PROMPT_GAIN = 300.f; // of a thermal, for the MC prompt on the vario screen
 
 // the MC's share at the height fraction h of the thermal band (clamped to 0..1)
 inline float risk(float h, float gamma = RISK_GAMMA)
