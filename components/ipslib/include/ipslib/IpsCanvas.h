@@ -38,7 +38,7 @@ enum class TextAlign : uint8_t { Bottom, Center }; // what of the font's height 
 class IpsCanvas final : public TileCanvas
 {
 public:
-    static constexpr int TILE_PIXELS = 7000;
+    static constexpr int TILE_PIXELS = 4700;
     static constexpr int MAX_VERTICES = Polygon::MAX_POINTS;
 
     void begin(const Ili9341::Config &config);
