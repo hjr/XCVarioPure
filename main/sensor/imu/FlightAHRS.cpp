@@ -94,12 +94,12 @@ void FlightAHRS::postProcess() {
     // ESP_LOGI("AHRS", "q=%.3f %.3f %.3f %.3f roll=%.1f pitch=%.1f omega=%.1f", _q._w, _q._x, _q._y, _q._z, getRollDeg(), getPitchDeg(), rad2deg(_omega));
 
     // a pseudo heading integration using the AHRS omega
-    rad_t gyro_heading_step = _omega * dt; // gyro heading change in this step (NED)
+    rad_t gyro_heading_step = getTurnRate() * dt; // gyro heading change in this step (NED)
     _circle_footing = Angle::wrap2Pi(_circle_footing + gyro_heading_step); // integrate gyro heading change to get the current circle footing
 
     // drive the thermal assistent
     if ( thrmAssist ) {
-        thrmAssist->checkHeading(_circle_footing, _omega, ahrs.x);
+        thrmAssist->checkHeading(_circle_footing, getTurnRate(), ahrs.x);
     }
 }
 
@@ -218,6 +218,6 @@ degree_t FlightAHRS::getPitchDeg() const { return rad2deg(pitchRad()); }
 rad_t FlightAHRS::getPitch() const { return pitchRad(); }
 degree_t FlightAHRS::getYawDeg() const { return 0.f; }
 degree_t FlightAHRS::getMagnHeadingDeg() const { return 0.f; }
-dps_t FlightAHRS::getCircleOmegaENUDeg() const { return rad2deg(-_omega); }
+dps_t FlightAHRS::getCircleOmegaENUDeg() const { return rad2deg(-getTurnRate()); }
 Quaternion FlightAHRS::getBody2Nav() const { return _q; }
 Quaternion FlightAHRS::getNav2Body() const { return _q.get_conjugate(); }

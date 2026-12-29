@@ -37,6 +37,8 @@ public:
         // filter's.
         second_t softBiasTau = 600.f;
         rps_t    softBiasMax = Units::deg_to_rad(1.f);
+        // the yaw rate bias of setTurnRateBias() out of the turn rate
+        bool     turnRateBias = true;
     };
 
     FlightAHRS();
@@ -67,6 +69,10 @@ public:
     Quaternion getBody2Nav() const; // Conventional NED aerospace roll/pitch, radians.
     Quaternion getNav2Body() const;
     const vector_f& getSoftBias() const { return _soft_bias; } // the in flight x and y gyro bias, rad/s
+    // The yaw rate bias about NED down, learned in flight against the GNSS course. The turn rate leaves it out, the
+    // attitude vector's z keeps the rate without it: that is the learning's own input.
+    void setTurnRateBias(rps_t b) { _turn_bias = b; }
+    rps_t getTurnRate() const { return _cfg.turnRateBias ? _omega - _turn_bias : _omega; } // about NED down
 
 private:
     bool fuse(const vector_f& accel_in, const vector_f& gyro_in, mps_t tas, second_t dt);
@@ -78,6 +84,7 @@ private:
     Quaternion _q = {};
     rad_t _circle_footing = 0.f; // a relative heading (ENU) w/o north reference
     rps_t _omega = 0.f;
+    rps_t _turn_bias = 0.f;
     int8_t _calibrating = 0;
     uint32_t _prev_time = 0;
 };
