@@ -15,6 +15,7 @@
 #include "WifiApSta.h"
 #include "BTspp.h"
 #include "BTnus.h"
+#include "BlueTooth.h"
 #include "OneWireBus.h"
 #include "SerialLine.h"
 #include "GpioDummy.h"
@@ -792,17 +793,31 @@ DataLink *DeviceManager::getFlarmBPInitiator()
 
 void DeviceManager::reserectFromNvs()
 {
+    // check nvsetup exists - otherwise a reserection is not desired (auto setup)
+    // check if store data has the valid tag
+    // check on role compatibility
+    // skip extra "details" entries in the dev asttributes table
+    auto stored = [](const auto &entry) {
+        return entry.second.nvsetup && *entry.second.name.data() != '\0' && entry.second.nvsetup->get().isValid()
+            && ( !entry.second.getRoleDep() || entry.second.getRoleDep() == xcv_role.get());
+    };
+    // the Bluetooth modes the devices use, before any of them starts the controller
+    bool bt_classic = false, bt_ble = false;
+    for (const auto& entry : DEVATTR) {
+        if ( stored(entry) ) {
+            const InterfaceId iid = static_cast<DeviceNVS*>(entry.second.nvsetup->getPtr())->target.getItfTarget().iid;
+            bt_classic |= iid == BT_SPP;
+            bt_ble |= iid == BT_LE;
+        }
+    }
+    BlueTooth::instance().reserve(bt_classic, bt_ble);
+
     // go through all possible setup entries and see if there is some thing valid
     int nr_set_up = 0;
     for (const auto& entry : DEVATTR) {
-        // check nvsetup exists - otherwise a reserection is not desired (auto setup)
-        // check if store data has the valid tag
-        // check on role compatibility
-        // skip extra "details" entries in the dev asttributes table
         ESP_LOGI(FNAME, "Read attr Entry: did%d >%s< t%x", entry.first, entry.second.name.data(),
                  entry.second.nvsetup ? (unsigned)entry.second.nvsetup->get().target.raw : 0 );
-        if ( entry.second.nvsetup && *entry.second.name.data() != '\0' && entry.second.nvsetup->get().isValid()
-            && ( !entry.second.getRoleDep() || entry.second.getRoleDep() == xcv_role.get()) ) {
+        if ( stored(entry) ) {
             // setup device
             DeviceNVS *nvs = static_cast<DeviceNVS*>(entry.second.nvsetup->getPtr());
             ESP_LOGI(FNAME, "NVSEntry: t%x - s%x (%d/%d)", (unsigned)nvs->target.raw, (unsigned)nvs->setup.data, nvs->bin_sp, nvs->nmea_sp);

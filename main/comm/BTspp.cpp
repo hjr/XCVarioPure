@@ -135,6 +135,10 @@ int BTspp::Send(const char *msg, int &len, int port)
 bool BTspp::start()
 {
     ESP_LOGI(FNAME, "BTspp start()");
+    if ( ! core.running(BlueTooth::CLASSIC) ) {
+        ESP_LOGW(FNAME, "SPP not available until the reboot");
+        return false;
+    }
 
     // Register SPP callback function
     if (esp_spp_register_callback(BTspp_EVENT_HANDLER::spp_event_handler))

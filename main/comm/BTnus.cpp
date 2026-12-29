@@ -433,6 +433,10 @@ int BTnus::Send(const char *msg, int &len, int port)
 bool BTnus::start()
 {
 	ESP_LOGI(FNAME, "BTle start()");
+    if ( ! core.running(BlueTooth::BLE) ) {
+        ESP_LOGW(FNAME, "BLE not available until the reboot");
+        return false;
+    }
 
 	// Register GAP and GATT events
 	esp_ble_gap_register_callback(BTnus_EVENT_HANDLER::gap_event_handler);
@@ -467,6 +471,9 @@ bool BTnus::start()
 void BTnus::stop()
 {
     ESP_LOGI(FNAME, "BTle stop()");
+    if ( ! core.running(BlueTooth::BLE) ) {
+        return;
+    }
     esp_ble_gap_stop_advertising(); // should actually wait for ESP_GAP_BLE_ADV_STOP_COMPLETE_EVT
     vTaskDelay(100 / portTICK_PERIOD_MS);
     if ( BLUEnus->my_conn_id != 0xFFFF ) {
