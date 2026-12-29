@@ -23,13 +23,12 @@
 
 Accelerometer *accSensor = nullptr;
 
-constexpr int SENSOR_HISTORY_DURATION_MS = 10000;  // 10 sec
+constexpr int SENSOR_HISTORY_DURATION_MS = 2000;  // the 2 s average of the rest and the calibration
 constexpr int DUTY_CYCLE_MS = 100; // 10Hz
 constexpr size_t HSIZE = SENSOR_HISTORY_DURATION_MS / DUTY_CYCLE_MS;
-static __attribute__((aligned(4))) vector_f acc_buffer[ HSIZE + 1 ];
 
 Accelerometer::Accelerometer() : 
-    SensorTP<vector_f>(acc_buffer, HSIZE, DUTY_CYCLE_MS, 1),
+    SensorTP<vector_f>(nullptr, HSIZE, DUTY_CYCLE_MS, 1),
     _lpf_accel(LowPassFilterT<vector_f>::alphaFromTau(0.3, DUTY_CYCLE_MS / 1000.f))
 {
     _id = SensorId(SensorType::ACC_INERTIAL, 1);

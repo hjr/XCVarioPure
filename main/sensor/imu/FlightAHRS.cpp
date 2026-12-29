@@ -25,10 +25,9 @@ FlightAHRS *ahrsSensor = nullptr;
 constexpr int SENSOR_HISTORY_DURATION_MS = 1000;  // 1 sec
 constexpr int DUTY_CYCLE_MS = 100; // 10Hz
 constexpr size_t HSIZE = SENSOR_HISTORY_DURATION_MS / DUTY_CYCLE_MS;
-static __attribute__((aligned(4))) vector_f ahrs_buffer[ HSIZE + 1 ];
 
 FlightAHRS::FlightAHRS() :
-    SensorTP<vector_f>(ahrs_buffer, HSIZE, DUTY_CYCLE_MS, 1),
+    SensorTP<vector_f>(nullptr, HSIZE, DUTY_CYCLE_MS, 1),
     _cfg({})
 {
     _id = SensorId(SensorType::VIRTUAL, 2);

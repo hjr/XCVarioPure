@@ -21,14 +21,13 @@
 PressureSensor *baroSensor = nullptr;
 PressureSensor *teSensor = nullptr;
 
-constexpr int SENSOR_HISTORY_DURATION_MS = 12000;  // 12 seconds for pressure sensors
 constexpr int DUTY_CYCLE_MS = 100; // 100ms cycle time for pressure sensors
-constexpr size_t HSIZE = SENSOR_HISTORY_DURATION_MS / DUTY_CYCLE_MS;
-static __attribute__((aligned(4))) pascal_t pstat_buffer[ HSIZE + 1 ];
-static __attribute__((aligned(4))) pascal_t te_buffer[ HSIZE + 1 ];
+// the static pressure for the 5 s average of the altimeter setup, the TE only for its latest readings
+constexpr size_t HSIZE_STATIC = 5000 / DUTY_CYCLE_MS;
+constexpr size_t HSIZE_TE = 1000 / DUTY_CYCLE_MS;
 
 PressureSensor::PressureSensor(SensorId id) :
-    SensorTP<pascal_t>((id.type == SensorType::STATIC_PRESSURE) ? pstat_buffer : te_buffer, HSIZE, DUTY_CYCLE_MS, 100)
+    SensorTP<pascal_t>(nullptr, (id.type == SensorType::STATIC_PRESSURE) ? HSIZE_STATIC : HSIZE_TE, DUTY_CYCLE_MS, 100)
 {
     _id = id;
     if ( SetupCommon::isMaster() ) {

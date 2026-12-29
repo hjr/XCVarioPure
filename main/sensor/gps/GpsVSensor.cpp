@@ -19,12 +19,11 @@
 constexpr int SENSOR_HISTORY_DURATION_MS = 10000;  // 10 sec
 constexpr int DUTY_CYCLE_MS = 1000; // 1Hz Flarm update rate
 constexpr size_t HSIZE = SENSOR_HISTORY_DURATION_MS / DUTY_CYCLE_MS;
-static __attribute__((aligned(4))) vector_f gps_buffer[ HSIZE + 1 ];
 
 GpsVSensor* gpsSensor = nullptr;
 
 
-GpsVSensor::GpsVSensor() : SensorTP<vector_f>(gps_buffer, HSIZE, DUTY_CYCLE_MS, 1)
+GpsVSensor::GpsVSensor() : SensorTP<vector_f>(nullptr, HSIZE, DUTY_CYCLE_MS, 1)
 {
     _id = SensorId(SensorType::POSITION, 11);
     _latency_ms = (uint16_t)(gnss_latency.get() * 1000.f); // 0.75 s classical Flarm latency, or as learned

@@ -15,14 +15,13 @@
 #include "sensor/imu/FlightAHRS.h"
 #include "logdefnone.h"
 
-constexpr int SENSOR_HISTORY_DURATION_MS = 10000;  // 10 sec
+constexpr int SENSOR_HISTORY_DURATION_MS = 1000;  // for the 0.5 s average
 constexpr int DUTY_CYCLE_MS = 100; // 10Hz
 constexpr size_t HSIZE = SENSOR_HISTORY_DURATION_MS / DUTY_CYCLE_MS;
-static __attribute__((aligned(4))) vector_f mag_buffer[ HSIZE + 1 ];
 
 MagVSensor* magSensor = nullptr;
 
-MagVSensor::MagVSensor() : SensorTP<vector_f>(mag_buffer, HSIZE, DUTY_CYCLE_MS, 5),
+MagVSensor::MagVSensor() : SensorTP<vector_f>(nullptr, HSIZE, DUTY_CYCLE_MS, 5),
     _plpf_heading(LowPassFilterT<float>::alphaFromTau(1.f, .5f), 2.f * My_PIf)
 {
     _id = SensorId(SensorType::MAGNETO, 8);

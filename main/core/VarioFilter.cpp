@@ -23,7 +23,6 @@ VarioFilter *varioSensor = nullptr;
 
 constexpr int DUTY_CYCLE_MS = 100; // 10Hz
 constexpr size_t HSIZE = MAX_SENSOR_HISTORY_DURATION_MS / DUTY_CYCLE_MS;
-static __attribute__((aligned(4))) mps_t vario_buffer[ HSIZE + 1 ]; // history buffer for vario indicator
 
 // Data and structures for different filter variants
 static meter_t averageAlt = 0.f;
@@ -36,7 +35,7 @@ static meter_t lastAltitude = 0.f;
 // the post processing portion of the variometer
 //
 VarioFilter::VarioFilter() :
-    SensorTP<float>(vario_buffer, HSIZE, DUTY_CYCLE_MS, 1),
+    SensorTP<float>(nullptr, HSIZE + 1, DUTY_CYCLE_MS, 1), // the running average drops the sample HSIZE back
     _Gact(15.f, DUTY_CYCLE_MS / 1000.f),
     _Goptimal(15.f, DUTY_CYCLE_MS / 1000.f),
     _vario_lpf(LowPassFilterT<float>::alphaFromTau(4.f, getNominalDutyCycleMS() / 1000.0f)),

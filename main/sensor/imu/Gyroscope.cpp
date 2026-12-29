@@ -23,10 +23,9 @@ Gyroscope *gyroSensor = nullptr;
 constexpr int SENSOR_HISTORY_DURATION_MS = 10000;  // 10 sec
 constexpr int DUTY_CYCLE_MS = 100; // 10Hz
 constexpr size_t HSIZE = SENSOR_HISTORY_DURATION_MS / DUTY_CYCLE_MS;
-static __attribute__((aligned(4))) vector_f gyro_buffer[ HSIZE + 1 ];
 
 Gyroscope::Gyroscope() :
-    SensorTP<vector_f>(gyro_buffer, HSIZE, DUTY_CYCLE_MS, 1),
+    SensorTP<vector_f>(nullptr, HSIZE, DUTY_CYCLE_MS, 1),
     _scale(Units::deg_to_rad(mpud::math::gyroResolution(MpuImu::GYRO_SCALE))), // scale factor for raw gyro data to rad/s
     _gyro_lpf_dwydt(LowPassFilterT<float>::alphaFromTau(0.3333, DUTY_CYCLE_MS / 1000.f))
 {

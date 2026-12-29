@@ -37,16 +37,18 @@ template <typename T>
 class FixedSensorHistory {
 public:
     FixedSensorHistory() = delete;
-    explicit FixedSensorHistory(T* buf, size_t cap) : 
+    explicit FixedSensorHistory(T* buf, size_t cap) :
         _capacity(cap), _head(0), _full(false), _heap_alloced(false), _buffer(buf) {
         if ( buf == nullptr ) {
-            _buffer = (T*)malloc(cap + 4);
+            _buffer = new T[cap]();
             _heap_alloced = true;
         }
         *_buffer = T{};
     }
+    FixedSensorHistory(const FixedSensorHistory&) = delete;
+    FixedSensorHistory& operator=(const FixedSensorHistory&) = delete;
     ~FixedSensorHistory() {
-        if ( _heap_alloced ) free(_buffer);
+        if ( _heap_alloced ) delete[] _buffer;
     }
     void push(const T& value) {
         int nxt = (_head + 1) % _capacity;

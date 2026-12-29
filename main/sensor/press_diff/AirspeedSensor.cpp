@@ -25,10 +25,9 @@ AirspeedSensor *asSensor = nullptr;
 constexpr int SENSOR_HISTORY_DURATION_MS = 4000;  // 5 sec
 constexpr int DUTY_CYCLE_MS = 100; // 10Hz
 constexpr size_t HSIZE = SENSOR_HISTORY_DURATION_MS / DUTY_CYCLE_MS;
-static __attribute__((aligned(4))) pascal_t as_buffer[ HSIZE + 1 ]; // history buffer for airspeed sensor
 
 AirspeedSensor::AirspeedSensor() :
-    SensorTP<pascal_t>(as_buffer, HSIZE, DUTY_CYCLE_MS, 10),
+    SensorTP<pascal_t>(nullptr, HSIZE, DUTY_CYCLE_MS, 10),
     _dynp_zoglpf(0.25f, Units::mps_to_pascal(Units::kmh_to_mps(25.0f)))
 {
     _id = SensorId(SensorType::DIFFPRESSURE, 3);

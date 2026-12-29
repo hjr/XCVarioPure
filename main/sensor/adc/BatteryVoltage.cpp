@@ -16,13 +16,12 @@ BatteryVoltage *batSensor = nullptr;
 constexpr int SENSOR_HISTORY_LENGTH_MS = 100;  // kind of no history
 constexpr int DUTY_CYCLE_MS = 100; // 100ms cycle time for adc
 constexpr size_t HSIZE = SENSOR_HISTORY_LENGTH_MS / DUTY_CYCLE_MS;
-static __attribute__((aligned(4))) volt_t batv_buffer[ HSIZE + 1 ];
 
 // multiplier - Uin(Umeasured) := ? ; including 1/1000, because adc measures in mV
 const float BatteryVoltage::_Multiplier = (22.0+1.2)/1200.f;
 
 BatteryVoltage::BatteryVoltage() :
-    AnalogInput(batv_buffer, HSIZE, DUTY_CYCLE_MS, 0),
+    AnalogInput(nullptr, HSIZE, DUTY_CYCLE_MS, 0),
     _lpf_volt(0.35)
 {
     _id = SensorId(SensorType::BATTERY_VOLTAGE, SensorId::SENSOR_LOCAL | SensorId::SENSOR_ESSENTIAL | 15);
