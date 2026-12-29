@@ -17,12 +17,14 @@
 #include "driver/time/Clock.h"
 #include "math/Floats.h"
 #include "math/Units.h"
+#include "sensor/imu/Accelerometer.h"
 #include "setup/SetupNG.h"
 #include "screen/MessageBox.h"
 #include "logdefnone.h"
 
 #include <cstdio>
 #include <algorithm>
+#include <cmath>
 
 
 constexpr const int16_t BAND_OFF   = 26;
@@ -141,6 +143,8 @@ void FlapsBox::draw(mps_t ias)
     float curr_fp;
     bool have_sens = Flap::sensAvailable();
     float flap_ideal = _flap->getOptimum(ias);
+    // the speed band at the load corrected speed getOptimum() takes, the flap speeds rise with sqrt(g)
+    mps_t v_g = ias / std::sqrt(accSensor ? std::max(accSensor->getGload(), 0.3f) : 1.f);
     if ( have_sens ) {
         curr_fp = flap_pos.get();
         ESP_LOGI(FNAME, "flap position from sensor: %1.2f", curr_fp);
@@ -162,21 +166,21 @@ void FlapsBox::draw(mps_t ias)
     if ( airborne.get() == false ) {
         // on ground, set the ias virtually into the green band for the correct start position
         flap_ideal = flap_takeoff.get();
-        ias = _flap->getSpeed(flap_ideal); // pretend start speed
-        ESP_LOGI(FNAME, "on ground, set ias to %.1f for flap position %.1f", ias, flap_ideal); 
+        v_g = _flap->getSpeed(flap_ideal); // pretend start speed
+        ESP_LOGI(FNAME, "on ground, set ias to %.1f for flap position %.1f", v_g, flap_ideal);
     }
 
     mps_t minv, maxv;
     minv = _flap->getSpeedBand(curr_fp, maxv);
     float pix_per_mps = std::max(BAND_OFF / (maxv - minv), 4.f); // ensure a minimum for level 0 (ca. 180 - VNE)
-    int16_t band_offset = std::clamp((int16_t)fast_iroundf((_flap->getSpeed(curr_fp) - ias) * pix_per_mps), (int16_t)-BAND_OFF, BAND_OFF);
+    int16_t band_offset = std::clamp((int16_t)fast_iroundf((_flap->getSpeed(curr_fp) - v_g) * pix_per_mps), (int16_t)-BAND_OFF, BAND_OFF);
     ESP_LOGI(FNAME,"bandoff - wkset: %.1f -> %.1fmps wkideal: %.1f pix_per_mps %.3f", curr_fp, _flap->getSpeed(curr_fp), flap_ideal, pix_per_mps);
-    minv -= ias;
-    maxv -= ias;
+    minv -= v_g;
+    maxv -= v_g;
     // the three variables that define the box state
     FBoxStateHash current_state( curr_fp, band_offset);
     if ( current_state != _state ) {
-        ESP_LOGI(FNAME,"wkf:%.1f bo:%d minv:%.1f maxv:%.1f ias:%.1f", current_state.getWk(), band_offset, minv, maxv, ias);
+        ESP_LOGI(FNAME,"wkf:%.1f bo:%d minv:%.1f maxv:%.1f v_g:%.1f", current_state.getWk(), band_offset, minv, maxv, v_g);
         damage(bandBox());
     }
 

@@ -3,6 +3,7 @@
 #include "driver/display/Colors.h"
 #include "driver/display/Lcd.h"
 #include "math/Floats.h"
+#include "math/Units.h"
 #include "setup/SetupNG.h"
 
 #include <cstdio>
@@ -62,7 +63,7 @@ void LoadPeaks::paint(const BoundingBox &area) const
         printRight(buf, _g_y + 24);
     }
     if ( lineBox(_ias_y + 24).intersects(area) ) {
-        if ( _ias_max < v_max.get() ) {
+        if ( _ias_max < Units::kmh_to_mps(v_max.get()) ) {
             Lcd.setColor(COLOR_LGREY);
         }
         else {

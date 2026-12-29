@@ -238,15 +238,14 @@ mps_t Flap::getSpeedBand(float wkf, mps_t &maxv) const
 
     minv = flevel[wki].prep_speed;
     if( wki == 0 ) {
-        maxv = v_max.get(); // upper speed end
+        maxv = Units::kmh_to_mps(v_max.get()); // upper speed end
     }
     else {
         maxv = flevel[wki-1].prep_speed;
-        // push speed band according to fractional flap position
-        // assuming linear interpolation between flap positions
-        // map band so that at a full flap position
-        // the speed band is centered between the two flap speeds (no shift)
-        mps_t shift = (wkf - wki) * flevel[wki].speed_delta;
+        // push speed band according to fractional flap position, assuming linear interpolation between flap
+        // positions: the band of the level, centered on getSpeed(wkf), so at a full flap position it lies between
+        // the two flap speeds (no shift), at a half position it is centered on the switch speed
+        mps_t shift = (wkf - wki + 0.5f) * flevel[wki].speed_delta;
         minv += shift;
         maxv += shift;
         // ESP_LOGI(FNAME,"shift:%.1f center speed:%.1fmps", shift, (minv + maxv)/2);
