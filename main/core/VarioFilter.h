@@ -19,6 +19,7 @@ class VarioFilter final : public SensorTP<mps_t> {
     bool setup() override;
     void setECompAdjust(float adjust) { _eCompAdjust = adjust / 100.f; }
     bool haveLearner() const; // the eAdjustment learner (te_comp_learn) is built in
+    second_t historyLag() const; // how far the history lags the climb, for readers that place it in time
 
     void postProcess() override;
 

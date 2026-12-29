@@ -66,6 +66,7 @@ private:
     // acoustic centering commands
     void centeringAid(rad_t vheading, rad_t omega, rad_t bank);
     void updateCircleGeometry(uint32_t step_ms);
+    void dropMessage();
 
     const int16_t _gauge_radius; // of the compass gauge it is centered on; the gauge may come and go with its screen
     bool _glider_on_top; // circle aid reference on top, or 90° on the side.
@@ -86,7 +87,9 @@ private:
     LowPassFilterT<float> _lead_s;   // learned pilot lag: command to half rolled out [s]
     LowPassFilterT<float> _roll_rate; // gyro roll rate, damped [rad/s]
     uint32_t _prev_tick = 0;
+    uint32_t _step_time = 0;         // the last heading step
     uint32_t _cmd_time = 0;          // time the turn out command was given
+    uint8_t  _msg_id = 0;            // the straighten message, dropped when the maneuver ends
     rad_t    _omega_ref = 0.f;       // circling turn rate the maneuver refers to [rad/s]
     float    _shift = 0.f;           // achieved center shift [m]
     float    _shift_target = 0.f;    // wanted center shift [m]

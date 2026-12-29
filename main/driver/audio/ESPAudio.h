@@ -87,6 +87,13 @@ public:
         }
     }
 
+    // The thermal assistant's stretch: the vario tone turns to a sawtooth for ms from now, also in the dead band, and
+    // the gust indication pauses. A new call moves the end, 0 ends it now. Any task, lock free.
+    static void stretchTone(uint32_t ms) {
+        const uint32_t end = (uint32_t)Clock::getMillis() + ms;
+        _stretch_end.store(ms ? (end ? end : 1) : 0, std::memory_order_relaxed);
+    }
+
 private:
     friend void pin_audio_irq(void *arg);
     void dacInit();
@@ -102,6 +109,11 @@ private:
         return last != 0 && (uint32_t)Clock::getMillis() - last < GUST_HOLD_MS;
     }
     static inline std::atomic<uint32_t> _gust_ms{0}; // the last positive gust report, 0 none
+    static bool stretchOn() {
+        const uint32_t end = _stretch_end.load(std::memory_order_relaxed);
+        return end != 0 && (int32_t)(end - (uint32_t)Clock::getMillis()) > 0;
+    }
+    static inline std::atomic<uint32_t> _stretch_end{0}; // the stretch tone's end, 0 none
 
     static void dactask_starter(void *arg); // start task to control HW generator
     void dactask();                         // task for control of HW generator

@@ -775,7 +775,8 @@ static void screens_menu_create_vario(SetupMenu *top) {
     top->addEntry(scrcaid);
 
     SetupMenuSelect *scrcaau = new SetupMenuSelect("Thrm-Audio", RST_NONE, nullptr, &thermal_assist_audio);
-    scrcaau->setHelp("Thermal assistant tones: low double tone to fly straight, high double tone to turn again, to center the climb");
+    scrcaau->setHelp("Thermal assistant: while the vario tone sounds harsh, fly straight to center the climb; turn "
+        "again when it is back to normal");
     scrcaau->mkEnable();
     top->addEntry(scrcaau);
 

@@ -56,6 +56,11 @@ bool VarioFilter::haveLearner() const {
     return false;
 }
 
+// An estimate from the time constants, not measured: the low pass, the te_gr stage and the altitude's Kalman gain
+second_t VarioFilter::historyLag() const {
+    return vario_delay.get() / 3.f + DUTY_CYCLE_MS / 1000.f * (vario_delay.get() - 1.f) + 0.4f;
+}
+
 bool VarioFilter::setup() {
     float alt = altitude.get();
     ESP_LOGI(FNAME, "VarioFilter setup with alt %f", alt);

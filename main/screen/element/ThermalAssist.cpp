@@ -50,6 +50,7 @@ constexpr second_t LEAD_MAX = 3.5f;
 constexpr rad_t    ROLL_STEADY = Units::deg_to_rad(5.f); // [/s] max. roll rate for steady circling
 constexpr rad_t    ROLL_ONSET = Units::deg_to_rad(8.f);  // [/s] pilot starts to roll out
 constexpr rad_t    CMD_HOLDOFF_TURN = 2.5f * My_PIf;     // 1.25 circles to re-observe after a maneuver
+constexpr uint32_t STRETCH_KEEP_MS = 500;      // the stretch tone, renewed at 10 Hz while the maneuver lasts
 
 ThermalAssist  *thrmAssist = nullptr;
 
@@ -358,7 +359,9 @@ void ThermalAssist::checkHeading(rad_t vheading, rad_t omega, rad_t bank) {
         cur_heading = Angle::wrap2Pi(cur_heading + (std::signbit(diff) ? -CA_STEP : CA_STEP));
 
         // calc next thermal
-        uint32_t dt = Clock::getMillis() - thermals[_idir].timestamp; // last updated at
+        const uint32_t now = Clock::getMillis();
+        uint32_t dt = now - _step_time; // since the last step
+        _step_time = now;
         if ( std::signbit(diff) ) { // go against the turn direction
             _idir += 1;
             if (_idir >= CA_NUM_DIRS) _idir = 0;
@@ -380,12 +383,17 @@ void ThermalAssist::checkHeading(rad_t vheading, rad_t omega, rad_t bank) {
             //     ESP_LOGI(FNAME,"ThermalAssist checkHeading, circling direction changed to %s", new_c_dir == (uint8_t)circdir_t::circlLeft ? "left" : "right");
             // }
             _cdir = new_c_dir;
+            // the climb belongs to the slot flown when it happened: the two steps' average is a step old, plus the
+            // vario filter's lag; late by both, the CG and the turn out command came about 30 deg too late
+            const int back = std::clamp(fast_iroundf(1.f + varioSensor->historyLag() * 1000.f / dt), 1, 4);
+            const int slot = std::signbit(diff) ? _idir - back : _idir + back; // past steps, against the turn
+            thermals[(slot + CA_NUM_DIRS) % CA_NUM_DIRS].set(te);
         }
         else {
             _th_norm.filter(std::max(1.f, MC.get()));
             // ESP_LOGI(FNAME,"ThermalAssist checkHeading, no thermaling detected, reset peak value %.2f, dt: %d", _confidence.get(), (int)dt);
+            thermals[_idir].set(te);
         }
-        thermals[_idir].set(te);
 
         // refresh the CG and circle geometry for the centering aid
         _cg_fresh = false;
@@ -398,6 +406,15 @@ void ThermalAssist::checkHeading(rad_t vheading, rad_t omega, rad_t bank) {
         }
     }
     centeringAid(vheading, omega, bank);
+}
+
+// the straighten message shows 10 s, the maneuver lasts mostly less: the turn in must not wait in the queue behind it
+void ThermalAssist::dropMessage()
+{
+    if ( _msg_id ) { // popMessage(0) would drop any current message
+        MBOX->popMessage(_msg_id);
+        _msg_id = 0;
+    }
 }
 
 // learn the time per heading step during steady circling (not while a centering maneuver distorts it)
@@ -427,6 +444,7 @@ void ThermalAssist::updateCircleGeometry(uint32_t step_ms)
 //   circle radius   R = TAS / omega, omega = 360° / circle time (cross checked with R = TAS² / (g tan(bank)))
 //   wanted shift    d = gain * ecc * R
 //   achieved shift  d = integral TAS * (1 - omega/omega_ref) dt   (center of the reference circle tangent to the path)
+// The vario tone turns to a sawtooth from the turn out command to the turn in one, as long as the needed shift.
 // After a maneuver the TA needs at least one fresh circle before the next command.
 //
 void ThermalAssist::centeringAid(rad_t vheading, rad_t omega, rad_t bank)
@@ -479,8 +497,8 @@ void ThermalAssist::centeringAid(rad_t vheading, rad_t omega, rad_t bank)
         if ( togo > aomega * _lead_s.get() ) {
             break; // not yet
         }
-        AUDIO->startSound(AUDIO_CMD_CIRCLE_OUT, true);
-        MBOX->pushMessage(1, "  turn now", 10);
+        Audio::stretchTone(STRETCH_KEEP_MS);
+        _msg_id = MBOX->pushMessage(1, "  straighten", 10);
         _cmd_state = cmd_state_t::OUT_CMD;
         _cmd_time = now;
         _omega_ref = omega0;
@@ -494,6 +512,8 @@ void ThermalAssist::centeringAid(rad_t vheading, rad_t omega, rad_t bank)
     case cmd_state_t::OUT_CMD:
     case cmd_state_t::STRAIGHT:
     {
+        // the stretch tone lasts as long as the maneuver, kept alive here: it ends by itself should this stop
+        Audio::stretchTone(STRETCH_KEEP_MS);
         second_t elapsed = (now - _cmd_time) / 1000.f;
         // the center of a reference circle tangent to the flight path moves with TAS * (1 - omega/omega_ref)
         float rate = v * std::max(0.f, 1.f - aomega / _omega_ref);
@@ -513,6 +533,8 @@ void ThermalAssist::centeringAid(rad_t vheading, rad_t omega, rad_t bank)
                 if ( _shift < 0.3f * _shift_target ) {
                     // ignored, no further command
                     ESP_LOGI(FNAME, "turn out ignored (onset %d, shift %.0fm)", _roll_onset, _shift);
+                    Audio::stretchTone(0);
+                    dropMessage();
                     _turned = 0.f;
                     _cmd_state = cmd_state_t::HOLDOFF;
                     break;
@@ -524,8 +546,9 @@ void ThermalAssist::centeringAid(rad_t vheading, rad_t omega, rad_t bank)
             // turn in again, anticipating the shift until the pilot is back in the turn
             second_t t_max = CMD_REACT_TIMEOUT + 2.f * _lead_s.get() + _shift_target / std::max(v, 10.f);
             if ( _shift + rate * _lead_s.get() >= _shift_target || elapsed > t_max ) {
-                AUDIO->startSound(AUDIO_CMD_CIRCLE_IN, true);
-                MBOX->pushMessage(1, "  go straight", 10);
+                Audio::stretchTone(0);
+                dropMessage();
+                MBOX->pushMessage(1, "  turn in", 10);
                 ESP_LOGI(FNAME, "turn in: shift %.0fm of %.0fm after %.1fs", _shift, _shift_target, elapsed);
                 _turned = 0.f;
                 _cmd_state = cmd_state_t::HOLDOFF;

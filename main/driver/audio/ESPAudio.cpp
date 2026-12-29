@@ -1063,8 +1063,10 @@ void Audio::updateVario(float value)
     const VarioVoice &voice = *vario_voice;
     value = voice.clamp(value, s2f);
 
-    // on: outside the dead band and audible, or a short noise after turning the volume knob
-    bool on = (!inDeadBand(value) && speaker_volume >= 1.0f) || volumeadjust > 0;
+    // on: outside the dead band and audible, or a short noise after turning the volume knob; a stretch overrules the
+    // dead band
+    const bool stretch = stretchOn();
+    bool on = ((stretch || !inDeadBand(value)) && speaker_volume >= 1.0f) || volumeadjust > 0;
     if ( volumeadjust > 0 ) { volumeadjust--; }
     on = on && !fadeOut;
 
@@ -1073,7 +1075,22 @@ void Audio::updateVario(float value)
     voice.frame(vi, f);
     f.on = on;
     f.vol = 1.f;
-    f.am = gust_tone.get() && gustOn();
+    f.am = gust_tone.get() && gustOn() && !stretch;
+    if ( stretch ) {
+        // a band limited sawtooth on the voice's pitch and beeps, the harmonics 1/k, at the voice's energy: its peak
+        // (about 1.85 times the fundamental's) kept in the full scale
+        float e = 0.f, es = 0.f;
+        for (int k = 0; k < SynthFrame::NH; k++) {
+            e += f.harm[k] * f.harm[k];
+            es += 1.f / ((k + 1) * (k + 1));
+        }
+        const float a = std::min(std::sqrt(e / es), 32767.f / 1.9f);
+        for (int k = 0; k < SynthFrame::NH; k++) {
+            f.harm[k] = a / (k + 1);
+        }
+        f.phase = nullptr;
+        f.gainGlide = true;
+    }
     SYNTH.update(f);
 
     if ( on ) {
