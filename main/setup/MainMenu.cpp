@@ -39,6 +39,7 @@
 #include "driver/gpio/S2fSwitch.h"
 #include "Flap.h"
 #include "SetupNG.h"
+#include "driver/nvs/FlightBook.h"
 #include "Capability.h"
 #include "sensor/imu/Accelerometer.h"
 #include "sensor/pressure/PressureSensor.h"
@@ -57,6 +58,7 @@
 #include <ft_log.h>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 #include "driver/audio/ESPAudio.h"
 
 #include "comm/DeviceMgr.h"
@@ -1082,6 +1084,40 @@ static void system_menu_create(SetupMenu *sye) {
     }
 }
 
+// The latest flights, UTC, until a button press: date, takeoff, duration, the G extremes
+static int flight_book_action(SetupMenuDisplay *p, int mode)
+{
+    p->clear();
+    p->printTitle();
+    const int last = MenuEntry::maxLines() - 1;
+    const int n = flightBook.count();
+    int ln = 1;
+    if ( n == 0 ) {
+        p->menuPrintLn("No flights yet", ln++);
+    }
+    char buf[40];
+    FlightRecord r;
+    for ( int i = 0; i < n && ln < last && flightBook.read(i, r); i++ ) {
+        const int dur_min = r.duration_s / 60;
+        int len;
+        if ( r.flags & FlightRecord::TIME_UNKNOWN ) {
+            len = snprintf(buf, sizeof(buf), "--.-- --:--");
+        }
+        else {
+            const time_t t = r.takeoff_utc;
+            struct tm tm;
+            gmtime_r(&t, &tm);
+            len = snprintf(buf, sizeof(buf), "%02d.%02d %02d:%02d", tm.tm_mday, tm.tm_mon + 1, tm.tm_hour, tm.tm_min);
+        }
+        snprintf(buf + len, sizeof(buf) - len, " %d:%02d %+.1f %+.1f%s", dur_min / 60, dur_min % 60,
+            r.g_max_cg / 100.f, r.g_min_cg / 100.f, (r.flags & FlightRecord::OVERLOAD) ? " !" : "");
+        p->menuPrintLn(buf, ln++);
+    }
+    while ( ! Rotary->readSwitch(1000) ) {}
+    p->exit();
+    return 0;
+}
+
 void setup_create_root(SetupMenu *top) {
     ESP_LOGI(FNAME, "setup_create_root()");
     if (rot_default.get() == 0) {
@@ -1127,6 +1163,11 @@ void setup_create_root(SetupMenu *top) {
 			"Airfield elevation in meters for QNH auto adjust");
 	afe->setRotDynamic(3.0);
 	top->addEntry(afe);
+
+    SetupMenuDisplay *fbook = new SetupMenuDisplay("Flight Book UTC", flight_book_action);
+    fbook->setHelp("The latest flights: date, takeoff time, duration, the highest and lowest G. All of the last "
+        "50 flights as a CSV file from the web server (Flightlog)");
+    top->addEntry(fbook);
 
     // Clear student mode, password correct
     if ((int)(password.get()) == 271) {

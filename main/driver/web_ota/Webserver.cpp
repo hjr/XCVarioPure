@@ -2,6 +2,8 @@
 #include "Webserver.h"
 #include "coredump_to_server.h"
 #include "setup/SetupCommon.h"
+#include "driver/nvs/FlightBook.h"
+#include "math/Units.h"
 #include "setup/primitive/MenuEntry.h"
 #include "comm/DeviceMgr.h"
 #include "protocol/NMEA.h"
@@ -12,6 +14,8 @@
 
 #include <esp_ota_ops.h>
 #include <cstdint>
+#include <cstdio>
+#include <ctime>
 
 cWebserver* cWebserver::m_instance = nullptr;
 
@@ -31,6 +35,7 @@ static esp_err_t GET_backup_handler(httpd_req_t *req);
 static esp_err_t POST_restore_handler(httpd_req_t *req);
 static esp_err_t DELETE_reset_handler(httpd_req_t *req);
 static esp_err_t GET_coredump_handler(httpd_req_t *req);
+static esp_err_t GET_flightlog_handler(httpd_req_t *req);
 
 const httpd_uri_t GET_index_html = {
 	.uri = "/",
@@ -95,6 +100,13 @@ const httpd_uri_t GET_coredump = {
 	.user_ctx = NULL
 };
 
+const httpd_uri_t GET_flightlog = {
+	.uri = "/flightlog",
+	.method = HTTP_GET,
+	.handler = GET_flightlog_handler,
+	.user_ctx = NULL
+};
+
 cWebserver& cWebserver::getInstance()
 {
     if(m_instance == nullptr)
@@ -145,6 +157,7 @@ void cWebserver::start()
 		httpd_register_uri_handler(m_httpHandle, &POST_restore);
 		httpd_register_uri_handler(m_httpHandle, &DELETE_reset);
 	    httpd_register_uri_handler(m_httpHandle, &GET_coredump);
+		httpd_register_uri_handler(m_httpHandle, &GET_flightlog);
 		ft::registerHttp(m_httpHandle); // factory test report
 	}
     else
@@ -433,6 +446,36 @@ static esp_err_t POST_restore_handler(httpd_req_t *req)
 
     free(buff);
 	return ESP_OK;
+}
+
+// The flight book as CSV, the oldest flight first, times in UTC; empty date and times without a GNSS time
+esp_err_t GET_flightlog_handler(httpd_req_t *req)
+{
+	httpd_resp_set_type(req, "text/csv");
+	char line[200];
+	snprintf(line, sizeof(line), "date,takeoff_utc,landing_utc,duration,events,g_max,g_min,tas_max_kmh\n");
+	httpd_resp_send_chunk(req, line, HTTPD_RESP_USE_STRLEN);
+	FlightRecord r;
+	for (int i = flightBook.count() - 1; i >= 0; i--) {
+		if ( ! flightBook.read(i, r) ) {
+			continue;
+		}
+		char date[40] = "", t0[40] = "", t1[40] = "";
+		if ( ! (r.flags & FlightRecord::TIME_UNKNOWN) ) {
+			const time_t a = r.takeoff_utc, b = r.takeoff_utc + r.duration_s;
+			struct tm ta, tb;
+			gmtime_r(&a, &ta);
+			gmtime_r(&b, &tb);
+			snprintf(date, sizeof(date), "%04d-%02d-%02d", ta.tm_year + 1900, ta.tm_mon + 1, ta.tm_mday);
+			snprintf(t0, sizeof(t0), "%02d:%02d:%02d", ta.tm_hour, ta.tm_min, ta.tm_sec);
+			snprintf(t1, sizeof(t1), "%02d:%02d:%02d", tb.tm_hour, tb.tm_min, tb.tm_sec);
+		}
+		snprintf(line, sizeof(line), "%s,%s,%s,%d:%02d:%02d,%d,%.2f,%.2f,%.0f\n", date, t0, t1,
+			r.duration_s / 3600, r.duration_s / 60 % 60, r.duration_s % 60, r.events, r.g_max_cg / 100.f,
+			r.g_min_cg / 100.f, Units::mps_to_kmh(r.tas_max_dms / 10.f));
+		httpd_resp_send_chunk(req, line, HTTPD_RESP_USE_STRLEN);
+	}
+	return httpd_resp_send_chunk(req, nullptr, 0);
 }
 
 esp_err_t DELETE_reset_handler(httpd_req_t *req)

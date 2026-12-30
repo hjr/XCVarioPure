@@ -338,6 +338,7 @@
                         <input type="file" accept=".csv" id="restoreFile" />
                         Restore
                     </label>
+                    <button class="button-primary" type="button" id="flightlogBtn">Flightlog</button>
                 </div>
                 <!-- Factory test TAB -->
                 <div class="mg-tabs--content" id="tab4">
@@ -418,6 +419,16 @@
             document.getElementById("uploadButton").disabled = false;
         }
     }
+
+    // Flight book
+    document.getElementById('flightlogBtn').addEventListener('click', function(e) {
+        var a = document.createElement('a');
+        a.href = "/flightlog";
+        a.download = "xcvario-flightlog-" + new Date().toJSON().slice(0,10) + ".csv";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+    });
 
     // Backup
     document.getElementById('backupBtn').addEventListener('click', function(e) {

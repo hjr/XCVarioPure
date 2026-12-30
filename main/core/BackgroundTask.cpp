@@ -7,6 +7,9 @@
  ***********************************************************/
 
 #include "BackgroundTask.h"
+#include "driver/nvs/FlightBook.h"
+#include "sensor/imu/Accelerometer.h"
+#include "sensor.h"
 #include "WindAPI.h"
 #include "driver/gpio/S2fSwitch.h"
 #include "driver/time/Clock.h"
@@ -19,6 +22,33 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
+#include <algorithm>
+
+// The flight book once a second, with the G extremes of the accelerometer's history over that second
+static void flightBookSecond()
+{
+    if ( gflags.inSimulationMode ) {
+        return;
+    }
+    gee_t g_max = 1.f, g_min = 1.f;
+    if ( accSensor ) {
+        g_max = -1000.f;
+        g_min = 1000.f;
+        const int n = 1000 / accSensor->getNominalDutyCycleMS();
+        for ( int i = 0; i < n; i++ ) {
+            const vector_f &a = accSensor->getIdx(i);
+            if ( a.x == 0.f && a.y == 0.f && a.z == 0.f ) {
+                continue; // not filled yet after the boot
+            }
+            g_max = std::max(g_max, -a.z);
+            g_min = std::min(g_min, -a.z);
+        }
+        if ( g_max < g_min ) {
+            g_max = g_min = 1.f;
+        }
+    }
+    flightBook.step(Clock::getMillis(), airborne.get(), g_max, g_min, tas.get());
+}
 
 QueueHandle_t BackgroundTaskQueue = nullptr;
 BackgroundTask *CalcTask = nullptr;
@@ -114,6 +144,7 @@ static void background_task(void *arg)
                     S2FSWITCH->checkCruiseMode();
                 }
                 cacheTasPerIas();
+                flightBookSecond();
                 break;
             case CalkTaskJob::CALK_TASK_ONEWIRE:
                 if ( OneWIRE ) {
