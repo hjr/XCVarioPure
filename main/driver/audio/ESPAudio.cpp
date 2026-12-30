@@ -48,6 +48,7 @@ enum class alarm_type_t : uint8_t { ALARM_NONE = 0, ALARM_SIMPLE, ALARM_PRIORITY
 Audio *AUDIO = nullptr;
 
 bool Audio::_muted = true;
+volatile bool Audio::_vario_quiet = false;
 
 // Internal queue to handle audio sequences and multi voice
 static QueueHandle_t AudioQueue = nullptr;
@@ -359,6 +360,13 @@ const std::array<TONE, 16> gload_seq4 = {{ {fG6}, {fC7}, {fC7}, {fC7}, {fC7}, {f
 const std::array<VOICECONF, 4> all_vconf = {{ {0, 128}, {0, 128}, {0, 128}, {1, 128} }};
 const SOUND GloadWarn = { gload_tim.data(), { gload_seq1.data(), gload_seq2.data(), gload_seq3.data(), gload_seq4.data() }, all_vconf.data(), 0 };
 
+// the envelope warning, a two-tone siren
+const std::array<DURATION, 7> siren_tim = {{ {400}, {400}, {400}, {400}, {400}, {400}, {0} }};
+const std::array<TONE, 7> siren_seq1 = {{ {fA4}, {fD5}, {fA4}, {fD5}, {fA4}, {fD5}, {0} }};
+const std::array<TONE, 7> siren_seq2 = {{ {fA5}, {fD6}, {fA5}, {fD6}, {fA5}, {fD6}, {0} }};
+const std::array<VOICECONF, 2> siren_vconf = {{ {0, 128}, {1, 80} }};
+const SOUND EnvelopeWarn = { siren_tim.data(), { siren_seq1.data(), siren_seq2.data(), nullptr, nullptr }, siren_vconf.data(), 0 };
+
 // Gear warning
 const std::array<DURATION, 12> gear_tim = {{ {150}, {65}, {110}, {50}, {134}, {30},  {150}, {65}, {110}, {50}, {134}, {0} }};
 const std::array<TONE, 12> gear_seq1 = {{ {0}, {3150}, {446}, {354}, {330}, {0}, {0}, {3150}, {446}, {354}, {330}, {0} }};
@@ -458,10 +466,10 @@ const std::array<TONE, 9> taddal_seq4 = {{  {0}, {0}, {0}, {0}, {0}, {0}, {fD6},
 const SOUND Tadda_long = { taddal_tim.data(), { taddal_seq1.data(), taddal_seq2.data(), taddal_seq3.data(), taddal_seq4.data() }, tadda_vconf.data(), 0 };
 
 // list of sounds
-const std::array<const SOUND*, 18> sound_list = { { &NoSound, &VarioSound, &CheckSound, &Curbs, 
+const std::array<const SOUND*, 19> sound_list = { { &NoSound, &VarioSound, &CheckSound, &Curbs, 
                                                     &TurnOut, &TurnIn, &Knock, &NoSound, &TurnIn, &FlapForward, &FlapBack,
                                                     &Tadda_short, &Tadda_long,
-                                                    &StallWarn, &GloadWarn, &GearWarn, &FlarmIntro, &FlarmCode } };
+                                                    &StallWarn, &GloadWarn, &GearWarn, &FlarmIntro, &FlarmCode, &EnvelopeWarn } };
 
 // To call from ISR context
 void IRAM_ATTR VOICECMD::fastLoad(uint8_t idx) {
@@ -1068,7 +1076,7 @@ void Audio::updateVario(float value)
     const bool stretch = stretchOn();
     bool on = ((stretch || !inDeadBand(value)) && speaker_volume >= 1.0f) || volumeadjust > 0;
     if ( volumeadjust > 0 ) { volumeadjust--; }
-    on = on && !fadeOut;
+    on = on && !fadeOut && !_vario_quiet;
 
     SynthFrame f;
     const VoiceInput vi = { value, s2f, CRMOD.audioIsChopping(), value };

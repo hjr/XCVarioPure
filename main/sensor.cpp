@@ -20,6 +20,8 @@
 #include "core/ClimbStats.h"
 #include "core/FlightPhaseSensor.h"
 #include "core/AutoMC.h"
+#include "core/GEnvelope.h"
+#include "setup/AcroEnvelope.h"
 #include "sensor/gps/GpsVSensor.h"
 #include "sensor/mag/MagVSensor.h"
 #include "comm/OneWireBus.h"
@@ -122,6 +124,9 @@ static int ft_worst_ratio(const float r[3]) {
 }
 const constexpr char notfound_text[] = "NOT FOUND\n";
 
+// the G alarm comes this much before the envelope
+static constexpr gee_t G_WARN_MARGIN = 0.5f;
+
 // 5 Hz call
 static void checkWarnings()
 {
@@ -129,8 +134,8 @@ static void checkWarnings()
     static int16_t gload_warning_active = 0;
     static bool gear_warning_active = false;
 
-    if (stall_warning.get() && screen_gmeter.get() != SCREEN_PRIMARY && airborne.get()) {
-        // In aerobatics stall warning is contra productive, we concentrate on G-Load Display if permanent enabled
+    if (stall_warning.get() && MenuRoot && MenuRoot->getActiveScreen() != SCREEN_GMETER && airborne.get()) {
+        // In aerobatics stall warning is contra productive, not while the g meter is shown
         float acceleration = S2F::getLoadFactor();
 
         // accelerated and ballast(ed) stall speed
@@ -169,12 +174,15 @@ static void checkWarnings()
         }
     }
 
-    // G-Load alarm when limits reached
-    if (screen_gmeter.get() != SCREEN_OFF && accSensor) {
+    // G-Load alarm short of the envelope at the present speed, once the envelope is set
+    if (AcroEnvelope::locked() && accSensor) {
         float currg = accSensor->getGload();
-        if (currg > gload_pos_limit.get() || currg < gload_neg_limit.get()) {
+        const GEnvelope env = GEnvelope::fromSetup();
+        const mps_t now_ias = ias.get();
+        if (currg > env.posLimit(now_ias) - G_WARN_MARGIN || currg < env.negLimit(now_ias) + G_WARN_MARGIN) {
             if (gload_warning_active % 10 == 0) {
-                AUDIO->startSound(AUDIO_ALARM_GLOAD);
+                AUDIO->startSound(AUDIO_ALARM_ENVELOPE);
+                MBOX->pushMessage(4, "! G-LIMIT !", 5);
                 gload_warning_active++;
             }
         }
@@ -271,22 +279,7 @@ void readSensors(void *pvParameters)
             }
         }
 
-        // MinMax tracking
         if ( !(count%2) ) {
-            if (accSensor) {
-                float g = accSensor->getGload();
-                if (g > gload_pos_max.get()) {
-                    gload_pos_max.set(g);
-                }
-                else if (g < gload_neg_max.get()) {
-                    gload_neg_max.set(g);
-                }
-            }
-            if( ias.get() > airspeed_max.get() ){
-                airspeed_max.set( ias.get() );
-            }
-
-
             if (OneWIRE) {
                 // the one wire sensors: the results in, and the next bus transactions to the background
                 OneWIRE->collect();

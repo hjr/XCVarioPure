@@ -17,16 +17,19 @@
 namespace AcroEnvelope
 {
 
-// the settings of the envelope, and what the accepted envelope switches on
-static const char *const ENVELOPE_KEYS[] = { "VA", "VMAX", "GLOADPL", "GLOADNL", "GLOADPLL", "GLOADNLL", "SCR_GMET" };
+// the settings only the envelope sets; VNE is also the glider's maximum speed, set in the glider setup until a token
+static const char *const ENVELOPE_KEYS[] = { "VA", "GLOADPL", "GLOADNL", "GLOADPLL", "GLOADNLL", "VMAX" };
+static constexpr int NR_ALWAYS = 5;
 
 enum : uint8_t { HAVE_VA = 1, HAVE_POS_VA = 2, HAVE_NEG_VA = 4, HAVE_VNE = 8, HAVE_POS_VNE = 16, HAVE_NEG_VNE = 32,
     HAVE_ALL = 63 };
 
-static bool envelopeKey(const char *key)
+// an envelope key: the G limits and VA always, VMAX with a token
+static bool envelopeKey(const char *key, bool with_token)
 {
-    for ( const char *k : ENVELOPE_KEYS ) {
-        if ( std::strcmp(key, k) == 0 ) {
+    const int n = with_token ? sizeof(ENVELOPE_KEYS) / sizeof(ENVELOPE_KEYS[0]) : NR_ALWAYS;
+    for ( int i = 0; i < n; i++ ) {
+        if ( std::strcmp(key, ENVELOPE_KEYS[i]) == 0 ) {
             return true;
         }
     }
@@ -66,12 +69,12 @@ bool restoreBlocked(const std::string &key)
     if ( k == "ACROTOK" || k == "OVLALARM" ) {
         return true;
     }
-    return locked() && envelopeKey(k.c_str());
+    return envelopeKey(k.c_str(), locked());
 }
 
 bool resetBlocked(const char *key)
 {
-    return locked() && envelopeKey(key);
+    return locked() && envelopeKey(key, true);
 }
 
 bool take(Upload &u, const std::string &key, const std::string &value)
@@ -119,7 +122,6 @@ const char* apply(const Upload &u)
     gload_neg_limit.set(u.neg_va);
     gload_pos_limit_low.set(u.pos_vne);
     gload_neg_limit_low.set(u.neg_vne);
-    screen_gmeter.set(SCREEN_PRIMARY);
     SetupCommon::commitDirty();
     ESP_LOGI(FNAME, "aerobatic envelope set");
     return "Aerobatic envelope accepted, restart the device";

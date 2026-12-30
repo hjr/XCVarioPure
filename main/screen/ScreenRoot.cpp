@@ -66,20 +66,28 @@ void ScreenRoot::barked()
 
 void ScreenRoot::initScreens()
 {
+    static bool booted = false;
     all_screens = SCREEN_VARIO; // always
     if (screen_horizon.get()) {
         all_screens |= SCREEN_HORIZON;
     }
     if (screen_gmeter.get()) {
         all_screens |= SCREEN_GMETER;
-        if (screen_gmeter.get() == SCREEN_PRIMARY) {
-            all_screens = SCREEN_GMETER | (all_screens & SCREEN_HORIZON); // the g meter instead of the vario
-            active_screen = SCREEN_GMETER;
+        if (screen_gmeter.get() == SCREEN_PRIMARY && !booted) {
+            active_screen = SCREEN_GMETER; // the primary screen to start with
         }
     }
+    booted = true;
     if (!menu_long_press.get()) {
         all_screens |= SCREEN_SETUP_MENU; // treat setup as a screen in this case
     }
+    varioTone();
+}
+
+// no vario tone with the g meter
+void ScreenRoot::varioTone() const
+{
+    Audio::setVarioQuiet(active_screen == SCREEN_GMETER);
 }
 
 void ScreenRoot::begin(MenuEntry *setup)
@@ -239,6 +247,7 @@ void ScreenRoot::press()
         }
     } while ( ! (all_screens & active_screen) );
     ESP_LOGI(FNAME, "New active_screen: %x", active_screen);
+    varioTone();
 
     if ( current_screen != active_screen )
     {

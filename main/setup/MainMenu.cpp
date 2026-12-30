@@ -689,6 +689,13 @@ static void options_menu_create_alarms(SetupMenu* top) {
         stawaen->mkEnable();
         top->addEntry(stawaen);
 
+        SetupMenu *grec = new SetupMenu("G Recordings", screens_menu_create_extreme_records);
+        grec->setHelp("The peak loads and the peak airspeed recorded since the last reset");
+        if ( !accSensor ) {
+            grec->lock();
+        }
+        top->addEntry(grec);
+
         // with a horizontal gust detector only
         if ( SensorRegistry::isRegistered(SensorType::GUST_FILTER) ) {
             SetupMenuSelect *gust = new SetupMenuSelect("Gust Tone", RST_NONE, nullptr, &gust_tone);
@@ -805,10 +812,13 @@ static void options_menu_create_screens(SetupMenu *top) { // dynamic!
 		SetupMenu *vario = new SetupMenu("Variometer", screens_menu_create_vario);
 		top->addEntry(vario);
 
-		SetupMenu *gload = new SetupMenu("G-Meter", screens_menu_create_gload);
+		SetupMenuSelect *gload = new SetupMenuSelect("G-Meter", RST_NONE, set_parent_dirty, &screen_gmeter);
+		gload->setHelp("Enable G-Force screen, or choose it as 'Primary' screen to start with");
+		gload->addEntry(ENABLE_MODE[0].data());
+		gload->addEntry(ENABLE_MODE[1].data());
+		gload->addEntry(ENABLE_MODE[3].data(), SCREEN_PRIMARY);
         if ( !accSensor ) {
             gload->lock();
-            gload->setBuzzword("n/a");
         }
 		top->addEntry(gload);
 
@@ -834,17 +844,7 @@ static void options_menu_create_screens(SetupMenu *top) { // dynamic!
 	}
 
 	SetupMenu *tmp_menu = static_cast<SetupMenu*>(top->getEntry(0)); // vario
-	if ( screen_gmeter.get() != SCREEN_PRIMARY ) {
-		tmp_menu->setBuzzword("Primary");
-		tmp_menu->unlock();
-	}
-	else {
-		tmp_menu->setBuzzword("Disabled");
-		tmp_menu->lock();
-	}
-
-	tmp_menu = static_cast<SetupMenu*>(top->getEntry(1)); // gload
-	tmp_menu->setBuzzword(ENABLE_MODE[screen_gmeter.get()].data());
+	tmp_menu->setBuzzword(screen_gmeter.get() != SCREEN_PRIMARY ? "Primary" : ENABLE_MODE[1].data());
 }
 
 static void options_menu_create(SetupMenu* opt) {

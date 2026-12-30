@@ -8,6 +8,7 @@
 
 #include "BackgroundTask.h"
 #include "OverloadMonitor.h"
+#include "GLoadTracker.h"
 #include "driver/nvs/FlightBook.h"
 #include "sensor/imu/Accelerometer.h"
 #include "sensor.h"
@@ -147,6 +148,7 @@ static void background_task(void *arg)
                 cacheTasPerIas();
                 flightBookSecond();
                 overloadMonitor.second(Clock::getMillis());
+                gLoad.second(airborne.get());
                 break;
             case CalkTaskJob::CALK_TASK_ONEWIRE:
                 if ( OneWIRE ) {

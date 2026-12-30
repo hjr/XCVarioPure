@@ -8,12 +8,13 @@
 
 #pragma once
 
+#include "GEnvelope.h"
 #include "math/Units.h"
 
 #include <cstdint>
 
 // The overload events of the aerobatic log, on 10 Hz samples of the load factor and the IAS:
-// - outside the G envelope for more than G_MIN_MS: up to VA the limits at VA, above VA the limits at VNE;
+// - outside the G envelope at the present IAS for more than G_MIN_MS;
 // - above VNE for more than VNE_MIN_MS.
 // Both run apart, so one sample can end two events.
 class OverloadDetector
@@ -22,11 +23,6 @@ public:
     static constexpr uint32_t G_MIN_MS = 300;
     static constexpr uint32_t VNE_MIN_MS = 1000;
 
-    struct Envelope {
-        mps_t va, vne;          // va 0: the VNE limits hold at every speed
-        gee_t pos_va, neg_va;   // the limits up to VA
-        gee_t pos_vne, neg_vne; // the limits above VA
-    };
     struct Event {
         bool     vne;          // false: the G envelope
         uint32_t start_ms;
@@ -36,7 +32,7 @@ public:
     };
 
     // one sample; returns the number of events that ended with it, written to out
-    int step(uint32_t t_ms, uint32_t dt_ms, gee_t g, mps_t ias, const Envelope &env, Event out[2]);
+    int step(uint32_t t_ms, uint32_t dt_ms, gee_t g, mps_t ias, const GEnvelope &env, Event out[2]);
     void reset();
 
 private:

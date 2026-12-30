@@ -11,7 +11,6 @@
 class SetupMenu;
 class SetupMenuSelect;
 
-void screens_menu_create_gload(SetupMenu *top);
 void screens_menu_create_extreme_records(SetupMenu *top);
 void system_menu_create_hardware_imu(SetupMenu *top);
 void system_menu_create_hardware_ahrs_parameter(SetupMenu *top);

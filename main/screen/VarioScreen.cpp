@@ -29,6 +29,7 @@
 #include "driver/display/Colors.h"
 #include "Flap.h"
 #include "core/AutoMC.h"
+#include "core/GLoadTracker.h"
 #include "driver/time/Clock.h"
 #include "sensor.h"
 #include "logdefnone.h"
@@ -116,6 +117,11 @@ class LoadGauge final : public PolarGauge
 {
 public:
     using PolarGauge::PolarGauge;
+    // the drag pointers: the flight's extremes in blue, those of the last 20 s in green over them
+    void setMarks(GaugeMark *fmax, GaugeMark *fmin, GaugeMark *rmax, GaugeMark *rmin)
+    {
+        _mark[0] = fmax; _mark[1] = fmin; _mark[2] = rmax; _mark[3] = rmin;
+    }
     void update(uint32_t tick) override
     {
         const float g = accSensor ? accSensor->getGload() : 1.f;
@@ -123,7 +129,21 @@ public:
         if ( !(tick % 3) ) {
             drawFigure(g);
         }
+        if ( _mark[0] && !(tick % 5) ) {
+            const float v[4] = { gLoad.flightMax().g, gLoad.flightMin().g, gLoad.recentMax().g, gLoad.recentMin().g };
+            for ( int i = 0; i < 4; i++ ) {
+                if ( v[i] != _shown[i] ) {
+                    _shown[i] = v[i];
+                    _mark[i]->set(v[i], i < 2 ? COLOR_BLUE : COLOR_GREEN);
+                    _mark[i]->setVisible(true);
+                }
+            }
+        }
     }
+
+private:
+    GaugeMark *_mark[4] = {};
+    float _shown[4] = { NAN, NAN, NAN, NAN };
 };
 
 } // namespace
@@ -319,7 +339,7 @@ bool VarioScreen::mcPromptConfirm()
 void LoadScreen::init()
 {
     const Layout l = layout();
-    PolarGauge *g = own(new LoadGauge(l.amidx, l.amidy, gflags.isPro ? 90 : 128, mainRadius(), PolarGauge::GLOAD));
+    LoadGauge *g = own(new LoadGauge(l.amidx, l.amidy, gflags.isPro ? 90 : 128, mainRadius(), PolarGauge::GLOAD));
     g->setFlavor( PolarGauge::GLOAD );
     g->setFigOffset(l.avgoffx, 0);
     g->setFigExtras(false);
@@ -331,6 +351,13 @@ void LoadScreen::init()
     LoadPeaks *peaks = own(new LoadPeaks(DISPLAY_W-10, l.load_mpg, l.load_mias));
 
     g->registerScale(_comp);
+    GaugeMark *m[4];
+    for ( GaugeMark *&e : m ) {
+        e = own(new GaugeMark(*g));
+        e->setVisible(false);
+        _comp.add(e);
+    }
+    g->setMarks(m[0], m[1], m[2], m[3]);
     _comp.add(peaks);
     g->registerIndicators(_comp);
     _comp.add(MBOX);

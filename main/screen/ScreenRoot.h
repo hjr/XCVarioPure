@@ -48,6 +48,7 @@ public:
     void longPress() override;
 
 private:
+    void varioTone() const;
     IpsDisplay* _display;
     int active_screen = SCREEN_VARIO;
     WatchDog_C  _ui_mon_wd;

@@ -4,12 +4,11 @@
 
 #include <cstdint>
 
-// the headings and the peak values of the g-load screen
+// the headings and the flight's peak loads of the g-load screen, with the TAS at them
 class LoadPeaks : public ScreenElement
 {
 public:
     LoadPeaks(int16_t right, int16_t g_y, int16_t ias_y);
-    void set(float gmax, float gmin, float ias_max);
     void update(uint32_t tick) override;
     void paint(const BoundingBox &area) const override;
 
@@ -20,7 +19,8 @@ private:
 
     const int16_t _g_y;
     const int16_t _ias_y;
+    float _tas_max = -1.f;
+    float _tas_min = -1.f;
     float _gmax = 100.f;
     float _gmin = -100.f;
-    float _ias_max = -1.f;
 };

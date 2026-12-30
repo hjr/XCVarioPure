@@ -47,14 +47,10 @@ void OverloadDetector::Run::add(uint32_t dt_ms, float measure, gee_t g, mps_t ia
     ev.ias_peak = std::max(ev.ias_peak, ias);
 }
 
-int OverloadDetector::step(uint32_t t_ms, uint32_t dt_ms, gee_t g, mps_t ias, const Envelope &env, Event out[2])
+int OverloadDetector::step(uint32_t t_ms, uint32_t dt_ms, gee_t g, mps_t ias, const GEnvelope &env, Event out[2])
 {
     int n = 0;
-    // without an IAS the limits above VA, the lower ones
-    const bool above_va = ! (ias <= env.va);
-    const gee_t pos = above_va ? env.pos_vne : env.pos_va;
-    const gee_t neg = above_va ? env.neg_vne : env.neg_va;
-    const float excess = std::max(g - pos, neg - g);
+    const float excess = std::max(g - env.posLimit(ias), env.negLimit(ias) - g);
     if ( excess > 0.f ) {
         if ( ! _g.on ) {
             _g.start(false, t_ms);
@@ -125,8 +121,7 @@ void OverloadMonitor::second(uint32_t now_ms)
         return;
     }
 
-    const OverloadDetector::Envelope env{ Units::kmh_to_mps(v_a.get()), Units::kmh_to_mps(v_max.get()),
-        gload_pos_limit.get(), gload_neg_limit.get(), gload_pos_limit_low.get(), gload_neg_limit_low.get() };
+    const GEnvelope env = GEnvelope::fromSetup();
     const uint32_t dt = accSensor->getNominalDutyCycleMS();
     const uint32_t last = accSensor->getLastUpdateTimeMs();
     int n = _last_ms == 0 ? (int)(1000 / dt) : (int)((last - _last_ms + dt / 2) / dt);

@@ -15,8 +15,9 @@
 //     ACRO,<token>
 //     ENV_A,<VA km/h>      ENVA_U,<G>   ENVA_L,<G>     the limits up to VA
 //     ENV_NE,<VNE km/h>    ENVNE_U,<G>  ENVNE_L,<G>    the limits above VA
-// The first accepted file defines the token, later ones need the same; only a factory reset clears it. With a token
-// set the envelope settings are locked: an ordinary restore, the user reset and the menu leave them alone.
+// The first accepted file defines the token, later ones need the same; only a factory reset clears it. The G limits and
+// VA come only this way, never by an ordinary restore or the menu; with a token set the user reset leaves them, and
+// VNE is locked as well.
 namespace AcroEnvelope
 {
     struct Upload {
@@ -30,7 +31,7 @@ namespace AcroEnvelope
 
     // a token is set: the envelope is locked
     bool locked();
-    // a setting a restore line must not write: the token and the alarm always, the envelope while locked
+    // a setting a restore line must not write: the token, the alarm and the envelope
     bool restoreBlocked(const std::string &key);
     // a setting the user reset must leave
     bool resetBlocked(const char *key);

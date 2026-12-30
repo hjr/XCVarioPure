@@ -39,7 +39,8 @@ enum e_audio_sound_type
     AUDIO_ALARM_GLOAD,
     AUDIO_ALARM_GEAR,
     AUDIO_ALARM_FLARM,
-    AUDIO_ALARM_FCODE
+    AUDIO_ALARM_FCODE,
+    AUDIO_ALARM_ENVELOPE
 };
 constexpr uint16_t PRIO_SND_MASK = 1 << 12; // flag to mark priority alarms
 
@@ -89,6 +90,8 @@ public:
 
     // The thermal assistant's stretch: the vario tone turns to a sawtooth for ms from now, also in the dead band, and
     // the gust indication pauses. A new call moves the end, 0 ends it now. Any task, lock free.
+    // the vario tone silenced, the alarms not
+    static void setVarioQuiet(bool quiet) { _vario_quiet = quiet; }
     static void stretchTone(uint32_t ms) {
         const uint32_t end = (uint32_t)Clock::getMillis() + ms;
         _stretch_end.store(ms ? (end ? end : 1) : 0, std::memory_order_relaxed);
@@ -122,6 +125,7 @@ private:
     float s2f_mode_volume;
     float speaker_volume;
     static bool _muted;
+    static volatile bool _vario_quiet;
     int volumeadjust = 0; // make a noise when turning the knob
     int16_t _channel;
     dac_continuous_handle_t _dac_chan = nullptr;

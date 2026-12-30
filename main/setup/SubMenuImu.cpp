@@ -11,7 +11,6 @@
 #include "setup/primitive/SetupMenuValFloat.h"
 #include "setup/primitive/SetupMenuDisplay.h"
 #include "SetupNG.h"
-#include "AcroEnvelope.h"
 #include "sensor/imu/Accelerometer.h"
 #include "sensor/imu/Gyroscope.h"
 #include "sensor/imu/FlightAHRS.h"
@@ -466,63 +465,6 @@ void screens_menu_create_extreme_records(SetupMenu *top) {
 	gloadres->addEntry("Cancel");
 	gloadres->addEntry("Reset");
 	top->addEntry(gloadres);
-}
-
-void screens_menu_create_gload(SetupMenu *top) {
-    const bool acro = AcroEnvelope::locked();
-    if ( ! acro ) {
-        SetupMenuSelect *glmod = new SetupMenuSelect("Screen Mode", RST_NONE, set_parent_parent_dirty, &screen_gmeter);
-        glmod->setHelp("Switch off G-Force screen, switch it 'On', or choose it as 'Primary' screen");
-        glmod->addEntry(ENABLE_MODE[0].data());
-        glmod->addEntry(ENABLE_MODE[1].data());
-        glmod->addEntry(ENABLE_MODE[3].data(), 3);
-        top->addEntry(glmod);
-    }
-    else {
-        SetupMenuValFloat *va = new SetupMenuValFloat("Maneuvering Speed", "", nullptr, &v_a, RST_NONE, false);
-        va->setHelp("The aerobatic envelope's VA, set with its token by a restore file");
-        va->lock();
-        top->addEntry(va);
-    }
-
-	SetupMenuValFloat *glpos = new SetupMenuValFloat("Red positive Limit", "", nullptr, &gload_pos_limit, RST_NONE, false);
-	top->addEntry(glpos);
-	glpos->setPrecision(1);
-	if ( acro ) {
-		glpos->lock();
-	}
-	glpos->setHelp(
-			"Positive g load factor limit the aircraft is able to handle below maneuvering speed, see manual");
-
-	SetupMenuValFloat *glposl = new SetupMenuValFloat("Yellow pos. Limit", "", nullptr, &gload_pos_limit_low, RST_NONE, false);
-	top->addEntry(glposl);
-	glposl->setPrecision(1);
-	if ( acro ) {
-		glposl->lock();
-	}
-	glposl->setHelp(
-			"Positive g load factor limit the aircraft is able to handle above maneuvering speed, see manual");
-
-	SetupMenuValFloat *glneg = new SetupMenuValFloat("Red negative Limit", "", nullptr, &gload_neg_limit, RST_NONE, false);
-	top->addEntry(glneg);
-	glneg->setPrecision(1);
-	if ( acro ) {
-		glneg->lock();
-	}
-	glneg->setHelp(
-			"Negative g load factor limit the aircraft is able to handle below maneuvering speed, see manual");
-
-	SetupMenuValFloat *glnegl = new SetupMenuValFloat("Yellow neg. Limit", "", nullptr, &gload_neg_limit_low, RST_NONE, false);
-	top->addEntry(glnegl);
-	glnegl->setPrecision(1);
-	if ( acro ) {
-		glnegl->lock();
-	}
-	glnegl->setHelp(
-			"Negative g load factor limit the aircraft is able to handle above maneuvering speed, see manual");
-
-	SetupMenu *extreme = new SetupMenu("Extreme Recordings", screens_menu_create_extreme_records);
-	top->addEntry(extreme);
 }
 
 void system_menu_create_hardware_ahrs_parameter(SetupMenu *top) {
