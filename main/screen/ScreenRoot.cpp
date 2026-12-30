@@ -73,7 +73,7 @@ void ScreenRoot::initScreens()
     if (screen_gmeter.get()) {
         all_screens |= SCREEN_GMETER;
         if (screen_gmeter.get() == SCREEN_PRIMARY) {
-            all_screens = SCREEN_GMETER; // override and only show the g meter screen
+            all_screens = SCREEN_GMETER | (all_screens & SCREEN_HORIZON); // the g meter instead of the vario
             active_screen = SCREEN_GMETER;
         }
     }

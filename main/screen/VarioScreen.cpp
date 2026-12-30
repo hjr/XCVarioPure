@@ -44,6 +44,8 @@ volatile uint32_t VarioScreen::_prompt_end_ms = 0;
 namespace
 {
 
+constexpr float GMETER_SCALE_MAX = 7.f; // g, with the scale centered at 1 g: -5 g at the other end
+
 // the screen layout, from the display size, the orientation and the hardware
 struct Layout {
     int16_t amidx, amidy, avgoffx, upperx, uppery, lowery, inner_right, load_mpg, load_mias;
@@ -322,7 +324,10 @@ void LoadScreen::init()
     g->setFigOffset(l.avgoffx, 0);
     g->setFigExtras(false);
     g->setUnit(1.);
-    g->setRange(gload_pos_limit.get() + 2, 1.f, false);
+    // +7/-5 g, or 1 g beyond the limits; centered at 1 g the sweep of the scale stays the same
+    const float pos = std::max(gload_pos_limit.get(), gload_pos_limit_low.get());
+    const float neg = std::min(gload_neg_limit.get(), gload_neg_limit_low.get());
+    g->setRange(std::max({ GMETER_SCALE_MAX, std::ceil(pos + 1.f), std::ceil(3.f - neg) }), 1.f, false);
     LoadPeaks *peaks = own(new LoadPeaks(DISPLAY_W-10, l.load_mpg, l.load_mias));
 
     g->registerScale(_comp);
