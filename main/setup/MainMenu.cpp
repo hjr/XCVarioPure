@@ -40,6 +40,7 @@
 #include "Flap.h"
 #include "SetupNG.h"
 #include "driver/nvs/FlightBook.h"
+#include "core/OverloadMonitor.h"
 #include "Capability.h"
 #include "sensor/imu/Accelerometer.h"
 #include "sensor/pressure/PressureSensor.h"
@@ -257,6 +258,7 @@ int do_factory_test(SetupMenuSelect* p) {
             p->reBoot();
             break;
         case 5:
+            flightBook.logFactoryReset();
             NVS.eraseAll();
             p->reBoot();
             break;
@@ -1118,6 +1120,38 @@ static int flight_book_action(SetupMenuDisplay *p, int mode)
     return 0;
 }
 
+// The latest overload events, until a button press, which acknowledges the alarm
+static int overload_ack_action(SetupMenuDisplay *p, int mode)
+{
+    p->clear();
+    p->printTitle();
+    const int last = MenuEntry::maxLines() - 1;
+    const int n = flightBook.eventCount();
+    int ln = 1;
+    char buf[40];
+    OverloadEvent e;
+    for ( int i = 0; i < n && ln < last && flightBook.readEvent(i, e); i++ ) {
+        int len;
+        if ( e.flags & OverloadEvent::TIME_UNKNOWN ) {
+            len = snprintf(buf, sizeof(buf), "--:--:--");
+        }
+        else {
+            const time_t t = e.start_utc;
+            struct tm tm;
+            gmtime_r(&t, &tm);
+            len = snprintf(buf, sizeof(buf), "%02d:%02d:%02d", tm.tm_hour, tm.tm_min, tm.tm_sec);
+        }
+        snprintf(buf + len, sizeof(buf) - len, " %s %+.1fg %.0f %.1fs", (e.flags & OverloadEvent::VNE) ? "VNE" : "G",
+            e.g_peak_cg / 100.f, Units::mps_to_kmh(e.ias_peak_dms / 10.f), e.duration_ms / 1000.f);
+        p->menuPrintLn(buf, ln++);
+    }
+    p->menuPrintLn("Press: acknowledge", last);
+    while ( ! Rotary->readSwitch(1000) ) {}
+    OverloadMonitor::acknowledge();
+    p->exit();
+    return 0;
+}
+
 void setup_create_root(SetupMenu *top) {
     ESP_LOGI(FNAME, "setup_create_root()");
     if (rot_default.get() == 0) {
@@ -1164,9 +1198,15 @@ void setup_create_root(SetupMenu *top) {
 	afe->setRotDynamic(3.0);
 	top->addEntry(afe);
 
+    if ( overload_alarm.get() ) {
+        SetupMenuDisplay *ovl = new SetupMenuDisplay("Overload UTC, km/h", overload_ack_action);
+        ovl->setHelp("The latest overload events: start, kind, peak G, peak IAS, duration. Press to acknowledge "
+            "the alarm");
+        top->addEntry(ovl);
+    }
+
     SetupMenuDisplay *fbook = new SetupMenuDisplay("Flight Book UTC", flight_book_action);
-    fbook->setHelp("The latest flights: date, takeoff time, duration, the highest and lowest G. All of the last "
-        "50 flights as a CSV file from the web server (Flightlog)");
+    fbook->setHelp("The latest flights. Download up to 50 flights as a CSV file");
     top->addEntry(fbook);
 
     // Clear student mode, password correct

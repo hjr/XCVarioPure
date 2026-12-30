@@ -15,6 +15,8 @@
 #include <esp_ota_ops.h>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
+#include <new>
 #include <ctime>
 
 cWebserver* cWebserver::m_instance = nullptr;
@@ -432,7 +434,12 @@ static esp_err_t POST_restore_handler(httpd_req_t *req)
 	httpd_resp_set_type(req, "text/html");
 	buff[recv_len] = '\0';
 	int items = SetupCommon::restoreConfigChanges( recv_len, buff );
-	if( items ){
+	if( *SetupCommon::restoreNote() ){
+		char res[120];
+		snprintf(res, sizeof(res), "%s; %d other config items restored", SetupCommon::restoreNote(), items);
+		httpd_resp_send(req, res, strlen(res));
+	}
+	else if( items ){
 		char res[80];
 		sprintf(res,"%d config items restored successfully", items );
 		ESP_LOGI(FNAME, "Config Items %d, strlen: %d", items, strlen(res) );
@@ -448,33 +455,80 @@ static esp_err_t POST_restore_handler(httpd_req_t *req)
 	return ESP_OK;
 }
 
-// The flight book as CSV, the oldest flight first, times in UTC; empty date and times without a GNSS time
+// The flight book as CSV, times in UTC: each flight, the oldest first, followed by its overload events, then the
+// events without a flight in the book. Date and times stay empty without a GNSS time.
+static void utcText(uint32_t utc, char *date, char *time, size_t len)
+{
+	const time_t t = utc;
+	struct tm tm;
+	gmtime_r(&t, &tm);
+	snprintf(date, len, "%04d-%02d-%02d", tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday);
+	snprintf(time, len, "%02d:%02d:%02d", tm.tm_hour, tm.tm_min, tm.tm_sec);
+}
+
+static void sendEvent(httpd_req_t *req, const OverloadEvent &e, int nr, const FlightRecord *f)
+{
+	char date[40] = "", time[48] = "", after[16] = "", line[200];
+	if ( ! (e.flags & OverloadEvent::TIME_UNKNOWN) ) {
+		utcText(e.start_utc, date, time, sizeof(date));
+		const size_t l = strlen(time);
+		snprintf(time + l, sizeof(time) - l, ".%d", e.start_ds);
+		if ( f && ! (f->flags & FlightRecord::TIME_UNKNOWN) ) {
+			snprintf(after, sizeof(after), "%ld", (long)e.start_utc - (long)f->takeoff_utc);
+		}
+	}
+	snprintf(line, sizeof(line), "%s,,,,,,,,%d,%s,%s,%lu,%.2f,%.0f,%s\n", f ? "" : date, nr, time, after,
+		(unsigned long)e.duration_ms, e.g_peak_cg / 100.f, Units::mps_to_kmh(e.ias_peak_dms / 10.f),
+		(e.flags & OverloadEvent::VNE) ? "VNE" : "G");
+	httpd_resp_send_chunk(req, line, HTTPD_RESP_USE_STRLEN);
+}
+
 esp_err_t GET_flightlog_handler(httpd_req_t *req)
 {
 	httpd_resp_set_type(req, "text/csv");
 	char line[200];
-	snprintf(line, sizeof(line), "date,takeoff_utc,landing_utc,duration,events,g_max,g_min,tas_max_kmh\n");
+	snprintf(line, sizeof(line), "date,takeoff_utc,landing_utc,duration,events,g_max,g_min,tas_max_kmh,"
+		"event,event_start_utc,after_takeoff_s,event_duration_ms,g_peak,ias_peak_kmh,kind\n");
 	httpd_resp_send_chunk(req, line, HTTPD_RESP_USE_STRLEN);
+	const int ne = flightBook.eventCount();
+	OverloadEvent *ev = ne ? new (std::nothrow) OverloadEvent[ne] : nullptr;
+	int n_ev = 0;
+	for (int i = ne - 1; ev && i >= 0; i--) {
+		if ( flightBook.readEvent(i, ev[n_ev]) ) {
+			n_ev++;
+		}
+	}
+	bool *sent = n_ev ? new (std::nothrow) bool[n_ev]() : nullptr;
+	int nr = 0;
 	FlightRecord r;
 	for (int i = flightBook.count() - 1; i >= 0; i--) {
 		if ( ! flightBook.read(i, r) ) {
 			continue;
 		}
-		char date[40] = "", t0[40] = "", t1[40] = "";
+		char date[40] = "", t0[40] = "", t1[40] = "", d1[40];
 		if ( ! (r.flags & FlightRecord::TIME_UNKNOWN) ) {
-			const time_t a = r.takeoff_utc, b = r.takeoff_utc + r.duration_s;
-			struct tm ta, tb;
-			gmtime_r(&a, &ta);
-			gmtime_r(&b, &tb);
-			snprintf(date, sizeof(date), "%04d-%02d-%02d", ta.tm_year + 1900, ta.tm_mon + 1, ta.tm_mday);
-			snprintf(t0, sizeof(t0), "%02d:%02d:%02d", ta.tm_hour, ta.tm_min, ta.tm_sec);
-			snprintf(t1, sizeof(t1), "%02d:%02d:%02d", tb.tm_hour, tb.tm_min, tb.tm_sec);
+			utcText(r.takeoff_utc, date, t0, sizeof(date));
+			utcText(r.takeoff_utc + r.duration_s, d1, t1, sizeof(d1));
 		}
-		snprintf(line, sizeof(line), "%s,%s,%s,%d:%02d:%02d,%d,%.2f,%.2f,%.0f\n", date, t0, t1,
+		snprintf(line, sizeof(line), "%s,%s,%s,%d:%02d:%02d,%d,%.2f,%.2f,%.0f,,,,,,,%s\n", date, t0, t1,
 			r.duration_s / 3600, r.duration_s / 60 % 60, r.duration_s % 60, r.events, r.g_max_cg / 100.f,
-			r.g_min_cg / 100.f, Units::mps_to_kmh(r.tas_max_dms / 10.f));
+			r.g_min_cg / 100.f, Units::mps_to_kmh(r.tas_max_dms / 10.f),
+			(r.flags & FlightRecord::FACTORY_RESET) ? "factory reset" : "");
 		httpd_resp_send_chunk(req, line, HTTPD_RESP_USE_STRLEN);
+		for (int k = 0; sent && k < n_ev; k++) {
+			if ( ev[k].flight_seq != 0 && ev[k].flight_seq == r.seq ) {
+				sendEvent(req, ev[k], ++nr, &r);
+				sent[k] = true;
+			}
+		}
 	}
+	for (int k = 0; k < n_ev; k++) {
+		if ( ! sent || ! sent[k] ) {
+			sendEvent(req, ev[k], ++nr, nullptr);
+		}
+	}
+	delete[] sent;
+	delete[] ev;
 	return httpd_resp_send_chunk(req, nullptr, 0);
 }
 

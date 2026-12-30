@@ -396,6 +396,9 @@ extern SetupNG<int>			airspeed_sensor;
 extern SetupNG<int>			cruise_audio_mode;
 extern SetupNG<int>			netto_mode;
 extern SetupNG<kmh_t>		v_max;
+extern SetupNG<kmh_t>		v_a;
+extern SetupNG<int>			acro_token;
+extern SetupNG<int>			overload_alarm;
 
 extern SetupNG<gee_t>		gload_pos_limit_low;
 extern SetupNG<gee_t>		gload_neg_limit_low;

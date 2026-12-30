@@ -678,6 +678,12 @@ SetupNG<int>			airspeed_sensor("PTYPE", AirspeedSensor::NONE, RESET_NONE, SYNC_N
 SetupNG<int>			cruise_audio_mode("CAUDIO", 0, USER_RST );
 SetupNG<int>			netto_mode("NETMOD", (int)e_netto_mode::NETTO_RELATIVE, USER_RST, SYNC_NONE, PERSISTENT, change_cruise);  // regard polar sink
 SetupNG<kmh_t>			v_max("VMAX", 270, USER_RST, SYNC_BIDIR, PERSISTENT, nullptr, quantity_t::QUANT_HSLEGACY, &polar_speed_limits);
+// the maneuvering speed of the aerobatic envelope, 0 not set: the limits above it then hold at every speed
+SetupNG<kmh_t>			v_a("VA", 0, USER_RST, SYNC_NONE, PERSISTENT, nullptr, quantity_t::QUANT_HSLEGACY, &polar_speed_limits);
+// the hash of the token that set the aerobatic envelope, 0 none: the overload log runs only with one
+SetupNG<int>			acro_token("ACROTOK", 0, FACTORY_RST, SYNC_NONE, PERSISTENT, nullptr, quantity_t::QUANT_NONE, nullptr, true);
+// a flight with an overload landed, the alarm runs until it is acknowledged
+SetupNG<int>			overload_alarm("OVLALARM", 0, FACTORY_RST, SYNC_NONE, PERSISTENT, nullptr, quantity_t::QUANT_NONE, nullptr, true);
 static const limits_t pos_g_limits = {1.0, 8.0, 0.1};
 static const limits_t neg_g_limits = {-8.0, -1.0, 0.1};
 SetupNG<gee_t>			gload_pos_limit_low("GLOADPLL", 3, USER_RST, SYNC_NONE, PERSISTENT, nullptr, quantity_t::QUANT_NONE, &pos_g_limits);

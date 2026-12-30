@@ -8,7 +8,9 @@
 #include "setup/SetupCommon.h"
 
 #include "setup/SetupNG.h"
+#include "setup/AcroEnvelope.h"
 #include "driver/nvs/ESP32NVS.h"
+#include "driver/nvs/FlightBook.h"
 #include "sensor.h"
 #include "comm/DeviceMgr.h"
 #include "comm/CanBus.h"
@@ -178,10 +180,14 @@ void SetupCommon::sendConfigChanges(httpd_req *req) {
 }
 
 
+const char *SetupCommon::_restore_note = "";
+
 int SetupCommon::restoreConfigChanges( int len, char *data ){
 	ESP_LOGI(FNAME,"restoreConfigChanges len: %d \n %s", len, data );
 	int i=0;
 	int valid=0;
+	AcroEnvelope::Upload acro;
+	_restore_note = "";
     char *line = data;
     char *end  = data + len;
 	while( line < end ) {
@@ -208,6 +214,15 @@ int SetupCommon::restoreConfigChanges( int len, char *data ){
             std::string key(line, comma - line);
             std::string value(comma + 1, line + line_len - (comma + 1));
             ESP_LOGI(FNAME, "%d %s ", i, key.c_str()  );
+            if ( AcroEnvelope::take(acro, key, value) ) {
+                line = (next < end) ? next + 1 : end;
+                continue;
+            }
+            if ( AcroEnvelope::restoreBlocked(key) ) {
+                ESP_LOGI(FNAME, "%s locked, dropped", key.c_str());
+                line = (next < end) ? next + 1 : end;
+                continue;
+            }
 			SetupCommon * item = getMember( key.c_str() );
 			if( item ){
 				ESP_LOGI(FNAME, ", typename: %c \n", item->typeName()  );
@@ -233,6 +248,9 @@ int SetupCommon::restoreConfigChanges( int len, char *data ){
 			i++;
 		}
         line = (next < end) ? next + 1 : end;
+	}
+	if ( acro.any() ) {
+		_restore_note = AcroEnvelope::apply(acro);
 	}
 	ESP_LOGI(FNAME,"return %d", i);
 	return i;
@@ -279,9 +297,13 @@ bool SetupCommon::commitDirty() {
 
 bool SetupCommon::factoryReset(int resetThershold) {
     ESP_LOGI(FNAME, "\n\n******  FACTORY RESET ******");
+    if ( resetThershold <= FACTORY_RST ) {
+        flightBook.logFactoryReset(); // it clears the aerobatic envelope's token
+    }
     for (int i = 0; i < instances.size(); i++) {
         ESP_LOGI(FNAME, "i=%d %s erase", i, instances[i]->key());
-        if (instances[i]->getReset() >= resetThershold) {
+        if (instances[i]->getReset() >= resetThershold
+            && ! (resetThershold == USER_RST && AcroEnvelope::resetBlocked(instances[i]->key()))) {
             instances[i]->setDefault();
         }
     }

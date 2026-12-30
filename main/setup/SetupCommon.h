@@ -72,6 +72,8 @@ public:
 	static int numEntries();
 	static void sendConfigChanges(httpd_req *req);
 	static int restoreConfigChanges( int len, char *data );
+	// what the last restore did with an aerobatic envelope, empty without one
+	static const char *restoreNote() { return _restore_note; }
 	static bool getOldFloat( const char * key, float &val );
 	static bool getOldInt( const char * key, int &val );
     static bool eraseEntry( const char * key );
@@ -94,6 +96,7 @@ protected:
 	void (*_action)(); // action on a value change
 
 private:
+    static const char *_restore_note;
 	static XCVSyncMsg *syncProto;
 	static std::vector<SetupCommon *> instances;
 	static char _ID[18];

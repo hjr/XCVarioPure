@@ -7,6 +7,7 @@
 #include "setup/primitive/SetupMenuValFloat.h"
 #include "setup/primitive/SetupMenu.h"
 #include "SetupNG.h"
+#include "AcroEnvelope.h"
 #include "screen/UiEvents.h"
 #include "screen/DrawDisplay.h"
 #include "Flap.h"
@@ -96,6 +97,9 @@ void glider_menu_create(SetupMenu *top) {
 
 		SetupMenuValFloat *vmax = new SetupMenuValFloat("Maximum Speed", "", nullptr, &v_max);
 		vmax->setHelp("Configure maximum speed for corresponding aircraft type");
+		if ( AcroEnvelope::locked() ) {
+			vmax->lock(); // VNE of the aerobatic envelope
+		}
 		top->addEntry(vmax);
 
 		SetupMenu *flaps = new SetupMenu("Flap Levels", flap_levels_menu_create);
