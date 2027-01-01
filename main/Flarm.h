@@ -22,6 +22,8 @@ public:
 	// static rad_t getGndCourse() { return gndCourse; }
 	static void setConfirmed();
 	static bool isConfirmed();
+	// FLARM gives the bearing from the ground track, this one is from the nose
+	static rad_t bearingFromNose();
 
 private:
 	static int RX,TX,GPS,Power;

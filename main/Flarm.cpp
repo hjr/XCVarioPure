@@ -1,6 +1,8 @@
 #include "Flarm.h"
 
 #include "driver/time/Clock.h"
+#include "math/Trigonometry.h"
+#include "setup/SetupNG.h"
 
 int Flarm::RX = 0;
 int Flarm::TX = 0;
@@ -60,3 +62,7 @@ bool Flarm::isConfirmed()
     return false;
 }
 
+rad_t Flarm::bearingFromNose()
+{
+    return Angle::diff(RelativeBearing, heading_wca.get());
+}
