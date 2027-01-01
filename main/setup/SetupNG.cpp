@@ -255,18 +255,11 @@ template class SetupNG<vector_f>;
 void change_mc()
 {
     Speed2Fly.changeMc();
-    ProtocolItf *prtcl = DEVMAN->getProtocol(NAVI_DEV, SEEYOU_P);
-    if (prtcl)
-    {
-        (static_cast<NmeaPrtcl *>(prtcl))->sendSeeYouVal(MC.get(), SeeYouMsg::MC_VAL);
-    }
+    DEVMAN->forEachNavi(SEEYOU_P, [](NmeaPrtcl *p) { p->sendSeeYouVal(MC.get(), SeeYouMsg::MC_VAL); });
 }
 
 static void changeQnh() {
-    ProtocolItf *prtcl = DEVMAN->getProtocol(NAVI_DEV, SEEYOU_P);
-    if ( prtcl ) {
-        (static_cast<NmeaPrtcl*>(prtcl))->sendSeeYouVal(QNH.get(), SeeYouMsg::QNH_VAL);
-    }
+    DEVMAN->forEachNavi(SEEYOU_P, [](NmeaPrtcl *p) { p->sendSeeYouVal(QNH.get(), SeeYouMsg::QNH_VAL); });
     VarioScreen::setQnhChanged();
 }
 
@@ -275,29 +268,18 @@ void change_ballast() {
 }
 
 void change_crew_weight() {
-	ProtocolItf *prtcl = DEVMAN->getProtocol(NAVI_DEV, XCVARIO_P);
-	if ( prtcl ) {
-		(static_cast<NmeaPrtcl*>(prtcl))->sendXCVCrewWeight(crew_weight.get());
-	}
+	DEVMAN->forEachNavi(XCVARIO_P, [](NmeaPrtcl *p) { p->sendXCVCrewWeight(crew_weight.get()); });
 	change_ballast();
 }
 
 void change_empty_weight(){
-	ProtocolItf *prtcl = DEVMAN->getProtocol(NAVI_DEV, XCVARIO_P);
-	if ( prtcl ) {
-		(static_cast<NmeaPrtcl*>(prtcl))->sendXCVEmptyWeight(empty_weight.get());
-	}
+	DEVMAN->forEachNavi(XCVARIO_P, [](NmeaPrtcl *p) { p->sendXCVEmptyWeight(empty_weight.get()); });
 	change_ballast();
 }
 
 void change_bal_water(){
-	ProtocolItf *prtcl = DEVMAN->getProtocol(NAVI_DEV, XCVARIO_P);
-	if ( prtcl ) {
-		(static_cast<NmeaPrtcl*>(prtcl))->sendXCVWaterWeight(ballast_kg.get());
-	}
-    else if ( (prtcl = DEVMAN->getProtocol(NAVI_DEV, SEEYOU_P)) ) {
-        (static_cast<NmeaPrtcl *>(prtcl))->sendSeeYouVal(ballast_kg.get(), SeeYouMsg::BAL_VAL);
-    }
+	DEVMAN->forEachNavi(XCVARIO_P, [](NmeaPrtcl *p) { p->sendXCVWaterWeight(ballast_kg.get()); });
+	DEVMAN->forEachNavi(SEEYOU_P, [](NmeaPrtcl *p) { p->sendSeeYouVal(ballast_kg.get(), SeeYouMsg::BAL_VAL); });
 	change_ballast();
 }
 
@@ -318,10 +300,7 @@ static void change_gnss_latency() {
 
 static void change_bugs() {
     change_polar();
-    ProtocolItf *prtcl = DEVMAN->getProtocol(NAVI_DEV, SEEYOU_P);
-    if ( prtcl ) {
-        (static_cast<NmeaPrtcl*>(prtcl))->sendSeeYouVal(bugs.get(), SeeYouMsg::BUGS_VAL);
-    }
+    DEVMAN->forEachNavi(SEEYOU_P, [](NmeaPrtcl *p) { p->sendSeeYouVal(bugs.get(), SeeYouMsg::BUGS_VAL); });
 }
 
 void change_cruise() {
@@ -457,10 +436,7 @@ static void ch_airborne_state() {
         if (gyroSensor && !gflags.inSimulationMode) {
              gyroSensor->saveBias();
         }
-        ProtocolItf *prtcl = DEVMAN->getProtocol(NAVI_DEV, XCVARIO_P);
-        if ( prtcl ) {
-            (static_cast<NmeaPrtcl*>(prtcl))->sendXcvAllConfig();
-        }
+        DEVMAN->forEachNavi(XCVARIO_P, [](NmeaPrtcl *p) { p->sendXcvAllConfig(); });
     }
 }
 
@@ -740,6 +716,7 @@ SetupNG<DeviceNVS>		master_devsetup("MASTER", DeviceNVS(), FACTORY_RST );
 SetupNG<DeviceNVS>		second_devsetup("SECOND", DeviceNVS(), FACTORY_RST );
 SetupNG<DeviceNVS>		magleg_devsetup("MAGLEG", DeviceNVS(), FACTORY_RST );
 SetupNG<DeviceNVS>		navi_devsetup("NAVI", DeviceNVS(), FACTORY_RST );
+SetupNG<DeviceNVS>		navi2_devsetup("NAVI2", DeviceNVS(), FACTORY_RST );
 SetupNG<DeviceNVS>		flarm_host_setup("NAVIFLARM", DeviceNVS(), FACTORY_RST );
 SetupNG<DeviceNVS>		flarm_host2_setup("NAVIFLDOWN", DeviceNVS(), FACTORY_RST );
 SetupNG<DeviceNVS>		flarm_host3_setup("FLARMDISP", DeviceNVS(), FACTORY_RST );

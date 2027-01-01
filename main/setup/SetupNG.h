@@ -451,6 +451,7 @@ extern SetupNG<DeviceNVS>	master_devsetup;
 extern SetupNG<DeviceNVS>	second_devsetup;
 extern SetupNG<DeviceNVS>	magleg_devsetup;
 extern SetupNG<DeviceNVS>	navi_devsetup;
+extern SetupNG<DeviceNVS>	navi2_devsetup;
 extern SetupNG<DeviceNVS>	flarm_host_setup;
 extern SetupNG<DeviceNVS>	flarm_host2_setup;
 extern SetupNG<DeviceNVS>	flarm_host3_setup;

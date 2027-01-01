@@ -92,10 +92,7 @@ void S2F::setPolar(int gldr_idx)
 	polar_max_ballast.set( p.max_ballast, true, false );
 	polar_wingarea.set( p.wingarea, true, false );
 	empty_weight.set( (p.wingload * p.wingarea) - 80.0f, true, false ); // Calculate default for emtpy mass
-	ProtocolItf *prtcl = DEVMAN->getProtocol(NAVI_DEV, XCVARIO_P);
-	if ( prtcl ) {
-		(static_cast<NmeaPrtcl*>(prtcl))->sendXCVEmptyWeight(empty_weight.get());
-	}
+	DEVMAN->forEachNavi(XCVARIO_P, [](NmeaPrtcl *p) { p->sendXCVEmptyWeight(empty_weight.get()); });
 	ESP_LOGI(FNAME,"Reference weight:%.1f, new empty_weight: %.1f", (p.wingload * p.wingarea), empty_weight.get() );
 	changePolar();
 	// check on flaps

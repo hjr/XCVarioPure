@@ -15,6 +15,17 @@
 
 // global variables
 NmeaPrtcl *ToyNmeaPrtcl = nullptr; // set to trigger a navi data stream
+NmeaPrtcl *ToyNmeaPrtcl2 = nullptr; // the one of the second navi
+
+void setToyNmea(DeviceId did, NmeaPrtcl *p)
+{
+    if ( did == NAVI2_DEV ) {
+        ToyNmeaPrtcl2 = p;
+    }
+    else {
+        ToyNmeaPrtcl = p;
+    }
+}
 
 // A generic and extendable NMEA message parser.
 
@@ -23,6 +34,9 @@ NmeaPrtcl::~NmeaPrtcl()
     if ( this == ToyNmeaPrtcl ) {
         // reset the global toy protocol pointer
         ToyNmeaPrtcl = nullptr;
+    }
+    if ( this == ToyNmeaPrtcl2 ) {
+        ToyNmeaPrtcl2 = nullptr;
     }
     for (auto parser : _plugs) {
         // all parser tables

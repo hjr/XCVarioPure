@@ -81,6 +81,16 @@ static void create_menu_gear_dev(SetupMenu *top)
 }
 
 // Navi: optional AHRS sentences, only sent to the navi, only with an AHRS on board
+static bool isNavi(DeviceId did)
+{
+    return did == NAVI_DEV || did == NAVI2_DEV;
+}
+// each navi gets the Flarm data through its own Flarm consumer on the same interface
+static DeviceId pairedFlarmHost(DeviceId did)
+{
+    return did == NAVI2_DEV ? FLARM_HOST2_DEV : FLARM_HOST_DEV;
+}
+
 static void create_menu_navi_dev(SetupMenu *top)
 {
     if ( ! XcvCaps::haveCap(XcvCaps::AHRS_CAP) ) {
@@ -108,7 +118,7 @@ static SetupMenu::SetupMenuCreator_t get_dev_menu_creator(DeviceId did)
     else if ( did == GEAR_SENS_DEV ) {
         return create_menu_gear_dev;
     }
-    else if ( did == NAVI_DEV ) {
+    else if ( isNavi(did) ) {
         return create_menu_navi_dev;
     }
     return nullptr;
@@ -350,13 +360,14 @@ static uint8_t remove_dev(DeviceId did)
     ESP_LOGI(FNAME, "remove %d", did);
     ret = DEVMAN->removeDevice(did, true);
     XcvCaps::updateCapsFromDev(did, false);
-    if ( did == NAVI_DEV ) {
+    if ( isNavi(did) ) {
         // remove a flarm host on the same itf
-        Device *fhdev = DEVMAN->getDevice(FLARM_HOST_DEV);
+        const DeviceId fhid = pairedFlarmHost(did);
+        Device *fhdev = DEVMAN->getDevice(fhid);
         if ( fhdev && fhdev->_itf->getId() == iid ) {
-            ESP_LOGI(FNAME,"Remove Flarm Host %d", FLARM_HOST_DEV);
+            ESP_LOGI(FNAME,"Remove Flarm Host %d", fhid);
             // remove the flarm host
-            ret |= remove_dev(FLARM_HOST_DEV);
+            ret |= remove_dev(fhid);
         }
     }
     return ret;
@@ -394,7 +405,7 @@ static int select_device_action(SetupMenuSelect *p)
     }
     p->lock();
 
-    if ( new_device == NAVI_DEV ) {
+    if ( isNavi(new_device) ) {
         // need the navi flavor input, default to current nvs setup
         SetupMenuSelect *flavor = static_cast<SetupMenuSelect*>(top->getEntry(1));
         flavor->delAllEntries();
@@ -416,9 +427,20 @@ static int select_device_action(SetupMenuSelect *p)
     const PackedInt5Array &tmp = dattr.itfs;
     ESP_LOGI(FNAME,"List Itfs raw %x", (unsigned)tmp.data);
     bool radio_pending = false; // the other radio is unused, but still running until the restart
+    // the two navis on different interfaces: on a shared one they would get the same stream twice
+    InterfaceId other_navi_itf = NO_PHY;
+    if ( isNavi(new_device) ) {
+        const Device *other = DEVMAN->getDevice(new_device == NAVI_DEV ? NAVI2_DEV : NAVI_DEV);
+        if ( other && other->_itf ) {
+            other_navi_itf = other->_itf->getId();
+        }
+    }
     for (int i=0; i<tmp.maxSize; ++i) {
         InterfaceId iid = tmp.itf(i);
         ESP_LOGI(FNAME,"Itf id %d", iid);
+        if ( iid != NO_PHY && iid == other_navi_itf ) {
+            continue;
+        }
         if ( iid != NO_PHY && DEVMAN->isAvail(iid) ) {
             interface->addEntry(DeviceManager::getItfName(iid).data(), iid);
         }
@@ -477,7 +499,7 @@ static uint8_t create_dev(DeviceId did, InterfaceId iid)
     if ( da.prcols.getExtra() > 0 ) {
         for (int i=0; i<da.prcols.getExtra(); ++i) {
             ProtocolType pid = da.prcols.proto(i);
-            if ( did == NAVI_DEV ) {
+            if ( isNavi(did) ) {
                 // this does only work for one protocol (!)
                 pid = new_flavor; // navi flavor, override protocol table
             }
@@ -509,8 +531,8 @@ static int create_device_action(SetupMenuSelect *p)
         }
         uint8_t ret = create_dev(new_device, new_interface);
         // make sure there is a flarm host for any navi 
-        if ( new_device == NAVI_DEV ) {
-            ret |= create_dev(FLARM_HOST_DEV, new_interface);
+        if ( isNavi(new_device) ) {
+            ret |= create_dev(pairedFlarmHost(new_device), new_interface);
         }
         if ( ret == RESTART_SCHEDULED ) {
             p->scheduleReboot();
