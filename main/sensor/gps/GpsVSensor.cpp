@@ -121,6 +121,7 @@ void GpsVSensor::postProcess() {
     float true_airspeed = tas.get();
     if (!floatEqualFastAbs(air_vec.get_norm(), true_airspeed, 0.15f * true_airspeed)) {
         heading_tru.set(track); // fallback to track if airspeed calculation seems off
+        heading_wca.set(0.f);
         ESP_LOGW(FNAME, "postProcess: airspeed mismatch: air_vec=%.1f vs TAS=%.1f, fallback to track", 
             Units::mps_to_kmh(air_vec.get_norm()), Units::mps_to_kmh(true_airspeed));
         return;

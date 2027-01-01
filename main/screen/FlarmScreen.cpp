@@ -73,9 +73,8 @@ void FlarmScreen::display(int mode)
     IpsDisplay::clipPolygonByLine(nullptr, 0, l, above, &na, below, &nb);
 
     // ESP_LOGI(FNAME,"Target in B%.1f°, dH%dm, dV%dm", Units::rad_to_deg(Flarm::RelativeBearing), Flarm::HorizontalDistance, Flarm::RelativeVertical );
-    // calc the vector to the target from distance and bearing in ground nav frame
-    // add the wind correction angle
-    rad_t rel_target_bearing = Vector::normalizePI(Flarm::RelativeBearing + heading_wca.get());
+    // the vector to the target from distance and bearing, relative to the nose
+    rad_t rel_target_bearing = Flarm::bearingFromNose();
     vector_f bearingVec;
     bearingVec.x = Flarm::HorizontalDistance * fast_cos_rad(rel_target_bearing);
     bearingVec.y = Flarm::HorizontalDistance * fast_sin_rad(rel_target_bearing);
