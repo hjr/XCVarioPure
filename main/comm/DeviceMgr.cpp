@@ -80,6 +80,7 @@ static const std::pair<RoutingTarget, const RoutingTarget*> Routes[] = {
     { RoutingTarget(RADIO_REMOTE_DEV, NO_PHY, 0), radio_remote_routes },
     { RoutingTarget(RADIO_KRT2_DEV, S2_RS232, 0), radio_routes},
     { RoutingTarget(NAVI_DEV, NO_PHY, 0), navi_routes },
+    { RoutingTarget(NAVI2_DEV, NO_PHY, 0), navi_routes },
     { RoutingTarget(FLARM_HOST_DEV, NO_PHY, 0), fhost_routes },
     { RoutingTarget(FLARM_HOST2_DEV, NO_PHY, 0), fhost_routes },
     { RoutingTarget(XCVARIOFIRST_DEV, NO_PHY, 0), xcv_proxy_routes },
@@ -137,11 +138,23 @@ constexpr std::pair<DeviceId, DeviceAttributes> DEVATTR[] = {
                                     0, 0, nullptr}},
     {DeviceId::NAVI_DEV,   {"", {{BT_LE}}, {{XCVARIO_P, CAMBRIDGE_P, OPENVARIO_P, BORGELT_P, SEEYOU_P, KRT2_REMOTE_P, ATR833_REMOTE_P}, 1},
                                     0, 0, nullptr}},
+    {DeviceId::NAVI2_DEV,  {"Navi 2", {{S2_RS232, S1_RS232, WIFI_APSTA, BT_SPP, BT_LE}},
+                                    {{XCVARIO_P, CAMBRIDGE_P, OPENVARIO_P, BORGELT_P, KRT2_REMOTE_P, ATR833_REMOTE_P}, 1},
+                                    0, IS_SEL, &navi2_devsetup}},
+    {DeviceId::NAVI2_DEV,  {"", {{S1_RS232}}, {{XCVARIO_P, CAMBRIDGE_P, OPENVARIO_P, BORGELT_P, KRT2_REMOTE_P, ATR833_REMOTE_P}, 1},
+                                    0, 0, nullptr}},
+    {DeviceId::NAVI2_DEV,  {"", {{WIFI_APSTA}}, {{XCVARIO_P, CAMBRIDGE_P, OPENVARIO_P, BORGELT_P, SEEYOU_P, KRT2_REMOTE_P, ATR833_REMOTE_P}, 1},
+                                    8880, 0, nullptr}},
+    {DeviceId::NAVI2_DEV,  {"", {{BT_SPP}}, {{XCVARIO_P, CAMBRIDGE_P, OPENVARIO_P, BORGELT_P, KRT2_REMOTE_P, ATR833_REMOTE_P}, 1},
+                                    0, 0, nullptr}},
+    {DeviceId::NAVI2_DEV,  {"", {{BT_LE}}, {{XCVARIO_P, CAMBRIDGE_P, OPENVARIO_P, BORGELT_P, SEEYOU_P, KRT2_REMOTE_P, ATR833_REMOTE_P}, 1},
+                                    0, 0, nullptr}},
     {DeviceId::FLARM_HOST_DEV, {"Flarm Consumer", {{WIFI_APSTA, S2_RS232, BT_SPP, BT_LE}}, {{FLARMHOST_P, FLARMBIN_P}, 2}, 8881, IS_SEL, &flarm_host_setup}},
     {DeviceId::FLARM_HOST_DEV, {"", {{S2_RS232}}, {{FLARMHOST_P, FLARMBIN_P}, 2}, 0, 0, nullptr}},
     {DeviceId::FLARM_HOST_DEV, {"", {{BT_SPP}}, {{FLARMHOST_P, FLARMBIN_P}, 2}, 0, 0, nullptr}},
     {DeviceId::FLARM_HOST_DEV, {"", {{BT_LE}}, {{FLARMHOST_P, FLARMBIN_P}, 2}, 0, 0, nullptr}},
-    {DeviceId::FLARM_HOST2_DEV, {"Flarm Cons.2", {{WIFI_APSTA, BT_SPP}}, {{FLARMHOST_P, FLARMBIN_P}, 2}, 8881, IS_SEL, &flarm_host2_setup}},
+    {DeviceId::FLARM_HOST2_DEV, {"Flarm Cons.2", {{WIFI_APSTA, S2_RS232, BT_SPP, BT_LE}}, {{FLARMHOST_P, FLARMBIN_P}, 2}, 8881, IS_SEL, &flarm_host2_setup}},
+    {DeviceId::FLARM_HOST2_DEV, {"", {{S2_RS232}}, {{FLARMHOST_P, FLARMBIN_P}, 2}, 0, 0, nullptr}},
     {DeviceId::FLARM_HOST2_DEV, {"", {{BT_SPP}}, {{FLARMHOST_P, FLARMBIN_P}, 2}, 0, 0, nullptr}},
     {DeviceId::FLARM_HOST2_DEV, {"", {{BT_LE}}, {{FLARMHOST_P, FLARMBIN_P}, 2}, 0, 0, nullptr}},
     {DeviceId::FLARM_HOST3_DEV, {"Flarm Display", {{S1_RS232, S2_RS232}}, {{FLARMHOST_P}, 1}, 0, IS_SEL, &flarm_host3_setup}},
@@ -572,6 +585,16 @@ ProtocolItf *DeviceManager::getProtocol(DeviceId did, ProtocolType proto)
     return nullptr;
 }
 
+void DeviceManager::forEachNavi(ProtocolType proto, void (*send)(NmeaPrtcl *p))
+{
+    for ( DeviceId did : { NAVI_DEV, NAVI2_DEV } ) {
+        ProtocolItf *p = getProtocol(did, proto);
+        if ( p ) {
+            send(static_cast<NmeaPrtcl*>(p));
+        }
+    }
+}
+
 NmeaPrtcl *DeviceManager::getNMEA(DeviceId did)
 {
     Device *d = getDevice(did);
@@ -963,7 +986,9 @@ void DeviceManager::EnforceIntfConfig(InterfaceId iid, DeviceId did)
             itf->ConfigureIntf(SM_FLARM); // load flarm serial default profile
             break;
         case NAVI_DEV: // todo respect flavors
+        case NAVI2_DEV:
         case FLARM_HOST_DEV:
+        case FLARM_HOST2_DEV:
         case RADIO_REMOTE_DEV:
             itf->ConfigureIntf(SM_XCTNAV_S3); // load XCTouchNav serial default profile
             break;

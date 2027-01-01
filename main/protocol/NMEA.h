@@ -187,3 +187,5 @@ private:
 };
 
 extern NmeaPrtcl *ToyNmeaPrtcl;
+extern NmeaPrtcl *ToyNmeaPrtcl2;
+void setToyNmea(DeviceId did, NmeaPrtcl *p);

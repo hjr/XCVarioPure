@@ -154,7 +154,7 @@ EnumList DataLink::addProtocol(ProtocolType ptyp, DeviceId did, int sendport)
         _nmea->addPlugin(new XCVarioMsg(*_nmea));
         _nmea->addPlugin(new CambridgeMsg(*_nmea, true));
         ret.insert(CAMBRIDGE_P);
-        ToyNmeaPrtcl = _nmea;
+        setToyNmea(did, _nmea);
         tmp = _nmea;
         break;
     }
@@ -172,7 +172,7 @@ EnumList DataLink::addProtocol(ProtocolType ptyp, DeviceId did, int sendport)
         _nmea->addPlugin(new OpenVarioMsg(*_nmea));
         _nmea->addPlugin(new CambridgeMsg(*_nmea, true));
         ret.insert(CAMBRIDGE_P);
-        ToyNmeaPrtcl = _nmea;
+        setToyNmea(did, _nmea);
         tmp = _nmea;
         break;
     }
@@ -183,7 +183,7 @@ EnumList DataLink::addProtocol(ProtocolType ptyp, DeviceId did, int sendport)
         _nmea->addPlugin(new BorgeltMsg(*_nmea));
         _nmea->addPlugin(new CambridgeMsg(*_nmea, true));
         ret.insert(CAMBRIDGE_P);
-        ToyNmeaPrtcl = _nmea;
+        setToyNmea(did, _nmea);
         tmp = _nmea;
         break;
     }
@@ -192,7 +192,7 @@ EnumList DataLink::addProtocol(ProtocolType ptyp, DeviceId did, int sendport)
         ESP_LOGI(FNAME, "New Cambridge");
         enforceNmea(did, sendport, ptyp);
         _nmea->addPlugin(new CambridgeMsg(*_nmea, false));
-        ToyNmeaPrtcl = _nmea;
+        setToyNmea(did, _nmea);
         tmp = _nmea;
         break;
     }
@@ -205,7 +205,7 @@ EnumList DataLink::addProtocol(ProtocolType ptyp, DeviceId did, int sendport)
         ESP_LOGI(FNAME, "New SeeYou");
         enforceNmea(did, sendport, ptyp);
         _nmea->addPlugin(new SeeYouMsg(*_nmea));
-        ToyNmeaPrtcl = _nmea;
+        setToyNmea(did, _nmea);
         tmp = _nmea;
         break;
     }

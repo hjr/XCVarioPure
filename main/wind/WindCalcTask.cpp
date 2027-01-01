@@ -25,6 +25,51 @@ WindCalcTask *CalcTask = nullptr;
 
 constexpr int CALC_MQ_SIZE = 10;
 
+// the navi data stream, in the navi's flavor
+static void toyFeed(NmeaPrtcl *p, uint8_t count)
+{
+    if (ahrs_rpyl_nmea.get())
+    {
+        p->sendXcvRPYL();
+        p->sendXcvAPENV1();
+    }
+    if (ahrs_raw_data.get()) {
+        p->sendXcvAhrsRaw();
+    }
+
+    switch (p->getProtocolId())
+    {
+    case BORGELT_P:
+        p->sendBorgelt();
+        p->sendXcvGeneric();
+        break;
+    case OPENVARIO_P:
+        p->sendOpenVario();
+        break;
+    case CAMBRIDGE_P:
+        p->sendCambridge();
+        break;
+    case XCVARIO_P:
+        p->sendStdXCVario();
+        break;
+    case SEEYOU_P:
+        if ( !(count%5) ) p->sendLK8EX1();
+        break;
+    default:
+        ESP_LOGE(FNAME, "Protocol %d not supported error", p->getProtocolId());
+    }
+
+    // Some extra NMEA sentences
+    if ( !(count % 5) ) {
+        if ( compass_nmea_hdm.get() ) {
+            p->sendXCVNmeaHDM();
+        }
+        if ( compass_nmea_hdt.get() ) {
+            p->sendXCVNmeaHDT();
+        }
+    }
+}
+
 // background task to calculate wind with lowest prio
 static void wind_calc_task(void *arg)
 {
@@ -68,48 +113,12 @@ static void wind_calc_task(void *arg)
             case CalkTaskJob::CALK_TASK_TOY_FEED:
             {
                 static uint8_t count = 0;
+                count++;
                 if ( ToyNmeaPrtcl ) {
-
-                    if (ahrs_rpyl_nmea.get())
-                    {
-                        ToyNmeaPrtcl->sendXcvRPYL();
-                        ToyNmeaPrtcl->sendXcvAPENV1();
-                    }
-                    if (ahrs_raw_data.get()) {
-                        ToyNmeaPrtcl->sendXcvAhrsRaw();
-                    }
-
-                    switch (ToyNmeaPrtcl->getProtocolId())
-                    {
-                    case BORGELT_P:
-                        ToyNmeaPrtcl->sendBorgelt();
-                        ToyNmeaPrtcl->sendXcvGeneric();
-                        break;
-                    case OPENVARIO_P:
-                        ToyNmeaPrtcl->sendOpenVario();
-                        break;
-                    case CAMBRIDGE_P:
-                        ToyNmeaPrtcl->sendCambridge();
-                        break;
-                    case XCVARIO_P:
-                        ToyNmeaPrtcl->sendStdXCVario();
-                        break;
-                    case SEEYOU_P:
-                        if ( !(count%5) ) ToyNmeaPrtcl->sendLK8EX1();
-                        break;
-                    default:
-                        ESP_LOGE(FNAME, "Protocol %d not supported error", ToyNmeaPrtcl->getProtocolId());
-                    }
-
-                    // Some extra NMEA sentences
-                    if( !(++count%5) ) {
-                        if ( compass_nmea_hdm.get() ) {
-                            ToyNmeaPrtcl->sendXCVNmeaHDM();
-                        }
-                        if ( compass_nmea_hdt.get() ) {
-                            ToyNmeaPrtcl->sendXCVNmeaHDT();
-                        }
-                    }
+                    toyFeed(ToyNmeaPrtcl, count);
+                }
+                if ( ToyNmeaPrtcl2 ) {
+                    toyFeed(ToyNmeaPrtcl2, count);
                 }
                 break;
             }
