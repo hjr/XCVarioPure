@@ -420,6 +420,10 @@ void DataLink::doForward(DeviceId src_dev)
         if ( msg ) {
             // log += std::to_string(target.did) + "/" + std::to_string(target.getItfTarget().port) + ", ";
             msg->buffer = _sm._frame;
+            if ( target.did == FLARM_HOST3_DEV ) {
+                // a display forwards nothing, so the correction is applied exactly once
+                FlarmMsg::patchDisplayFrame(msg->buffer);
+            }
             DEV::Send(msg);
         }
     }

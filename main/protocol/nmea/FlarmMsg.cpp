@@ -24,11 +24,54 @@
 #include "comm/DeviceMgr.h"
 #include "comm/OneWireBus.h"
 #include "setup/SetupNG.h"
+#include "protocol/nmea_util.h"
+
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
 
 #include "logdefnone.h"
 
 
-static bool status_ok = false;
+static uint8_t status_ok = false;
+
+
+// FLARM gives the bearing from the own ground track, a display at the end of the chain gets it from the nose
+void FlarmMsg::patchDisplayFrame(std::string &f)
+{
+    if ( f.compare(0, 7, "$PFLAU,") != 0 ) {
+        return;
+    }
+    const float wca_deg = Units::rad_to_deg(heading_wca.get());
+    if ( ! (std::fabs(wca_deg) >= 1.f) ) {
+        return;
+    }
+    // the sixth field, <RelativeBearing>, is empty without a target
+    size_t b = 0;
+    for ( int i = 0; i < 6; i++ ) {
+        b = f.find(',', b);
+        if ( b == std::string::npos ) {
+            return;
+        }
+        b++;
+    }
+    const size_t e = f.find_first_of(",*", b);
+    if ( e == std::string::npos || e == b ) {
+        return;
+    }
+    int bearing = (int)std::lround(atoi(f.c_str() + b) - wca_deg);
+    bearing = ((bearing + 180) % 360 + 360) % 360 - 180;
+    char num[8];
+    snprintf(num, sizeof(num), "%d", bearing);
+    f.replace(b, e - b, num);
+
+    const size_t star = f.find('*');
+    if ( star == std::string::npos || star + 3 > f.size() ) {
+        return;
+    }
+    f.replace(star + 1, 2, NMEA::CheckSum(f.c_str()));
+}
+
 
 // The FLARM protocol parser.
 //

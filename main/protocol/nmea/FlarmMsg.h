@@ -16,6 +16,8 @@ public:
     FlarmMsg(NmeaPrtcl &nr);
     virtual ~FlarmMsg() = default;
     const ParserEntry* getPT() const override { return _pt; }
+    // correct a PFLAU frame's bearing by the wind correction angle, only for a display at the end of the chain
+    static void patchDisplayFrame(std::string &frame);
 
 private:
     // Received messages
